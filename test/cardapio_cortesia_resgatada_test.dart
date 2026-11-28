@@ -1,0 +1,68 @@
+import 'dart:convert';
+
+import 'package:clubbar_cliente/models/loja.dart';
+import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  for (final restantes in [0, 10]) {
+    testWidgets('cortesia já resgatada aparece nas ofertas com $restantes restantes', (tester) async {
+      tester.view.physicalSize = const Size(500, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues({'cliente_id': 2});
+      const canal = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (_) async => 'token');
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, null));
+      final requisicoes = <String>[];
+      final client = MockClient((request) async {
+        final path = request.url.path;
+        requisicoes.add(path);
+        Object data = <String, dynamic>{};
+        if (path.endsWith('/cardapio-publicado')) {
+          data = {'vendas_habilitadas': true, 'categorias': [
+            {'categoria_id': 1, 'nmcategoria': 'Bebidas sem álcool', 'itens': [
+              {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
+                'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Chá gelado',
+                'dsproduto': 'Bebida refrescante', 'sitproduto': 'ATIVO', 'vrprecoprod': 3.0}
+            ]}
+          ]};
+        } else if (path.endsWith('/ofertas')) {
+          data = [{'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 42,
+            'disponivel_para_cliente': false, 'restantes': restantes}];
+        } else if (path == '/entregas/pendentes') {
+          data = [];
+        } else if (path == '/carrinho/itens') {
+          data = {'itens': []};
+        } else if (path == '/carrinho/qtde_itens_geral') {
+          data = {'qt_total': 0};
+        }
+        return http.Response(jsonEncode(data), 200, headers: {'content-type': 'application/json'});
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(MaterialApp(home: ProdutosLojaScreen(
+          loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Copo a Copo'}),
+        )));
+        await tester.pumpAndSettle();
+        expect(find.text('Promoções/Cortesias'), findsOneWidget);
+        expect(find.text('Chá gelado'), findsOneWidget);
+        expect(find.text('Você já possui uma cortesia válida deste produto'), findsOneWidget);
+        final botao = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');
+        expect(tester.widget<ElevatedButton>(botao).onPressed, isNull);
+        expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Adicionar')).onPressed, isNotNull);
+        await tester.tap(find.text('Bebidas sem álcool'));
+        await tester.pumpAndSettle();
+        expect(find.text('Chá gelado'), findsOneWidget);
+        expect(tester.widget<ElevatedButton>(botao).onPressed, isNull);
+        expect(requisicoes.where((path) => path.endsWith('/resgatar')), isEmpty);
+        expect(tester.takeException(), isNull);
+      }, () => client);
+    });
+  }
+}
