@@ -71,6 +71,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   String? _metodoPagamentoProcessando;
   bool carregandoCashback = false;
   bool usarCashback = false;
+  bool cashbackAtivo = false;
   double cashbackUtilizavel = 0;
   double saldoCashback = 0;
   bool falhaConsultaCashback = false;
@@ -297,6 +298,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (mounted) {
         setState(() {
           falhaConsultaCashback = false;
+          cashbackAtivo = dados['ativo'] == true;
           cashbackUtilizavel =
               double.tryParse('${dados['valor_utilizavel']}') ?? 0;
           saldoCashback = double.tryParse('${dados['saldo_disponivel']}') ?? 0;
@@ -1915,8 +1917,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                     titulo: 'Produtos',
                     valor: widget.totalProdutos,
                   ),
-                  const SizedBox(height: 16),
-                  _linhaCashback(),
+                  if (cashbackAtivo) ...[
+                    const SizedBox(height: 16),
+                    _linhaCashback(),
+                  ],
                 ] else if (_carregandoResumoIngresso) ...[
                   const Center(child: CircularProgressIndicator()),
                 ] else if (_erroResumoIngresso) ...[
@@ -1989,7 +1993,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       ),
                     ),
                   ],
-                  ...[
+                  if (cashbackAtivo) ...[
                     const Divider(height: 24),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -2021,12 +2025,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             : 'Saldo: ${_moeda(saldoCashback)} • Uso nesta compra: ${_moeda(cashbackUtilizavel)}',
                       ),
                     ),
-                    if (falhaConsultaCashback)
-                      TextButton.icon(
-                        onPressed: _carregarCashback,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Tentar consultar cashback novamente'),
-                      ),
                     if (_falhaProvedor)
                       TextButton.icon(
                         onPressed: _carregarProvedorPagamento,
@@ -2034,6 +2032,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                         label: const Text('Tentar identificar o pagamento novamente'),
                       ),
                   ],
+                  if (falhaConsultaCashback)
+                    TextButton.icon(
+                      onPressed: _carregarCashback,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Tentar consultar cashback novamente'),
+                    ),
                 ],
                 if (entregaSelecionada)
                   const Padding(
