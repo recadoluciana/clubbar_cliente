@@ -1277,8 +1277,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         fundo: Colors.green.shade700,
         texto: Colors.white,
         tamanhoFonte: 10,
-        fundoDesabilitado: Colors.green.shade100,
-        textoDesabilitado: Colors.green.shade700,
       ),
     );
 
