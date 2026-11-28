@@ -75,6 +75,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   double saldoCashback = 0;
   bool falhaConsultaCashback = false;
   String _provedorPagamento = 'ASAAS';
+  bool _provedorConfirmado = false;
+  bool _falhaProvedor = false;
   String? _mercadoPagoPublicKey;
   bool receberNoEndereco = false;
   Map<String, dynamic>? campanhaDoacao;
@@ -337,6 +339,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         _provedorPagamento = (dados['provedor_pagamento'] ?? 'ASAAS')
             .toString()
             .toUpperCase();
+        _provedorConfirmado = true;
+        _falhaProvedor = false;
         if (_provedorPagamento == 'MERCADO_PAGO') {
           _mercadoPagoPublicKey = dados['mercado_pago_public_key']?.toString();
           // O backend ainda mantém a reserva de cashback ligada ao checkout
@@ -345,6 +349,13 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         }
       });
     } catch (erro) {
+      if (mounted) {
+        setState(() {
+          _provedorConfirmado = false;
+          _falhaProvedor = true;
+          usarCashback = false;
+        });
+      }
       if (obrigatorio) rethrow;
       // Segurança por compatibilidade: se a consulta falhar, preserva Asaas.
     }
@@ -432,7 +443,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       : 'Pagamento do ingresso não confirmado.';
 
   double get cashbackAplicado =>
-      compraDeProdutos && !_usaMercadoPago && usarCashback
+      compraDeProdutos && _provedorConfirmado && !_usaMercadoPago && usarCashback
       ? cashbackUtilizavel
       : 0;
 
@@ -1978,21 +1989,16 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       ),
                     ),
                   ],
-                  if (!_usaMercadoPago && falhaConsultaCashback)
-                    TextButton.icon(
-                      onPressed: _carregarCashback,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text(
-                        'Não foi possível consultar o cashback. Tentar novamente',
-                      ),
-                    ),
-                  if (!_usaMercadoPago &&
-                      (carregandoCashback || saldoCashback > 0)) ...[
+                  ...[
                     const Divider(height: 24),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: usarCashback,
-                      onChanged: cashbackUtilizavel > 0 && !carregandoPagamento
+                      onChanged: _provedorConfirmado &&
+                              !_usaMercadoPago &&
+                              !carregandoCashback &&
+                              !falhaConsultaCashback &&
+                              cashbackUtilizavel > 0 && !carregandoPagamento
                           ? (value) => setState(() => usarCashback = value)
                           : null,
                       secondary: const Icon(
@@ -2004,11 +2010,29 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
-                        carregandoCashback
-                            ? 'Consultando saldo...'
+                        _falhaProvedor
+                            ? 'Não foi possível identificar o processador do pagamento.'
+                            : !_provedorConfirmado || carregandoCashback
+                            ? 'Consultando saldo e forma de pagamento...'
+                            : falhaConsultaCashback
+                            ? 'Não foi possível consultar o saldo de cashback.'
+                            : _usaMercadoPago
+                            ? 'Saldo: ${_moeda(saldoCashback)}. O uso de cashback ainda não está disponível em pagamentos pelo Mercado Pago.'
                             : 'Saldo: ${_moeda(saldoCashback)} • Uso nesta compra: ${_moeda(cashbackUtilizavel)}',
                       ),
                     ),
+                    if (falhaConsultaCashback)
+                      TextButton.icon(
+                        onPressed: _carregarCashback,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Tentar consultar cashback novamente'),
+                      ),
+                    if (_falhaProvedor)
+                      TextButton.icon(
+                        onPressed: _carregarProvedorPagamento,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Tentar identificar o pagamento novamente'),
+                      ),
                   ],
                 ],
                 if (entregaSelecionada)
