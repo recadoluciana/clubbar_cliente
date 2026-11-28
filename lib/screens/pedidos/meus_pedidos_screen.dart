@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../utils/value_formatters.dart';
+
 import 'package:clubbar_cliente/config/app_config.dart';
+
 import '../perfil/cancelar_transacao_screen.dart';
+import 'compras_produtos_por_loja.dart';
 
 class MeusPedidosScreen extends StatelessWidget {
   const MeusPedidosScreen({super.key});
@@ -130,8 +134,17 @@ class _OpcaoCompras extends StatelessWidget {
 
 class PedidosPorTipoScreen extends StatefulWidget {
   final String tipo;
+  final String? lojaChave;
+  final String? lojaNome;
+  final String? lojaImagem;
 
-  const PedidosPorTipoScreen({super.key, required this.tipo});
+  const PedidosPorTipoScreen({
+    super.key,
+    required this.tipo,
+    this.lojaChave,
+    this.lojaNome,
+    this.lojaImagem,
+  });
 
   @override
   State<PedidosPorTipoScreen> createState() => _PedidosPorTipoScreenState();
@@ -282,7 +295,10 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
 
     final resultado = <Map<String, dynamic>>[];
 
-    for (final pedido in pedidos) {
+    final compras = tipoSelecionado == 'P' && widget.lojaChave != null
+        ? comprasDaLoja(pedidos, widget.lojaChave!)
+        : pedidos;
+    for (final pedido in compras) {
       final itensOriginais = (pedido['itens'] as List? ?? [])
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
@@ -644,7 +660,11 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     );
   }
 
-  Widget _itemPedido(Map<String, dynamic> item, {bool ocultarEvento = false}) {
+  Widget _itemPedido(
+    Map<String, dynamic> item, {
+    bool ocultarEvento = false,
+    Map<String, dynamic>? compraProduto,
+  }) {
     final obs = (item['dsobsitvenda'] ?? '').toString();
     final entreguePor =
         (item['nmuserentregaitvenda'] ?? item['userentregaitvenda'] ?? '')
@@ -669,7 +689,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: compraProduto == null ? Colors.grey.shade50 : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.grey.shade200),
       ),
@@ -843,6 +863,26 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               '${entreguePor.isEmpty ? '' : 'Entregue por: $entreguePor'}${entreguePor.isNotEmpty && dataEntrega.isNotEmpty ? ' • ' : ''}${dataEntrega.isEmpty ? '' : 'Data: $dataEntrega'}',
               style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
             ),
+          ],
+          if (compraProduto != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Compra #${compraProduto['venda_id'] ?? ''} • ${(compraProduto['dtcriacao'] ?? '').toString()}',
+              style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
+            ),
+            if ((compraProduto['sitvenda'] ?? '').toString().toUpperCase() ==
+                'PAGA')
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => _abrirCancelamento(compraProduto),
+                  icon: const Icon(Icons.cancel_outlined, size: 17),
+                  label: Text('Cancelar compra #${compraProduto['venda_id']}'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.red.shade700,
+                  ),
+                ),
+              ),
           ],
         ],
       ),
@@ -1042,6 +1082,97 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     return grupos.values.map(_cardLoja).toList();
   }
 
+  Widget _selecionarLojaProdutos() {
+    final grupos = agruparComprasPorLoja(pedidosFiltrados);
+    if (grupos.isEmpty) return _estadoVazioPesquisa();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 12),
+          child: Text(
+            'Escolha o estabelecimento',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+        ),
+        for (final entrada in grupos.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Material(
+              color: Colors.white,
+              elevation: 2,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => MainNavigationController.abrirTela(
+                  PedidosPorTipoScreen(
+                    tipo: 'P',
+                    lojaChave: entrada.key,
+                    lojaNome: '${entrada.value.first['nmloja'] ?? 'Loja'}',
+                    lojaImagem: '${entrada.value.first['urllogoloja'] ?? ''}',
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      _fotoEstabelecimento(
+                        _buildImageUrl(
+                          '${entrada.value.first['urllogoloja'] ?? ''}',
+                        ),
+                        tamanho: 52,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${entrada.value.first['nmloja'] ?? 'Loja'}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${entrada.value.length} ${entrada.value.length == 1 ? 'compra' : 'compras'}',
+                              style: TextStyle(
+                                color: Colors.grey.shade700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _produtosDaLoja() => [
+    for (final compra in pedidosFiltrados)
+      for (final item in (compra['itens'] as List? ?? []).whereType<Map>())
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            elevation: 2,
+            child: _itemPedido(
+              Map<String, dynamic>.from(item),
+              compraProduto: compra,
+            ),
+          ),
+        ),
+  ];
+
   Widget _cardLoja(List<Map<String, dynamic>> vendasDaLoja) {
     final loja = vendasDaLoja.first;
     final nomeLoja = (loja['nmloja'] ?? 'Loja').toString();
@@ -1149,9 +1280,16 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               children: [
                 _cabecalhoPronto
                     ? ClubbarPageHeader(
-                        titulo: _nomeCabecalho,
-                        subtitulo: _emailCabecalho,
-                        mostrarAvatar: false,
+                        titulo: widget.lojaChave != null
+                            ? (widget.lojaNome ?? 'Estabelecimento')
+                            : _nomeCabecalho,
+                        subtitulo: widget.lojaChave != null
+                            ? 'Produtos comprados'
+                            : _emailCabecalho,
+                        imagemAvatarUrl: widget.lojaChave != null
+                            ? _buildImageUrl(widget.lojaImagem ?? '')
+                            : null,
+                        mostrarAvatar: widget.lojaChave != null,
                         corTitulo: Colors.blue,
                       )
                     : const SizedBox(height: 70),
@@ -1162,20 +1300,30 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        _filtrosStatus(),
+                        if (tipoSelecionado == 'P' &&
+                            widget.lojaChave == null) ...[
+                          if (erro != null)
+                            _erroWidget()
+                          else
+                            _selecionarLojaProdutos(),
+                        ] else ...[
+                          _filtrosStatus(),
 
-                        const SizedBox(height: 10),
+                          const SizedBox(height: 10),
 
-                        _campoPesquisa(),
+                          _campoPesquisa(),
 
-                        const SizedBox(height: 16),
+                          const SizedBox(height: 16),
 
-                        if (erro != null)
-                          _erroWidget()
-                        else if (pedidosFiltrados.isEmpty)
-                          _estadoVazioPesquisa()
-                        else
-                          ..._vendasAgrupadasPorLoja(),
+                          if (erro != null)
+                            _erroWidget()
+                          else if (pedidosFiltrados.isEmpty)
+                            _estadoVazioPesquisa()
+                          else if (tipoSelecionado == 'P')
+                            ..._produtosDaLoja()
+                          else
+                            ..._vendasAgrupadasPorLoja(),
+                        ],
                       ],
                     ),
                   ),
