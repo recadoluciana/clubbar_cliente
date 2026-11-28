@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  for (final restantes in [0, 10]) {
-    testWidgets('cortesia já resgatada aparece nas ofertas com $restantes restantes', (tester) async {
+  for (final (restantes, disponivel) in [(0, false), (10, false), (10, true)]) {
+    testWidgets('cortesia nas ofertas: $restantes restantes, disponível $disponivel', (tester) async {
       tester.view.physicalSize = const Size(500, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -35,7 +35,7 @@ void main() {
           ]};
         } else if (path.endsWith('/ofertas')) {
           data = [{'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 42,
-            'disponivel_para_cliente': false, 'restantes': restantes}];
+            'disponivel_para_cliente': disponivel, 'restantes': restantes}];
         } else if (path == '/entregas/pendentes') {
           data = [];
         } else if (path == '/carrinho/itens') {
@@ -52,14 +52,20 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Promoções/Cortesias'), findsOneWidget);
         expect(find.text('Chá gelado'), findsOneWidget);
-        expect(find.text('Você já possui uma cortesia válida deste produto'), findsOneWidget);
+        expect(find.text('Você possui uma cortesia válida deste produto na sua carteira.'), disponivel ? findsNothing : findsOneWidget);
+        expect(find.text('Cortesia'), findsOneWidget);
+        expect(find.text('Cortesia R\$ 0,00'), findsNothing);
         final botao = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');
-        expect(tester.widget<ElevatedButton>(botao).onPressed, isNull);
+        final resgate = tester.widget<ElevatedButton>(botao);
+        expect(resgate.onPressed, disponivel ? isNotNull : isNull);
+        expect(resgate.style!.backgroundColor!.resolve(disponivel ? {} : {WidgetState.disabled}),
+            disponivel ? Colors.green.shade700 : Colors.green.shade100);
+        expect(tester.widget<Text>(find.text('Cortesia')).style!.color, Colors.green.shade700);
         expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Adicionar')).onPressed, isNotNull);
         await tester.tap(find.text('Bebidas sem álcool'));
         await tester.pumpAndSettle();
         expect(find.text('Chá gelado'), findsOneWidget);
-        expect(tester.widget<ElevatedButton>(botao).onPressed, isNull);
+        expect(tester.widget<ElevatedButton>(botao).onPressed, disponivel ? isNotNull : isNull);
         expect(requisicoes.where((path) => path.endsWith('/resgatar')), isEmpty);
         expect(tester.takeException(), isNull);
       }, () => client);

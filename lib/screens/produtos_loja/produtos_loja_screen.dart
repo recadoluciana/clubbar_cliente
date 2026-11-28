@@ -939,7 +939,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Expanded(
-                                    child: ehCortesia
+                                    child: ehCortesia && produto.vrprecoprod <= 0
+                                        ? const SizedBox.shrink()
+                                        : ehCortesia
                                         ? Text(
                                             ValueFormatters.moeda(
                                               produto.vrprecoprod,
@@ -1034,9 +1036,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                               if (ehCortesia) ...[
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Cortesia ${ValueFormatters.moeda(0)}',
+                                  'Cortesia',
                                   style: TextStyle(
-                                    color: const Color(0xFF5B9BD5),
+                                    color: Colors.green.shade700,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1044,16 +1046,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   cortesiaBloqueadaParaCliente
-                                      ? 'Você já possui uma cortesia válida deste produto'
+                                      ? 'Você possui uma cortesia válida deste produto na sua carteira.'
                                       : cortesiaDisponivel
                                       ? cortesiasIlimitadas
                                             ? 'Cortesias disponíveis'
                                             : '$cortesiasRestantes ${cortesiasRestantes == 1 ? 'cortesia restante' : 'cortesias restantes'}'
                                       : 'Cortesias esgotadas',
                                   style: TextStyle(
-                                    color: cortesiaDisponivel
-                                        ? const Color(0xFF5B9BD5)
-                                        : Colors.red.shade700,
+                                    color: Colors.green.shade700,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1194,12 +1194,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     required Color fundo,
     required Color texto,
     required double tamanhoFonte,
+    Color? fundoDesabilitado,
+    Color? textoDesabilitado,
   }) {
     return ElevatedButton.styleFrom(
       backgroundColor: fundo,
       foregroundColor: texto,
-      disabledBackgroundColor: Colors.grey.shade300,
-      disabledForegroundColor: Colors.grey.shade600,
+      disabledBackgroundColor: fundoDesabilitado ?? Colors.grey.shade300,
+      disabledForegroundColor: textoDesabilitado ?? Colors.grey.shade600,
       elevation: 0,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       textStyle: TextStyle(fontSize: tamanhoFonte, fontWeight: FontWeight.w800),
@@ -1272,9 +1274,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           : const Icon(Icons.redeem_rounded, size: 16),
       label: const Text('Resgatar cortesia'),
       style: _estiloBotaoProduto(
-        fundo: const Color(0xFF5B9BD5),
+        fundo: Colors.green.shade700,
         texto: Colors.white,
         tamanhoFonte: 10,
+        fundoDesabilitado: Colors.green.shade100,
+        textoDesabilitado: Colors.green.shade700,
       ),
     );
 
