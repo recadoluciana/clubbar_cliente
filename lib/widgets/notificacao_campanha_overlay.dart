@@ -12,28 +12,47 @@ class NotificacaoCampanhaOverlay extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => ValueListenableBuilder<ConteudoNotificacao?>(
-    valueListenable: fila.atual,
-    builder: (context, conteudo, _) => Stack(
-      children: [
-        child,
-        if (conteudo != null) ...[
-          const Positioned.fill(
-            child: ModalBarrier(color: Colors.black54, dismissible: false),
-          ),
-          Center(
-            child: AlertDialog(
-              title: Text(conteudo.titulo),
-              content: SingleChildScrollView(child: Text(conteudo.mensagem)),
-              actions: [
-                TextButton(onPressed: fila.fechar, child: const Text('Fechar')),
-              ],
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<ConteudoNotificacao?>(
+        valueListenable: fila.atual,
+        builder: (context, conteudo, _) => Stack(
+          children: [
+            child,
+            if (conteudo != null) ...[
+              const Positioned.fill(
+                child: ModalBarrier(color: Colors.black54, dismissible: false),
+              ),
+              Center(
+                child: AlertDialog(
+                  title: Text(conteudo.titulo),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (conteudo.urlBanner != null &&
+                            conteudo.urlBanner!.isNotEmpty) ...[
+                          Image.network(
+                            conteudo.urlBanner!,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        Text(conteudo.mensagem),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: fila.fechar,
+                      child: const Text('Fechar'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
 }
