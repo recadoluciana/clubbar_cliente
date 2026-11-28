@@ -555,33 +555,6 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     }
   }
 
-  Future<void> girarRoletas() async {
-    if (clienteId == null || carrinhoId == null || carrinhoId == 0) return;
-    try {
-      final roletas = await apiService.roletasDoCarrinho(
-        clienteId: clienteId!, carrinhoId: carrinhoId!,
-      );
-      if (!mounted) return;
-      if (roletas.isEmpty) {
-        AppSnackBar.aviso(context, 'Não há roleta disponível neste carrinho.');
-        return;
-      }
-      for (final roleta in roletas) {
-        final resultado = await apiService.girarRoletaProduto(
-          campanhaId: int.parse('${roleta['campanha_id']}'),
-          clienteId: clienteId!, carrinhoId: carrinhoId!,
-        );
-        if (!mounted) return;
-        final percentual = resultado['percentual_desconto'] ?? 0;
-        AppSnackBar.sucesso(context,
-            '${roleta['nome_produto']}: roleta sorteou $percentual%.' );
-      }
-      await carregarCarrinho();
-    } catch (e) {
-      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
-    }
-  }
-
   Future<void> _resgatarCortesia() async {
     if (resgatandoCortesia) return;
     if (clienteId == null || clienteId == 0) {
@@ -1065,22 +1038,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                     ),
                   ],
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 40,
-                      child: OutlinedButton.icon(
-                        onPressed: girarRoletas,
-                        icon: const Icon(Icons.casino_outlined),
-                        label: const Text('Girar roleta'),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    _botaoPagar(),
-                  ],
-                ),
+                child: _botaoPagar(),
               ),
             ),
     );
