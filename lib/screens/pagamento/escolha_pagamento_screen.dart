@@ -20,6 +20,7 @@ import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../services/cep_service.dart';
 import 'pix_pagamento_screen.dart';
+import 'pagamento_sucesso_screen.dart';
 import '../dados_pessoais/dados_pessoais_screen.dart';
 import '../carteira/carteira_screen.dart';
 import '../../services/main_navigation_controller.dart';
@@ -27,7 +28,6 @@ import '../../utils/app_snackbar.dart';
 import '../../utils/cpf_utils.dart';
 import '../../utils/horario_brasil.dart';
 import '../../core/theme/app_colors.dart';
-import '../detalhe_loja/detalhe_loja_screen.dart';
 
 class EscolhaPagamentoScreen extends StatefulWidget {
   final Loja loja;
@@ -222,7 +222,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           .toString()
           .toUpperCase();
       if (statusPagamento == 'PAGO') {
-        _voltarParaLojaComPagamentoConfirmado();
+        _abrirTelaPagamentoSucesso(reserva);
         return;
       }
       if (statusPagamento == 'ESTORNADO') {
@@ -1396,31 +1396,29 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (mounted) AppSnackBar.aviso(context, _mensagemPagamentoNaoConfirmado);
       return;
     }
-    final clienteAtualId = await authStorage.obterClienteId();
-    if (clienteAtualId != null && clienteAtualId > 0) {
-      CartBadgeNotifier.atualizar(
-        await apiService.buscarQuantidadeCarrinho(clienteId: clienteAtualId),
-      );
-      CarteiraBadgeNotifier.atualizar();
-    }
     if (!mounted) return;
-    _voltarParaLojaComPagamentoConfirmado();
+    _abrirTelaPagamentoSucesso(confirmacao);
   }
 
-  void _voltarParaLojaComPagamentoConfirmado() {
-    final messenger = ScaffoldMessenger.of(context);
+  void _abrirTelaPagamentoSucesso([Map<String, dynamic>? confirmacao]) {
+    CartBadgeNotifier.limpar();
+    CarteiraBadgeNotifier.atualizar();
+    final navigator = Navigator.of(context);
     final navigatorPrincipal = Navigator.of(context, rootNavigator: true);
-    MainNavigationController.limparTelasInternas();
-    MainNavigationController.abrirTela(DetalheLojaScreen(loja: widget.loja));
-    navigatorPrincipal.popUntil((rota) => rota.isFirst);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (messenger.mounted) {
-        AppSnackBar.sucessoNoMessenger(
-          messenger,
-          'Pagamento realizado com sucesso!',
-        );
-      }
-    });
+    final rotaAtual = ModalRoute.of(context);
+    final rotaSucesso = MaterialPageRoute<void>(
+      builder: (_) => PagamentoSucessoScreen(
+        sucesso: true,
+        cashbackGerado: double.tryParse('${confirmacao?['cashback_gerado'] ?? 0}') ?? 0,
+        lojaDestino: widget.loja,
+      ),
+    );
+    if (identical(navigator, navigatorPrincipal)) {
+      navigator.pushReplacement(rotaSucesso);
+    } else {
+      navigatorPrincipal.push(rotaSucesso);
+      if (rotaAtual != null) navigator.removeRoute(rotaAtual);
+    }
   }
 
   Future<void> _confirmarMercadoPago(
@@ -1457,12 +1455,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         'PAGO') {
       throw Exception(_mensagemPagamentoNaoConfirmado);
     }
-    CartBadgeNotifier.atualizar(
-      await apiService.buscarQuantidadeCarrinho(clienteId: clienteId),
-    );
-    CarteiraBadgeNotifier.atualizar();
     if (!mounted) return;
-    _voltarParaLojaComPagamentoConfirmado();
+    _abrirTelaPagamentoSucesso(confirmacao);
   }
 
   Future<void> abrirPix() async {
@@ -1681,22 +1675,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             return;
           }
 
-          final clienteAtualId = await authStorage.obterClienteId();
-
-          if (clienteAtualId != null && clienteAtualId > 0) {
-            final totalCarrinho = await apiService.buscarQuantidadeCarrinho(
-              clienteId: clienteAtualId,
-            );
-
-            CartBadgeNotifier.atualizar(totalCarrinho);
-            CarteiraBadgeNotifier.atualizar();
-          }
-
           if (!mounted) return;
-
-          // O checkout já confirma o pagamento. Ao voltar ao app, abrimos a
-          // mesma loja para que a pessoa continue navegando de onde comprou.
-          _voltarParaLojaComPagamentoConfirmado();
+          _abrirTelaPagamentoSucesso(confirmacao);
           return;
         }
       }
