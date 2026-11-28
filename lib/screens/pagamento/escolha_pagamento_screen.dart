@@ -2020,6 +2020,127 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       style: TextStyle(color: Colors.black54, fontSize: 12),
                     ),
                   ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 12, 0, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (entregaSelecionada) ...[
+                          SizedBox(
+                            height: 56,
+                            child: OutlinedButton.icon(
+                              onPressed: carregandoPagamento ? null : _pagarNaEntrega,
+                              icon: _metodoPagamentoProcessando == 'ENTREGA'
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.delivery_dining_rounded, size: 26),
+                              label: const Text(
+                                'Pagar na entrega',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF0F6B3B),
+                                side: const BorderSide(
+                                  color: Color(0xFF0F6B3B),
+                                  width: 1.5,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+
+                        SizedBox(
+                          height: 56,
+                          child: ElevatedButton.icon(
+                            onPressed: carregandoPagamento || _pixIngressoIndisponivel ? null : abrirPix,
+                            icon: _metodoPagamentoProcessando == 'PIX'
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.pix, size: 25),
+                            label: const Text(
+                              'Pagamento PIX',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF5B9BD5),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        if (_pixIngressoIndisponivel && !_carregandoResumoIngresso && !_erroResumoIngresso)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 6),
+                            child: Text(
+                              'Pix temporariamente indisponível para ingressos neste estabelecimento.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12, color: Colors.black54),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+
+                        SizedBox(
+                          height: 56,
+                          child: ElevatedButton.icon(
+                            onPressed: carregandoPagamento ? null : abrirAsaas,
+                            icon: _metodoPagamentoProcessando == 'CARTAO'
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.black87,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.account_balance_wallet_outlined,
+                                    size: 24,
+                                  ),
+                            label: const Text(
+                              'Pagamento com cartão de crédito',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFFD166),
+                              foregroundColor: Colors.black,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 _cartaoCampanhaDoacao(),
                 const SizedBox(height: 16),
                 Text(
@@ -2070,127 +2191,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               ],
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (entregaSelecionada) ...[
-                    SizedBox(
-                      height: 56,
-                      child: OutlinedButton.icon(
-                        onPressed: carregandoPagamento ? null : _pagarNaEntrega,
-                        icon: _metodoPagamentoProcessando == 'ENTREGA'
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.delivery_dining_rounded, size: 26),
-                        label: const Text(
-                          'Pagar na entrega',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0F6B3B),
-                          side: const BorderSide(
-                            color: Color(0xFF0F6B3B),
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
 
-                  SizedBox(
-                    height: 56,
-                    child: ElevatedButton.icon(
-                      onPressed: carregandoPagamento || _pixIngressoIndisponivel ? null : abrirPix,
-                      icon: _metodoPagamentoProcessando == 'PIX'
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.pix, size: 25),
-                      label: const Text(
-                        'Pagamento PIX',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF5B9BD5),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  if (_pixIngressoIndisponivel && !_carregandoResumoIngresso && !_erroResumoIngresso)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6),
-                      child: Text(
-                        'Pix temporariamente indisponível para ingressos neste estabelecimento.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: Colors.black54),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-
-                  SizedBox(
-                    height: 56,
-                    child: ElevatedButton.icon(
-                      onPressed: carregandoPagamento ? null : abrirAsaas,
-                      icon: _metodoPagamentoProcessando == 'CARTAO'
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.black87,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.account_balance_wallet_outlined,
-                              size: 24,
-                            ),
-                      label: const Text(
-                        'Pagamento com cartão de crédito',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFD166),
-                        foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );
