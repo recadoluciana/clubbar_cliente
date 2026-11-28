@@ -833,6 +833,39 @@ class ApiService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> roletasDoCarrinho({
+    required int clienteId,
+    required int carrinhoId,
+  }) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/beneficios-produtos/carrinhos/$carrinhoId/roletas')
+          .replace(queryParameters: {'cliente_id': '$clienteId'}),
+      headers: await _headersAutenticado(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+    return (jsonDecode(response.body) as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> girarRoletaProduto({
+    required int campanhaId,
+    required int clienteId,
+    required int carrinhoId,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/beneficios-produtos/$campanhaId/girar'),
+      headers: await _headersAutenticado(),
+      body: jsonEncode({'cliente_id': clienteId, 'carrinho_id': carrinhoId}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+    return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
   Future<void> removerItemCarrinho({
     required int carrinhoId,
     required int produtoId,
