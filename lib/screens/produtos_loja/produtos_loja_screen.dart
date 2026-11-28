@@ -66,10 +66,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final quantidade = int.tryParse('${pacote?['qtitenspacote']}') ?? 0;
     final valor = double.tryParse('${pacote?['vrpacote']}') ?? 0;
     final cortesia = _cortesiasPorProduto[produto.produtoId];
-    final cortesiaAtiva =
+    final cortesiaExibida =
         cortesia != null &&
-        cortesia['disponivel_para_cliente'] != false &&
-        (cortesia['restantes'] == null ||
+        (cortesia['disponivel_para_cliente'] == false ||
+            cortesia['restantes'] == null ||
             (int.tryParse('${cortesia['restantes']}') ?? 0) > 0);
     final preco = produto.descontoativo
         ? produto.vrprecofinal
@@ -78,7 +78,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         (produto.descontoativo && preco > 0) ||
         (percentual > 0 && percentual < 100) ||
         (quantidade >= 2 && valor > 0) ||
-        cortesiaAtiva ||
+        cortesiaExibida ||
         (preco <= 0 && produto.cortesiaDisponivel == true);
   }
 
