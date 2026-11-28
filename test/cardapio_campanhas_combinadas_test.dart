@@ -1,0 +1,80 @@
+import 'dart:convert';
+
+import 'package:clubbar_cliente/models/loja.dart';
+import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
+import 'package:clubbar_cliente/utils/value_formatters.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  testWidgets('as quatro campanhas do mesmo produto ficam visíveis e independentes', (tester) async {
+    tester.view.physicalSize = const Size(500, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'cliente_id': 2});
+    const canal = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (_) async => 'token');
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, null));
+    final envios = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      Object resposta = <String, dynamic>{};
+      if (path.endsWith('/cardapio-publicado')) {
+        resposta = {'vendas_habilitadas': true, 'categorias': [
+          {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
+            {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
+              'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Chá gelado',
+              'dsproduto': 'Chá refrescante', 'sitproduto': 'ATIVO', 'vrprecoprod': 3.0}
+          ]}
+        ]};
+      } else if (path.endsWith('/ofertas')) {
+        resposta = [
+          {'produto_id': 10, 'tipo': 'PERCENTUAL', 'campanha_id': 41, 'percentual_desconto': 10},
+          {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7},
+          {'produto_id': 10, 'tipo': 'ROLETA', 'campanha_id': 43},
+          {'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 44, 'disponivel_para_cliente': false, 'restantes': 5},
+        ];
+      } else if (path == '/carrinho/adicionar') {
+        envios.add(Map<String, dynamic>.from(jsonDecode(request.body)));
+      } else if (path == '/entregas/pendentes') {
+        resposta = [];
+      } else if (path == '/carrinho/itens') {
+        resposta = {'itens': []};
+      } else if (path == '/carrinho/qtde_itens_geral') {
+        resposta = {'qt_total': 0};
+      }
+      return http.Response(jsonEncode(resposta), 200, headers: {'content-type': 'application/json'});
+    });
+    await http.runWithClient(() async {
+      await tester.pumpWidget(MaterialApp(home: ProdutosLojaScreen(
+        loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Copo a Copo'}),
+      )));
+      await tester.pumpAndSettle();
+      expect(find.text('Chá gelado'), findsOneWidget);
+      final preco = find.byWidgetPredicate((widget) => widget is Text &&
+        widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(3)) == true &&
+        widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(2.7)) == true);
+      expect(preco, findsOneWidget);
+      expect(find.text('Girar'), findsOneWidget);
+      expect(find.text('Cortesia'), findsOneWidget);
+      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Resgatar cortesia')).onPressed, isNull);
+      expect(find.textContaining('3 por ${ValueFormatters.moeda(7)}'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));
+      await tester.pumpAndSettle();
+      expect(envios.single['campanha_id'], 41);
+      expect(envios.single['qt'], 1);
+      ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('3 por ${ValueFormatters.moeda(7)}'));
+      await tester.pumpAndSettle();
+      expect(envios.last['campanha_id'], 42);
+      expect(envios.last['qt'], 1);
+      expect(tester.takeException(), isNull);
+    }, () => client);
+  });
+}

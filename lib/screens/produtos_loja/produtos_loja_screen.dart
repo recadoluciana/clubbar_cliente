@@ -939,19 +939,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Expanded(
-                                    child: ehCortesia && produto.vrprecoprod <= 0
+                                    child: ehCortesia && precoAtual <= 0
                                         ? const SizedBox.shrink()
-                                        : ehCortesia
-                                        ? Text(
-                                            ValueFormatters.moeda(
-                                              produto.vrprecoprod,
-                                            ),
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w900,
-                                              color: Colors.black,
-                                            ),
-                                          )
                                         : temPromocaoPercentual
                                         ? Text.rich(
                                             TextSpan(
