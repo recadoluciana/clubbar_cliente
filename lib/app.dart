@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_colors.dart';
 import 'screens/splash/splash_screen.dart';
+import 'services/notificacoes_promocionais.dart';
+import 'widgets/notificacao_campanha_overlay.dart';
 
 class ClubbarApp extends StatelessWidget {
   const ClubbarApp({super.key});
@@ -11,7 +13,12 @@ class ClubbarApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Clubbar',
-      builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
+      builder: (context, child) => MaterialUiCompatibilityBridge(
+        child: NotificacaoCampanhaOverlay(
+          fila: NotificacoesPromocionais.instance.fila,
+          child: child!,
+        ),
+      ),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.marromClubbar,
