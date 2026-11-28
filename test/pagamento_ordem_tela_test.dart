@@ -23,6 +23,8 @@ void main() {
       final cliente = MockClient((request) async {
         final resposta = request.url.path.endsWith('/provedor')
             ? {'provedor_pagamento': provedor}
+            : request.url.path.endsWith('/cashback/disponivel')
+            ? {'saldo_disponivel': 5, 'valor_utilizavel': 3}
             : <String, dynamic>{};
         return http.Response(jsonEncode(resposta), 200, headers: {'content-type': 'application/json'});
       });
@@ -46,6 +48,16 @@ void main() {
         }
         expect(find.text('E-mail'), findsOneWidget);
         expect(find.text('WhatsApp'), findsOneWidget);
+        final cashback = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+        expect(find.text('Usar saldo cashback'), findsOneWidget);
+        expect(cashback.value, isFalse);
+        if (provedor == 'MERCADO_PAGO') {
+          expect(cashback.onChanged, isNull);
+          expect(find.textContaining('O uso de cashback ainda não está disponível'), findsOneWidget);
+        } else {
+          expect(cashback.onChanged, isNotNull);
+          expect(find.textContaining('Uso nesta compra: R\$ 3,00'), findsOneWidget);
+        }
         expect(tester.takeException(), isNull);
       }, () => cliente);
     });
