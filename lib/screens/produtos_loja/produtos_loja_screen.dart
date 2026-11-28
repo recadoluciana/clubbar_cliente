@@ -1020,9 +1020,18 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
+                                if (campanhaCortesia != null) ...[
+                                  Text(
+                                    'Limite de 1 cortesia por pessoa e por promoção.',
+                                    style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800),
+                                  ),
+                                  const SizedBox(height: 2),
+                                ],
                                 Text(
                                   cortesiaBloqueadaParaCliente
-                                      ? 'Você possui uma cortesia válida deste produto na sua carteira.'
+                                      ? (campanhaCortesia?['cortesia_na_carteira'] == false)
+                                            ? 'Você já resgatou sua cortesia nesta promoção.'
+                                            : 'Você já possui essa cortesia em sua carteira.'
                                       : cortesiaDisponivel
                                       ? cortesiasIlimitadas
                                             ? 'Cortesias disponíveis'
