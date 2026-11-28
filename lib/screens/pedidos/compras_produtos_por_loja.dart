@@ -1,0 +1,21 @@
+String chaveLojaCompra(Map<String, dynamic> compra) {
+  final id = '${compra['loja_id'] ?? ''}'.trim();
+  if (id.isNotEmpty && id != '0') return 'id:$id';
+  final nome = '${compra['nmloja'] ?? ''}'.trim();
+  return 'nome:${nome.isEmpty ? 'Loja não identificada' : nome}';
+}
+
+List<Map<String, dynamic>> comprasDaLoja(
+  Iterable<Map<String, dynamic>> compras,
+  String chave,
+) => compras.where((compra) => chaveLojaCompra(compra) == chave).toList();
+
+Map<String, List<Map<String, dynamic>>> agruparComprasPorLoja(
+  Iterable<Map<String, dynamic>> compras,
+) {
+  final grupos = <String, List<Map<String, dynamic>>>{};
+  for (final compra in compras) {
+    grupos.putIfAbsent(chaveLojaCompra(compra), () => []).add(compra);
+  }
+  return grupos;
+}
