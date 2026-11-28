@@ -345,9 +345,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         _falhaProvedor = false;
         if (_provedorPagamento == 'MERCADO_PAGO') {
           _mercadoPagoPublicKey = dados['mercado_pago_public_key']?.toString();
-          // O backend ainda mantém a reserva de cashback ligada ao checkout
-          // Asaas; não a oferecemos enquanto a compra usar Mercado Pago.
-          usarCashback = false;
         }
       });
     } catch (erro) {
@@ -445,7 +442,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       : 'Pagamento do ingresso não confirmado.';
 
   double get cashbackAplicado =>
-      compraDeProdutos && _provedorConfirmado && !_usaMercadoPago && usarCashback
+      compraDeProdutos && _provedorConfirmado && usarCashback
       ? cashbackUtilizavel
       : 0;
 
@@ -1216,6 +1213,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               metodo: metodo,
               percentualTaxaIngresso: percentualTaxaIngresso,
               percentualTaxaProduto: percentualTaxaProduto,
+              usarCashback: usarCashback,
+              valorCashback: usarCashback ? cashbackUtilizavel : null,
               entrega: entrega,
               cardToken: dados['token']?.toString(),
               paymentMethodId: dados['payment_method_id']?.toString(),
@@ -1276,6 +1275,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               metodo: metodo,
               percentualTaxaIngresso: percentualTaxaIngresso,
               percentualTaxaProduto: percentualTaxaProduto,
+              usarCashback: usarCashback,
+              valorCashback: usarCashback ? cashbackUtilizavel : null,
               entrega: entrega,
               cardToken: tokenizado.token,
               payerEmail: perfil['emailcliente']?.toString(),
@@ -1301,6 +1302,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             metodo: metodo,
             percentualTaxaIngresso: percentualTaxaIngresso,
             percentualTaxaProduto: percentualTaxaProduto,
+            usarCashback: usarCashback,
+            valorCashback: usarCashback ? cashbackUtilizavel : null,
             entrega: entrega,
           );
     _sincronizarPrazoReserva(resposta);
@@ -1999,7 +2002,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       contentPadding: EdgeInsets.zero,
                       value: usarCashback,
                       onChanged: _provedorConfirmado &&
-                              !_usaMercadoPago &&
                               !carregandoCashback &&
                               !falhaConsultaCashback &&
                               cashbackUtilizavel > 0 && !carregandoPagamento
@@ -2020,8 +2022,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ? 'Consultando saldo e forma de pagamento...'
                             : falhaConsultaCashback
                             ? 'Não foi possível consultar o saldo de cashback.'
-                            : _usaMercadoPago
-                            ? 'Saldo: ${_moeda(saldoCashback)}. O uso de cashback ainda não está disponível em pagamentos pelo Mercado Pago.'
                             : 'Saldo: ${_moeda(saldoCashback)} • Uso nesta compra: ${_moeda(cashbackUtilizavel)}',
                       ),
                     ),
