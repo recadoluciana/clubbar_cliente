@@ -13,6 +13,7 @@ import '../../utils/login_redirect.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../services/main_navigation_controller.dart';
 import 'produto_compartilhado_screen.dart';
+import 'roleta_produto_dialog.dart';
 import '../../utils/categoria_icon_utils.dart';
 import '../../widgets/clubbar_contact_links.dart';
 
@@ -47,6 +48,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final Map<int, Map<String, dynamic>> _promocoesPercentuaisPorProduto = {};
   final Map<int, Map<String, dynamic>> _cortesiasPorProduto = {};
   final Map<int, Map<String, dynamic>> _pacotesPorProduto = {};
+  final Map<int, int> _campanhasRoleta = {};
 
   final TextEditingController _buscaController = TextEditingController();
   String termoBusca = '';
@@ -72,7 +74,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final preco = produto.descontoativo
         ? produto.vrprecofinal
         : produto.vrprecoprod;
-    return (produto.descontoativo && preco > 0) ||
+    return (_campanhasRoleta.containsKey(produto.produtoId) && preco > 0) ||
+        (produto.descontoativo && preco > 0) ||
         (percentual > 0 && percentual < 100) ||
         (quantidade >= 2 && valor > 0) ||
         cortesiaAtiva ||
@@ -143,6 +146,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       _promocoesPercentuaisPorProduto.clear();
       _cortesiasPorProduto.clear();
       _pacotesPorProduto.clear();
+      _campanhasRoleta.clear();
       final ofertas = await apiService.beneficiosProdutosAtivos(
         lojaId: widget.loja.id,
         clienteId: clienteId,
@@ -156,6 +160,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           _cortesiasPorProduto[produtoId] = oferta;
         } else if (oferta['tipo'] == 'PACOTE') {
           _pacotesPorProduto[produtoId] = oferta;
+        } else if (oferta['tipo'] == 'ROLETA') {
+          final campanhaId = int.tryParse('${oferta['campanha_id']}');
+          if (campanhaId != null) _campanhasRoleta[produtoId] = campanhaId;
         }
       }
       final categoriasComProdutos = produtos
@@ -242,6 +249,50 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
       if (!mounted) return;
       CartBadgeNotifier.atualizarItensDaLojaSelecionada(0);
+    }
+  }
+
+  Future<void> _abrirRoleta(Produto produto, int campanhaId) async {
+    final cliente = clienteId;
+    if (cliente == null || cliente == 0) {
+      await direcionarParaLogin(context, mensagem: 'Entre para girar a roleta.');
+      return;
+    }
+    final cardapioItemId = produto.cardapioItemId;
+    if (cardapioItemId == null || produtosEmAlteracao.contains(cardapioItemId)) return;
+    setState(() => produtosEmAlteracao.add(cardapioItemId));
+    Future<ResultadoGiro>? sorteio;
+    try {
+      final confirmado = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => RoletaProdutoDialog(
+          produto: produto.nmproduto,
+          precoBase: produto.descontoativo ? produto.vrprecofinal : produto.vrprecoprod,
+          sortear: () => sorteio ??= apiService.sortearProduto(
+            campanhaId: campanhaId, clienteId: cliente, lojaId: widget.loja.id,
+            produtoId: produto.produtoId, cardapioItemId: cardapioItemId,
+          ),
+          confirmar: (resgateId, precoCentavos) => apiService.confirmarGiro(
+            campanhaId: campanhaId, resgateId: resgateId, clienteId: cliente,
+            lojaId: widget.loja.id, produtoId: produto.produtoId,
+            cardapioItemId: cardapioItemId, precoCentavos: precoCentavos,
+          ),
+          mensagemErro: apiService.mensagemErroAmigavel,
+        ),
+      );
+      if (confirmado != true) {
+        final giro = await sorteio;
+        if (giro != null) await apiService.dispensarGiro(campanhaId, giro.resgateId, cliente);
+        return;
+      }
+      if (!mounted) return;
+      AppSnackBar.sucesso(context, '1 unidade de ${produto.nmproduto} adicionada.');
+      await carregarQuantidadeCarrinho();
+    } catch (e) {
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
+    } finally {
+      if (mounted) setState(() => produtosEmAlteracao.remove(cardapioItemId));
     }
   }
 
@@ -760,6 +811,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   }
 
   Widget _cardProdutoLista(Produto produto) {
+    final campanhaRoletaId = _campanhasRoleta[produto.produtoId];
     final temDesconto = produto.descontoativo;
 
     final precoAtual = temDesconto ? produto.vrprecofinal : produto.vrprecoprod;
@@ -986,6 +1038,18 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                 ),
               ),
+              if (precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: OutlinedButton.icon(
+                    onPressed: vendasHabilitadas && !resgatandoCortesia
+                        ? () => _abrirRoleta(produto, campanhaRoletaId)
+                        : null,
+                    icon: Image.asset(imagemRoleta, width: 48, height: 48,
+                      semanticLabel: 'Roleta de descontos'),
+                    label: const Text('Girar'),
+                  ),
+                ),
               if (temPacote)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
