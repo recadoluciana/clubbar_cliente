@@ -13,10 +13,20 @@ import '../perfil/cancelar_transacao_screen.dart';
 import 'compras_produtos_por_loja.dart';
 
 class MeusPedidosScreen extends StatelessWidget {
-  const MeusPedidosScreen({super.key});
+  const MeusPedidosScreen({
+    super.key,
+    this.lojaChave,
+    this.lojaNome,
+    this.lojaImagem,
+  });
+
+  final String? lojaChave;
+  final String? lojaNome;
+  final String? lojaImagem;
 
   @override
   Widget build(BuildContext context) {
+    if (lojaChave == null) return const PedidosPorTipoScreen(tipo: 'L');
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: const ClubbarAppBar(
@@ -29,10 +39,15 @@ class MeusPedidosScreen extends StatelessWidget {
       ),
       body: Column(
         children: [
-          const ClubbarPageHeader(
-            titulo: 'O que você deseja consultar?',
+          ClubbarPageHeader(
+            titulo: lojaNome ?? 'Estabelecimento',
             subtitulo: 'Escolha uma categoria para ver suas compras.',
-            mostrarAvatar: false,
+            imagemAvatarUrl: (lojaImagem ?? '').isEmpty
+                ? null
+                : (lojaImagem!.startsWith('http')
+                      ? lojaImagem
+                      : '${AppConfig.apiBaseUrl}$lojaImagem'),
+            mostrarAvatar: true,
             maxLinhasTitulo: 2,
           ),
           Expanded(
@@ -45,7 +60,12 @@ class MeusPedidosScreen extends StatelessWidget {
                   icone: Icons.local_drink_rounded,
                   cor: Colors.amber.shade800,
                   onTap: () => MainNavigationController.abrirTela(
-                    const PedidosPorTipoScreen(tipo: 'P'),
+                    PedidosPorTipoScreen(
+                      tipo: 'P',
+                      lojaChave: lojaChave,
+                      lojaNome: lojaNome,
+                      lojaImagem: lojaImagem,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -55,7 +75,12 @@ class MeusPedidosScreen extends StatelessWidget {
                   icone: Icons.confirmation_number_outlined,
                   cor: Colors.blue,
                   onTap: () => MainNavigationController.abrirTela(
-                    const PedidosPorTipoScreen(tipo: 'I'),
+                    PedidosPorTipoScreen(
+                      tipo: 'I',
+                      lojaChave: lojaChave,
+                      lojaNome: lojaNome,
+                      lojaImagem: lojaImagem,
+                    ),
                   ),
                 ),
               ],
@@ -295,7 +320,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
 
     final resultado = <Map<String, dynamic>>[];
 
-    final compras = tipoSelecionado == 'P' && widget.lojaChave != null
+    final compras = widget.lojaChave != null
         ? comprasDaLoja(pedidos, widget.lojaChave!)
         : pedidos;
     for (final pedido in compras) {
@@ -309,9 +334,10 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
             .trim()
             .toUpperCase();
 
-        if (tipo != tipoSelecionado) {
+        if (tipoSelecionado != 'L' && tipo != tipoSelecionado) {
           return false;
         }
+        if (tipoSelecionado == 'L' && tipo != 'P' && tipo != 'I') return false;
 
         final usado = (item['identregaitvenda'] ?? '')
             .toString()
@@ -760,10 +786,11 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                 const SizedBox(width: 8),
                 _badgeEntrega(item),
                 const Spacer(),
-                Text(
-                  'Valor: ${ValueFormatters.moeda(item['vrunititvenda'])}',
-                  style: const TextStyle(fontSize: 12),
-                ),
+                if (mostrarPrecoCompra(item['vrunititvenda']))
+                  Text(
+                    'Valor: ${ValueFormatters.moeda(item['vrunititvenda'])}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
               ],
             ),
             if (badgeSituacao case final Widget situacao) ...[
@@ -776,9 +803,10 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               runSpacing: 6,
               children: [
                 _chipInfo('Qtd: ${item['qtitvenda'] ?? 0}'),
-                _chipInfo(
-                  'Valor: ${ValueFormatters.moeda(item['vrunititvenda'])}',
-                ),
+                if (mostrarPrecoCompra(item['vrunititvenda']))
+                  _chipInfo(
+                    'Valor: ${ValueFormatters.moeda(item['vrunititvenda'])}',
+                  ),
                 _badgeEntrega(item),
                 if (badgeSituacao case final Widget situacao) situacao,
               ],
@@ -1005,13 +1033,14 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
-                          ValueFormatters.moeda(pedido['totalvenda']),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                        if (mostrarPrecoCompra(pedido['totalvenda']))
+                          Text(
+                            ValueFormatters.moeda(pedido['totalvenda']),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
                         const SizedBox(height: 4),
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1082,7 +1111,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     return grupos.values.map(_cardLoja).toList();
   }
 
-  Widget _selecionarLojaProdutos() {
+  Widget _selecionarLoja() {
     final grupos = agruparComprasPorLoja(pedidosFiltrados);
     if (grupos.isEmpty) return _estadoVazioPesquisa();
     return Column(
@@ -1105,8 +1134,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
                 onTap: () => MainNavigationController.abrirTela(
-                  PedidosPorTipoScreen(
-                    tipo: 'P',
+                  MeusPedidosScreen(
                     lojaChave: entrada.key,
                     lojaNome: '${entrada.value.first['nmloja'] ?? 'Loja'}',
                     lojaImagem: '${entrada.value.first['urllogoloja'] ?? ''}',
@@ -1267,6 +1295,8 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
       appBar: ClubbarAppBar(
         titulo: tipoSelecionado == 'I'
             ? 'Minhas compras - Ingressos'
+            : tipoSelecionado == 'L'
+            ? 'Minhas compras'
             : 'Minhas compras - Produtos',
         iconeTitulo: Icons.receipt_long_rounded,
         corIconeTitulo: Colors.orange,
@@ -1284,7 +1314,9 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                             ? (widget.lojaNome ?? 'Estabelecimento')
                             : _nomeCabecalho,
                         subtitulo: widget.lojaChave != null
-                            ? 'Produtos comprados'
+                            ? (tipoSelecionado == 'I'
+                                  ? 'Ingressos comprados'
+                                  : 'Produtos comprados')
                             : _emailCabecalho,
                         imagemAvatarUrl: widget.lojaChave != null
                             ? _buildImageUrl(widget.lojaImagem ?? '')
@@ -1300,12 +1332,11 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        if (tipoSelecionado == 'P' &&
-                            widget.lojaChave == null) ...[
+                        if (tipoSelecionado == 'L') ...[
                           if (erro != null)
                             _erroWidget()
                           else
-                            _selecionarLojaProdutos(),
+                            _selecionarLoja(),
                         ] else ...[
                           _filtrosStatus(),
 
@@ -1356,6 +1387,8 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
           Text(
             termoBusca.trim().isNotEmpty
                 ? 'Nenhum resultado encontrado'
+                : tipoSelecionado == 'L'
+                ? 'Nenhuma compra encontrada'
                 : ingresso
                 ? 'Nenhum ingresso encontrado'
                 : 'Nenhum produto encontrado',

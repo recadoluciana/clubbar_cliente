@@ -5,6 +5,9 @@ String chaveLojaCompra(Map<String, dynamic> compra) {
   return 'nome:${nome.isEmpty ? 'Loja não identificada' : nome}';
 }
 
+bool mostrarPrecoCompra(Object? valor) =>
+    (num.tryParse('${valor ?? ''}') ?? 0) > 0;
+
 List<Map<String, dynamic>> comprasDaLoja(
   Iterable<Map<String, dynamic>> compras,
   String chave,

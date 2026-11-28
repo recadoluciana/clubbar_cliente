@@ -1,7 +1,38 @@
 import 'package:clubbar_cliente/screens/pedidos/compras_produtos_por_loja.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
+import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 
 void main() {
+  test('esconde preço zero sem ocultar produtos', () {
+    expect(mostrarPrecoCompra(0), isFalse);
+    expect(mostrarPrecoCompra('0.00'), isFalse);
+    expect(mostrarPrecoCompra(2.4), isTrue);
+    expect(mostrarPrecoCompra('3.00'), isTrue);
+  });
+  testWidgets('as categorias abrem as compras da loja selecionada', (
+    tester,
+  ) async {
+    MainNavigationController.limparTelasInternas();
+    addTearDown(MainNavigationController.limparTelasInternas);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MeusPedidosScreen(lojaChave: 'id:2', lojaNome: 'Copo a Copo'),
+      ),
+    );
+    expect(find.text('Copo a Copo'), findsOneWidget);
+    await tester.tap(find.text('Ingressos'));
+    final destino =
+        MainNavigationController.telaInterna.value as PedidosPorTipoScreen;
+    expect(destino.tipo, 'I');
+    expect(destino.lojaChave, 'id:2');
+    await tester.tap(find.text('Produtos'));
+    final produtos =
+        MainNavigationController.telaInterna.value as PedidosPorTipoScreen;
+    expect(produtos.tipo, 'P');
+    expect(produtos.lojaChave, 'id:2');
+  });
   test('separa compras por ID da loja, mesmo com nomes iguais', () {
     final compras = <Map<String, dynamic>>[
       {'loja_id': 1, 'nmloja': 'Bar', 'venda_id': 10},
