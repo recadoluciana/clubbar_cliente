@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
+import 'package:clubbar_cliente/utils/value_formatters.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -55,6 +56,14 @@ void main() {
         expect(find.text('Você possui uma cortesia válida deste produto na sua carteira.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
+        expect(tester.getTopLeft(find.text('Cortesia')).dy,
+            greaterThan(tester.getTopLeft(find.text(ValueFormatters.moeda(3))).dy));
+        expect(tester.getTopLeft(find.text('Cortesia')).dy,
+            lessThan(tester.getTopLeft(find.text('Adicionar')).dy));
+        if (!disponivel) {
+          expect(tester.widget<Text>(find.text('Você possui uma cortesia válida deste produto na sua carteira.')).style!.color,
+              Colors.red.shade700);
+        }
         final botao = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');
         final resgate = tester.widget<ElevatedButton>(botao);
         expect(resgate.onPressed, disponivel ? isNotNull : isNull);
