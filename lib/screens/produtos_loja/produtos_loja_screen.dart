@@ -1020,19 +1020,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                     _controleQuantidadeProduto(produto),
                                 ],
                               ),
-                              if (!temPacote || temPromocaoPercentual) ...[
-                                const SizedBox(height: 5),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: _botaoAdicionarProduto(
-                                    produto,
-                                    promocao: temPromocaoPercentual,
-                                    campanhaId: int.tryParse(
-                                      '${campanhaPercentual?['campanha_id']}',
-                                    ),
-                                  ),
-                                ),
-                              ],
                               if (ehCortesia) ...[
                                 const SizedBox(height: 2),
                                 Text(
@@ -1053,9 +1040,24 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                             : '$cortesiasRestantes ${cortesiasRestantes == 1 ? 'cortesia restante' : 'cortesias restantes'}'
                                       : 'Cortesias esgotadas',
                                   style: TextStyle(
-                                    color: Colors.green.shade700,
+                                    color: cortesiaBloqueadaParaCliente
+                                        ? Colors.red.shade700
+                                        : Colors.green.shade700,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                              if (!temPacote || temPromocaoPercentual) ...[
+                                const SizedBox(height: 5),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: _botaoAdicionarProduto(
+                                    produto,
+                                    promocao: temPromocaoPercentual,
+                                    campanhaId: int.tryParse(
+                                      '${campanhaPercentual?['campanha_id']}',
+                                    ),
                                   ),
                                 ),
                               ],
