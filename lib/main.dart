@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
 import 'dart:async';
 
 import 'app.dart';
@@ -15,6 +16,7 @@ Future<void> main() async {
 
 Future<void> _restaurarNotificacoes() async {
   try {
+    await NotificacoesPromocionais.instance.inicializar();
     final token = await AuthStorage().obterToken();
     if (token != null && token.isNotEmpty) {
       await NotificacoesPromocionais.instance.ativar(token);

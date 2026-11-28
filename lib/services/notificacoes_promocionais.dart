@@ -10,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../firebase_options_producao.dart';
 import 'api_service.dart';
+import 'conteudo_notificacao.dart';
 import 'http_with_timeout.dart' as http;
 
 class NotificacoesPromocionais {
@@ -26,6 +27,11 @@ class NotificacoesPromocionais {
   Future<bool>? _inicializacao;
   Future<void> _operacoes = Future<void>.value();
   final Set<String> _cliquesPendentes = {};
+  final FilaNotificacoes fila = FilaNotificacoes();
+
+  Future<void> inicializar() async {
+    await _inicializar();
+  }
 
   Future<void> _serializar(Future<void> Function() tarefa) {
     final resultado = _operacoes.then((_) => tarefa());
@@ -94,15 +100,13 @@ class NotificacoesPromocionais {
     await _notificacaoLocal.initialize(
       const InitializationSettings(android: android, iOS: ios),
       onDidReceiveNotificationResponse: (resposta) {
-        final id = resposta.payload;
-        if (id != null) _registrarClique(id);
+        _abrirPayloadLocal(resposta.payload);
       },
     );
     final lancamento = await _notificacaoLocal
         .getNotificationAppLaunchDetails();
     if (lancamento?.didNotificationLaunchApp == true) {
-      final id = lancamento?.notificationResponse?.payload;
-      if (id != null) _registrarClique(id);
+      _abrirPayloadLocal(lancamento?.notificationResponse?.payload);
     }
     final androidPlugin = _notificacaoLocal
         .resolvePlatformSpecificImplementation<
@@ -138,13 +142,31 @@ class NotificacoesPromocionais {
           icon: '@mipmap/ic_launcher',
         ),
       ),
-      payload: mensagem.data['campanha_envio_id']?.toString(),
+      payload: ConteudoNotificacao(
+        titulo: notificacao.title ?? 'Nova promoção',
+        mensagem: notificacao.body ?? '',
+        envioId: mensagem.data['campanha_envio_id']?.toString(),
+      ).serializar(),
     );
   }
 
   void _aoAbrirNotificacao(RemoteMessage mensagem) {
     final id = mensagem.data['campanha_envio_id']?.toString();
     if (id != null) _registrarClique(id);
+    fila.adicionar(
+      ConteudoNotificacao.criar(
+        titulo: mensagem.notification?.title,
+        mensagem: mensagem.notification?.body,
+        envioId: id,
+      ),
+    );
+  }
+
+  void _abrirPayloadLocal(String? payload) {
+    final conteudo = ConteudoNotificacao.dePayload(payload);
+    final id = conteudo?.envioId ?? payload;
+    if (id != null) _registrarClique(id);
+    fila.adicionar(conteudo);
   }
 
   Future<void> _processarNotificacaoInicial() async {
