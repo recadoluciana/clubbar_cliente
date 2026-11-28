@@ -8,13 +8,19 @@ class ConteudoNotificacao {
     required this.titulo,
     required this.mensagem,
     this.envioId,
+    this.urlBanner,
   });
   final String titulo;
   final String mensagem;
   final String? envioId;
+  final String? urlBanner;
 
-  String serializar() =>
-      jsonEncode({'titulo': titulo, 'mensagem': mensagem, 'envio_id': envioId});
+  String serializar() => jsonEncode({
+    'titulo': titulo,
+    'mensagem': mensagem,
+    'envio_id': envioId,
+    'url_banner': urlBanner,
+  });
 
   static ConteudoNotificacao? dePayload(String? payload) {
     if (payload == null) return null;
@@ -25,6 +31,7 @@ class ConteudoNotificacao {
         titulo: dados['titulo']?.toString(),
         mensagem: dados['mensagem']?.toString(),
         envioId: dados['envio_id']?.toString(),
+        urlBanner: dados['url_banner']?.toString(),
       );
     } catch (_) {
       return null;
@@ -35,6 +42,7 @@ class ConteudoNotificacao {
     String? titulo,
     String? mensagem,
     String? envioId,
+    String? urlBanner,
   }) {
     final texto = mensagem?.trim() ?? '';
     final nome = titulo?.trim() ?? '';
@@ -43,6 +51,7 @@ class ConteudoNotificacao {
       titulo: nome.isEmpty ? 'Notificação' : nome,
       mensagem: texto,
       envioId: envioId,
+      urlBanner: urlBanner,
     );
   }
 }

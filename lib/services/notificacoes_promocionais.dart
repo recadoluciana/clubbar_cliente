@@ -127,11 +127,27 @@ class NotificacoesPromocionais {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     final notificacao = mensagem.notification;
     if (notificacao == null) return;
+    final banner = mensagem.data['url_banner']?.toString();
+    BigPictureStyleInformation? estilo;
+    if (banner != null && banner.isNotEmpty) {
+      try {
+        final resposta = await http.get(Uri.parse(banner));
+        if (resposta.statusCode == 200 &&
+            resposta.bodyBytes.length <= 1024 * 1024 &&
+            resposta.bodyBytes.isNotEmpty) {
+          estilo = BigPictureStyleInformation(
+            ByteArrayAndroidBitmap(resposta.bodyBytes),
+          );
+        }
+      } catch (_) {
+        // A mensagem de texto continua disponível se a imagem falhar.
+      }
+    }
     await _notificacaoLocal.show(
       mensagem.hashCode,
       notificacao.title ?? 'Nova promoção',
       notificacao.body ?? '',
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           'promocoes',
           'Promoções',
@@ -140,12 +156,14 @@ class NotificacoesPromocionais {
           importance: Importance.high,
           priority: Priority.high,
           icon: '@mipmap/ic_launcher',
+          styleInformation: estilo,
         ),
       ),
       payload: ConteudoNotificacao(
         titulo: notificacao.title ?? 'Nova promoção',
         mensagem: notificacao.body ?? '',
         envioId: mensagem.data['campanha_envio_id']?.toString(),
+        urlBanner: banner,
       ).serializar(),
     );
   }
@@ -158,6 +176,7 @@ class NotificacoesPromocionais {
         titulo: mensagem.notification?.title,
         mensagem: mensagem.notification?.body,
         envioId: id,
+        urlBanner: mensagem.data['url_banner']?.toString(),
       ),
     );
   }

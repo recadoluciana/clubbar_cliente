@@ -9,11 +9,13 @@ void main() {
       titulo: 'Chá gelado',
       mensagem: 'Venha conhecer',
       envioId: '30',
+      urlBanner: 'https://example.com/banner.jpg',
     );
     final lido = ConteudoNotificacao.dePayload(original.serializar())!;
     expect(lido.titulo, original.titulo);
     expect(lido.mensagem, original.mensagem);
     expect(lido.envioId, original.envioId);
+    expect(lido.urlBanner, original.urlBanner);
     expect(ConteudoNotificacao.dePayload('30'), isNull);
   });
 
