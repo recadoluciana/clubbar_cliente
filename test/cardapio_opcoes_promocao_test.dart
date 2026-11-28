@@ -31,7 +31,7 @@ void main() {
             {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
               {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
                'loja_id': 2, 'organizacao_id': 1, 'nmproduto': 'Produto teste',
-               'dsproduto': '', 'sitproduto': 'ATIVO', 'vrprecoprod': 9.0}
+               'dsproduto': 'Descrição longa do produto para verificar o limite de uma única linha no cardápio', 'sitproduto': 'ATIVO', 'vrprecoprod': 9.0}
             ]}
           ]};
         } else if (path.endsWith('/ofertas')) {
@@ -62,8 +62,14 @@ void main() {
           loja: Loja.fromJson({'loja_id': 2, 'organizacao_id': 1, 'nmloja': 'Teste'}))));
         await tester.pumpAndSettle();
         expect(find.text('Produto teste'), findsOneWidget);
+        final descricao = find.text('Descrição longa do produto para verificar o limite de uma única linha no cardápio');
+        expect(tester.widget<Text>(descricao).maxLines, 1);
+        expect(tester.widget<Text>(descricao).overflow, TextOverflow.ellipsis);
+        expect(tester.getTopLeft(descricao).dy, greaterThan(tester.getTopLeft(find.text('Produto teste')).dy));
         if (tipo == 'ROLETA') {
           expect(find.bySemanticsLabel('Roleta de descontos'), findsWidgets);
+          expect(tester.getTopLeft(find.text('Girar')).dy, greaterThan(tester.getTopLeft(find.byIcon(Icons.fastfood_outlined)).dy));
+          expect(tester.getTopLeft(find.text('Girar')).dx, lessThan(tester.getTopLeft(find.text('Produto teste')).dx));
           const produto = {'cliente_id': 1, 'loja_id': 2, 'produto_id': 10, 'cardapioitem_id': 11};
           for (var i = 0; i < 3; i++) {
             await tester.tap(find.text('Girar'));
