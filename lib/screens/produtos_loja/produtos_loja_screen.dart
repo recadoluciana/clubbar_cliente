@@ -868,11 +868,42 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _imagemProdutoCard(
-                        imagem: imagem,
-                        temDesconto: temDesconto,
-                        seloDesconto: seloDesconto,
-                        onTap: () => _abrirDetalhesProduto(produto),
+                      SizedBox(
+                        width: 104,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              height: 108,
+                              child: _imagemProdutoCard(
+                                imagem: imagem,
+                                temDesconto: temDesconto,
+                                seloDesconto: seloDesconto,
+                                onTap: () => _abrirDetalhesProduto(produto),
+                              ),
+                            ),
+                            if (precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                                child: SizedBox(
+                                  height: 36,
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: vendasHabilitadas && !resgatandoCortesia
+                                        ? () => _abrirRoleta(produto, campanhaRoletaId)
+                                        : null,
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    icon: Image.asset(imagemRoleta, width: 24, height: 24,
+                                        semanticLabel: 'Roleta de descontos'),
+                                    label: const Text('Girar'),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                       VerticalDivider(width: 1, color: Colors.grey.shade100),
                       Expanded(
@@ -890,7 +921,20 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              if (produto.dsproduto.trim().isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  produto.dsproduto,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    height: 1.2,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 6),
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
@@ -971,34 +1015,19 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                           ),
                                   ),
                                   if (!temPacote || temPromocaoPercentual)
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.end,
-                                      children: [
-                                        _controleQuantidadeProduto(produto),
-                                        const SizedBox(height: 5),
-                                        _botaoAdicionarProduto(
-                                          produto,
-                                          promocao: temPromocaoPercentual,
-                                          campanhaId: int.tryParse(
-                                            '${campanhaPercentual?['campanha_id']}',
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                    _controleQuantidadeProduto(produto),
                                 ],
                               ),
-
-                              if (produto.dsproduto.trim().isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  produto.dsproduto,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    height: 1.2,
-                                    color: Colors.grey.shade700,
+                              if (!temPacote || temPromocaoPercentual) ...[
+                                const SizedBox(height: 5),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: _botaoAdicionarProduto(
+                                    produto,
+                                    promocao: temPromocaoPercentual,
+                                    campanhaId: int.tryParse(
+                                      '${campanhaPercentual?['campanha_id']}',
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1038,18 +1067,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                 ),
               ),
-              if (precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: OutlinedButton.icon(
-                    onPressed: vendasHabilitadas && !resgatandoCortesia
-                        ? () => _abrirRoleta(produto, campanhaRoletaId)
-                        : null,
-                    icon: Image.asset(imagemRoleta, width: 48, height: 48,
-                      semanticLabel: 'Roleta de descontos'),
-                    label: const Text('Girar'),
-                  ),
-                ),
               if (temPacote)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
