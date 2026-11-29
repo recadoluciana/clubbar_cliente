@@ -11,8 +11,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('as quatro campanhas do mesmo produto ficam visíveis e independentes', (tester) async {
-    tester.view.physicalSize = const Size(500, 1000);
+  for (final largura in [320.0, 500.0]) {
+  testWidgets('as quatro campanhas ficam visíveis e independentes em $largura', (tester) async {
+    tester.view.physicalSize = Size(largura, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -69,7 +70,11 @@ void main() {
       expect(tester.getTopLeft(adicionar).dx, greaterThan(tester.getTopLeft(aviso).dx));
       expect(tester.getTopLeft(adicionar).dy, lessThan(tester.getBottomLeft(aviso).dy));
       expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Resgatar cortesia')).onPressed, isNull);
-      expect(find.textContaining('3 por ${ValueFormatters.moeda(7)}'), findsOneWidget);
+      final pacote = find.textContaining('3 por ${ValueFormatters.moeda(7)}');
+      final cortesia = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');
+      expect(pacote, findsOneWidget);
+      expect(tester.getCenter(pacote).dy, closeTo(tester.getCenter(cortesia).dy, 3));
+      expect(tester.getCenter(pacote).dx, lessThan(tester.getCenter(cortesia).dx));
       await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 41);
@@ -83,4 +88,5 @@ void main() {
       expect(tester.takeException(), isNull);
     }, () => client);
   });
+  }
 }
