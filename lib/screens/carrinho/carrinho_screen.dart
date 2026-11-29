@@ -1038,7 +1038,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 2, bottom: 10),
                             child: Text(
-                              subtitulo,
+                              '$subtitulo (${ValueFormatters.moeda(total)})',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: Colors.grey.shade700,
