@@ -943,30 +943,6 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     );
   }
 
-  Widget _resumoTotal() {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
-        children: [
-          const Expanded(
-            child: Text(
-              'Total',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-          Text(
-            ValueFormatters.moeda(total),
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _botaoPagar() {
     final ehSomenteCortesia = total <= 0;
     return SizedBox(
@@ -1048,7 +1024,6 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                             ),
                           ),
                           ...itensAgrupados.map(_itemCarrinho),
-                          _resumoTotal(),
                         ],
                       ],
                     ),
