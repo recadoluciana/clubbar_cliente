@@ -97,7 +97,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: card, matching: find.text('0$id/11/2026 10:00')),
+        find.descendant(of: card, matching: find.text('Comprado em 0$id/11/2026 10:00')),
         findsOneWidget,
       );
       final qr = find.descendant(

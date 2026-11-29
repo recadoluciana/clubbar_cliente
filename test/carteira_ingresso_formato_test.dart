@@ -47,12 +47,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Setor: Pista'), findsOneWidget);
       expect(find.text('13/12/2026 13:00'), findsNothing);
-      expect(find.text('06/11/2026 15:57'), findsOneWidget);
+      expect(find.text('Comprado em 06/11/2026 15:57'), findsOneWidget);
       if (largura >= 500) {
-        expect(tester.getCenter(find.text('Setor: Pista')).dy,
-            closeTo(tester.getCenter(find.text('06/11/2026 15:57')).dy, 2));
-        expect(tester.getCenter(find.text('Setor: Pista')).dx,
-            lessThan(tester.getCenter(find.text('06/11/2026 15:57')).dx));
+        expect(tester.getCenter(find.text('CPF: 123.456.789-09')).dy,
+            closeTo(tester.getCenter(find.text('Comprado em 06/11/2026 15:57')).dy, 2));
+        expect(tester.getCenter(find.text('CPF: 123.456.789-09')).dx,
+            lessThan(tester.getCenter(find.text('Comprado em 06/11/2026 15:57')).dx));
       }
       expect(find.text('Ana Beatriz'), findsOneWidget);
       expect(find.text('CPF: 123.456.789-09'), findsOneWidget);
@@ -60,6 +60,13 @@ void main() {
       expect(find.byTooltip('Transferir participante'), findsOneWidget);
       expect(find.text('Presentear'), findsOneWidget);
       expect(find.text('Exibir QR Code'), findsOneWidget);
+      final transferir = tester.getCenter(find.byTooltip('Transferir participante'));
+      final presentear = tester.getCenter(find.text('Presentear'));
+      final qr = tester.getCenter(find.text('Exibir QR Code'));
+      expect(transferir.dy, closeTo(presentear.dy, 2));
+      expect(presentear.dy, closeTo(qr.dy, 2));
+      expect(transferir.dx, lessThan(presentear.dx));
+      expect(presentear.dx, lessThan(qr.dx));
       expect(tester.takeException(), isNull);
 
       await tester.ensureVisible(find.text('Exibir QR Code'));
