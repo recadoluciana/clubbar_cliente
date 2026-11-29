@@ -5,7 +5,24 @@ import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 
 void main() {
-  test('esconde preço zero sem ocultar produtos', () {
+  test('retira da lista produtos e ingressos com preço zero', () {
+    expect(
+      exibirItemComprado({'idtipoproduto': 'P', 'vrunititvenda': 0}),
+      isFalse,
+    );
+    expect(
+      exibirItemComprado({'idtipoproduto': 'I', 'vrunititvenda': '0.00'}),
+      isFalse,
+    );
+    expect(
+      exibirItemComprado({'idtipoproduto': 'P', 'vrunititvenda': 2.4}),
+      isTrue,
+    );
+    expect(
+      exibirItemComprado({'idtipoproduto': 'I', 'vrunititvenda': 30}),
+      isTrue,
+    );
+    expect(exibirItemComprado({'idtipoproduto': 'P'}), isTrue);
     expect(mostrarPrecoCompra(0), isFalse);
     expect(mostrarPrecoCompra('0.00'), isFalse);
     expect(mostrarPrecoCompra(2.4), isTrue);

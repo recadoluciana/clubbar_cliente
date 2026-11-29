@@ -329,6 +329,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
           .toList();
 
       final itensFiltrados = itensOriginais.where((item) {
+        if (!exibirItemComprado(item)) return false;
         final tipo = (item['idtipoproduto'] ?? '')
             .toString()
             .trim()
@@ -756,8 +757,10 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
-                _badgeTipo(item),
+                if (compraProduto == null) ...[
+                  const SizedBox(width: 6),
+                  _badgeTipo(item),
+                ],
               ],
             ),
             const SizedBox(height: 6),
@@ -802,16 +805,17 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               spacing: 6,
               runSpacing: 6,
               children: [
-                _chipInfo('Qtd: ${item['qtitvenda'] ?? 0}'),
-                if (mostrarPrecoCompra(item['vrunititvenda']))
+                _chipInfo('Quantidade: ${item['qtitvenda'] ?? 0}'),
+                if (compraProduto == null &&
+                    mostrarPrecoCompra(item['vrunititvenda']))
                   _chipInfo(
                     'Valor: ${ValueFormatters.moeda(item['vrunititvenda'])}',
                   ),
-                _badgeEntrega(item),
+                if (badgeSituacao == null) _badgeEntrega(item),
                 if (badgeSituacao case final Widget situacao) situacao,
               ],
             ),
-          if (obs.isNotEmpty) ...[
+          if (obs.isNotEmpty && compraProduto == null) ...[
             const SizedBox(height: 8),
             Text(
               'Observação: $obs',
@@ -877,15 +881,17 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                 runSpacing: 3,
                 children: [
                   if (dataCancelamento.isNotEmpty)
-                    Text('Cancelamento: $dataCancelamento'),
+                    Text('Cancelado em: $dataCancelamento'),
                   if (reembolso != null)
                     Text('Reembolso: ${ValueFormatters.moeda(reembolso)}'),
-                  if (idReembolso.isNotEmpty) Text('Código: $idReembolso'),
+                  if (idReembolso.isNotEmpty && compraProduto == null)
+                    Text('Código: $idReembolso'),
                 ],
               ),
             ),
           ],
-          if (entreguePor.isNotEmpty || dataEntrega.isNotEmpty) ...[
+          if (compraProduto == null &&
+              (entreguePor.isNotEmpty || dataEntrega.isNotEmpty)) ...[
             const SizedBox(height: 7),
             Text(
               '${entreguePor.isEmpty ? '' : 'Entregue por: $entreguePor'}${entreguePor.isNotEmpty && dataEntrega.isNotEmpty ? ' • ' : ''}${dataEntrega.isEmpty ? '' : 'Data: $dataEntrega'}',
