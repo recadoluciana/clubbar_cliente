@@ -49,6 +49,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final Map<int, Map<String, dynamic>> _cortesiasPorProduto = {};
   final Map<int, Map<String, dynamic>> _pacotesPorProduto = {};
   final Map<int, int> _campanhasRoleta = {};
+  final Map<int, ResultadoGiro> _resultadosRoleta = {};
 
   final TextEditingController _buscaController = TextEditingController();
   String termoBusca = '';
@@ -147,6 +148,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       _cortesiasPorProduto.clear();
       _pacotesPorProduto.clear();
       _campanhasRoleta.clear();
+      _resultadosRoleta.clear();
       final ofertas = await apiService.beneficiosProdutosAtivos(
         lojaId: widget.loja.id,
         clienteId: clienteId,
@@ -163,6 +165,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         } else if (oferta['tipo'] == 'ROLETA') {
           final campanhaId = int.tryParse('${oferta['campanha_id']}');
           if (campanhaId != null) _campanhasRoleta[produtoId] = campanhaId;
+          final resultado = oferta['resultado_roleta'];
+          if (resultado is Map) {
+            final id = int.tryParse('${resultado['resgate_id']}');
+            final percentual = int.tryParse('${resultado['percentual_desconto']}');
+            if (id != null && percentual != null && const [0, 10, 20].contains(percentual)) {
+              _resultadosRoleta[produtoId] = (resgateId: id, percentual: percentual);
+            }
+          }
         }
       }
       final categoriasComProdutos = produtos
@@ -263,12 +273,36 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     setState(() => produtosEmAlteracao.add(cardapioItemId));
     Future<ResultadoGiro>? sorteio;
     try {
+      // A compra pode ter sido paga enquanto esta tela ficou aberta.
+      if (_resultadosRoleta.containsKey(produto.produtoId)) {
+        final ofertas = await apiService.beneficiosProdutosAtivos(
+          lojaId: widget.loja.id, clienteId: cliente,
+        );
+        final atual = ofertas.where((oferta) =>
+          oferta['tipo'] == 'ROLETA' &&
+          int.tryParse('${oferta['campanha_id']}') == campanhaId).firstOrNull;
+        final dados = atual?['resultado_roleta'];
+        if (dados is Map) {
+          final id = int.tryParse('${dados['resgate_id']}');
+          final percentual = int.tryParse('${dados['percentual_desconto']}');
+          if (id != null && percentual != null && const [0, 10, 20].contains(percentual)) {
+            _resultadosRoleta[produto.produtoId] = (resgateId: id, percentual: percentual);
+          } else {
+            _resultadosRoleta.remove(produto.produtoId);
+          }
+        } else {
+          _resultadosRoleta.remove(produto.produtoId);
+        }
+        if (!mounted) return;
+        setState(() {});
+      }
       final confirmado = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (_) => RoletaProdutoDialog(
           produto: produto.nmproduto,
-          precoBase: produto.descontoativo ? produto.vrprecofinal : produto.vrprecoprod,
+          resultadoInicial: _resultadosRoleta[produto.produtoId],
+          precoBase: produto.vrprecoprod,
           sortear: () => sorteio ??= apiService.sortearProduto(
             campanhaId: campanhaId, clienteId: cliente, lojaId: widget.loja.id,
             produtoId: produto.produtoId, cardapioItemId: cardapioItemId,
@@ -282,9 +316,19 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         ),
       );
       if (confirmado != true) {
-        final giro = await sorteio;
-        if (giro != null) await apiService.dispensarGiro(campanhaId, giro.resgateId, cliente);
+        if (sorteio != null) {
+          final giro = await sorteio;
+          if (giro != null && mounted) {
+            setState(() => _resultadosRoleta[produto.produtoId] = giro);
+          }
+        }
         return;
+      }
+      if (sorteio != null) {
+        final giro = await sorteio;
+        if (giro != null && mounted) {
+          setState(() => _resultadosRoleta[produto.produtoId] = giro);
+        }
       }
       if (!mounted) return;
       AppSnackBar.sucesso(context, '1 unidade de ${produto.nmproduto} adicionada.');
@@ -1002,7 +1046,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                             ),
                             icon: Image.asset(imagemRoleta, width: 20, height: 20,
                               semanticLabel: 'Roleta de descontos'),
-                            label: const Text('Girar', style: TextStyle(fontSize: 12)),
+                            label: Text(_resultadosRoleta[produto.produtoId] == null
+                                ? 'Girar'
+                                : _resultadosRoleta[produto.produtoId]!.percentual == 0
+                                    ? 'Sem desconto'
+                                    : '${_resultadosRoleta[produto.produtoId]!.percentual}% OFF',
+                              style: const TextStyle(fontSize: 12)),
                           ),
                         ),
                       ],

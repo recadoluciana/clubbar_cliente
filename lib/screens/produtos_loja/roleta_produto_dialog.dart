@@ -16,6 +16,7 @@ class RoletaProdutoDialog extends StatefulWidget {
     required this.sortear,
     required this.confirmar,
     required this.mensagemErro,
+    this.resultadoInicial,
   });
 
   final String produto;
@@ -23,6 +24,7 @@ class RoletaProdutoDialog extends StatefulWidget {
   final Future<ResultadoGiro> Function() sortear;
   final Future<void> Function(int resgateId, int precoCentavos) confirmar;
   final String Function(Object) mensagemErro;
+  final ResultadoGiro? resultadoInicial;
 
   @override
   State<RoletaProdutoDialog> createState() => _RoletaProdutoDialogState();
@@ -40,7 +42,12 @@ class _RoletaProdutoDialogState extends State<RoletaProdutoDialog>
   @override
   void initState() {
     super.initState();
-    _girar();
+    if (widget.resultadoInicial != null) {
+      _resultado = widget.resultadoInicial;
+      _voltas.value = -_setores.indexOf(widget.resultadoInicial!.percentual) / _setores.length;
+    } else {
+      _girar();
+    }
   }
 
   Future<void> _girar() async {
@@ -178,6 +185,8 @@ class _RoletaProdutoDialogState extends State<RoletaProdutoDialog>
             ),
             const SizedBox(height: 8),
             if (giro != null) ...[
+              if (widget.resultadoInicial != null)
+                const Text('Seu resultado para esta compra'),
               Text(
                 giro.percentual == 0
                     ? 'Sem desconto neste giro'
@@ -186,6 +195,12 @@ class _RoletaProdutoDialogState extends State<RoletaProdutoDialog>
               ),
               Text(
                 '1 unidade por ${ValueFormatters.moeda(_precoCentavos(giro.percentual) / 100)}',
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Este resultado fica salvo até você concluir a compra deste produto.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12),
               ),
             ] else if (_erro == null)
               const Text('Girando…'),
