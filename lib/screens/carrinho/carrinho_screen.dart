@@ -594,8 +594,8 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
   Widget _imagemProduto(String url, {bool ingresso = false}) {
     if (url.isEmpty) {
       return Container(
-        width: 58,
-        height: 58,
+        width: 48,
+        height: 48,
         decoration: BoxDecoration(
           color: Colors.amber.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(16),
@@ -613,12 +613,12 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
       borderRadius: BorderRadius.circular(16),
       child: Image.network(
         url,
-        width: 58,
-        height: 58,
+        width: 48,
+        height: 48,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Container(
-          width: 58,
-          height: 58,
+          width: 48,
+          height: 48,
           decoration: BoxDecoration(
             color: Colors.amber.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(16),
@@ -639,7 +639,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         : 'R\$ ${item.vrdesconto.toStringAsFixed(2)} OFF';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: ehIngresso ? const Color(0xFFF7F3FF) : Colors.white,
         shape: RoundedRectangleBorder(
@@ -650,7 +650,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         ),
         elevation: 2,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -658,7 +658,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _imagemProduto(item.fotoUrl, ingresso: ehIngresso),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -841,27 +841,35 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                             fontSize: 14,
                           ),
                         ),
-                      const SizedBox(height: 8),
+
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  _controleQuantidade(item),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
                         'Subtotal',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey.shade600,
-                        ),
+                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                       ),
                       Text(
                         ValueFormatters.moeda(item.subtotal),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                     ],
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              _controleQuantidade(item),
             ],
           ),
         ),
