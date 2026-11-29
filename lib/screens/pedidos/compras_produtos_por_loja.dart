@@ -8,6 +8,11 @@ String chaveLojaCompra(Map<String, dynamic> compra) {
 bool mostrarPrecoCompra(Object? valor) =>
     (num.tryParse('${valor ?? ''}') ?? 0) > 0;
 
+bool exibirItemComprado(Map<String, dynamic> item) {
+  final valor = num.tryParse('${item['vrunititvenda'] ?? ''}');
+  return valor == null || valor != 0;
+}
+
 List<Map<String, dynamic>> comprasDaLoja(
   Iterable<Map<String, dynamic>> compras,
   String chave,
