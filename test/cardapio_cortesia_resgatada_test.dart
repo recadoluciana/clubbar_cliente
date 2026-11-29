@@ -53,7 +53,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Promoções/Cortesias'), findsOneWidget);
         expect(find.text('Chá gelado'), findsOneWidget);
-        expect(find.text('Você já possui essa cortesia em sua carteira.'), disponivel ? findsNothing : findsOneWidget);
+        expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
         expect(tester.getTopLeft(find.text('Cortesia')).dy,
@@ -61,7 +61,7 @@ void main() {
         expect(tester.getTopLeft(find.text('Cortesia')).dy,
             lessThan(tester.getTopLeft(find.text('Adicionar')).dy));
         if (!disponivel) {
-          expect(tester.widget<Text>(find.text('Você já possui essa cortesia em sua carteira.')).style!.color,
+          expect(tester.widget<Text>(find.text('Você já resgatou esta cortesia.')).style!.color,
               Colors.red.shade700);
         }
         final botao = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');

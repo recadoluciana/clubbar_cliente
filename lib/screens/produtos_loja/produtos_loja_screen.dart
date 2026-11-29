@@ -865,7 +865,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                 const SizedBox(height: 2),
                                 if (campanhaCortesia != null) ...[
                                   Text(
-                                    'Limite de 1 cortesia por pessoa e por promoção.',
+                                    '1 resgate por pessoa e por promoção.',
                                     style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800),
                                   ),
                                   const SizedBox(height: 2),
@@ -874,7 +874,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   cortesiaBloqueadaParaCliente
                                       ? (campanhaCortesia?['cortesia_na_carteira'] == false)
                                             ? 'Você já resgatou sua cortesia nesta promoção.'
-                                            : 'Você já possui essa cortesia em sua carteira.'
+                                            : 'Você já resgatou esta cortesia.'
                                       : cortesiaDisponivel
                                       ? cortesiasIlimitadas
                                             ? 'Cortesias disponíveis'
@@ -991,7 +991,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       if (precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null) ...[
                         const SizedBox(width: 8),
                         SizedBox(
-                          height: 36,
+                          height: 32,
                           child: OutlinedButton.icon(
                             onPressed: vendasHabilitadas && !resgatandoCortesia
                                 ? () => _abrirRoleta(produto, campanhaRoletaId)
@@ -1000,9 +1000,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 8),
                               visualDensity: VisualDensity.compact,
                             ),
-                            icon: Image.asset(imagemRoleta, width: 22, height: 22,
+                            icon: Image.asset(imagemRoleta, width: 20, height: 20,
                               semanticLabel: 'Roleta de descontos'),
-                            label: const Text('Girar'),
+                            label: const Text('Girar', style: TextStyle(fontSize: 12)),
                           ),
                         ),
                       ],
