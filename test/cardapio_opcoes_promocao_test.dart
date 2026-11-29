@@ -23,6 +23,7 @@ void main() {
       final giros = <Map<String, dynamic>>[];
       final confirmacoes = <Map<String, dynamic>>[];
       final descartados = <String>[];
+      bool giroPendente = false;
       final cliente = MockClient((request) async {
         final path = request.url.path;
         Object data = <String, dynamic>{};
@@ -36,7 +37,8 @@ void main() {
           ]};
         } else if (path.endsWith('/ofertas')) {
           data = [{'produto_id': 10, 'tipo': tipo, 'campanha_id': 42,
-            'qtitenspacote': 3, 'vrpacote': 24, 'percentual_desconto': 10}];
+            'qtitenspacote': 3, 'vrpacote': 24, 'percentual_desconto': 10,
+            if (tipo == 'ROLETA' && giroPendente) 'resultado_roleta': {'resgate_id': 1, 'percentual_desconto': 0}}];
         } else if (path == '/entregas/pendentes') {
           data = [];
         } else if (path == '/carrinho/itens') {
@@ -47,7 +49,8 @@ void main() {
           enviados.add(Map<String, dynamic>.from(jsonDecode(request.body)));
         } else if (path == '/beneficios-produtos/42/sortear') {
           giros.add(Map<String, dynamic>.from(jsonDecode(request.body)));
-          data = {'resgate_id': giros.length, 'percentual_desconto': [0, 10, 20][giros.length - 1]};
+          giroPendente = true;
+          data = {'resgate_id': 1, 'percentual_desconto': 0};
         } else if (path.endsWith('/confirmar')) {
           confirmacoes.add({'path': path, ...jsonDecode(request.body) as Map});
         } else if (path.endsWith('/dispensar')) {
@@ -71,29 +74,32 @@ void main() {
           expect(tester.getTopLeft(find.text('Girar')).dy, lessThan(tester.getTopLeft(find.byIcon(Icons.fastfood_outlined)).dy));
           expect(tester.getTopLeft(find.text('Girar')).dx, greaterThan(tester.getTopLeft(find.text('Produto teste')).dx));
           const produto = {'cliente_id': 1, 'loja_id': 2, 'produto_id': 10, 'cardapioitem_id': 11};
-          for (var i = 0; i < 3; i++) {
-            await tester.tap(find.text('Girar'));
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 200));
-            expect(find.text('Girando…'), findsOneWidget);
-            expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Confirmar')).onPressed, isNull);
-            final roda = find.descendant(of: find.byType(AlertDialog), matching: find.byType(RotationTransition));
-            final antes = tester.widget<RotationTransition>(roda).turns.value;
-            await tester.pump(const Duration(milliseconds: 300));
-            expect(tester.widget<RotationTransition>(roda).turns.value, greaterThan(antes));
-            await tester.pump(const Duration(seconds: 3));
-            await tester.pump();
-            expect(giros.length, i + 1);
-            expect(find.text(i == 0 ? 'Sem desconto neste giro' : '${i * 10}% de desconto'), findsOneWidget);
-            expect(confirmacoes.length, i < 2 ? 0 : 1);
-            await tester.tap(find.text(i == 0 ? 'Cancelar' : 'Confirmar'));
-            await tester.pumpAndSettle();
-          }
-          expect(giros, [produto, produto, produto]);
-          expect(descartados, ['/beneficios-produtos/42/premios/1/dispensar']);
+          await tester.tap(find.text('Girar'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(find.text('Girando…'), findsOneWidget);
+          expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Confirmar')).onPressed, isNull);
+          final roda = find.descendant(of: find.byType(AlertDialog), matching: find.byType(RotationTransition));
+          final antes = tester.widget<RotationTransition>(roda).turns.value;
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(tester.widget<RotationTransition>(roda).turns.value, greaterThan(antes));
+          await tester.pump(const Duration(seconds: 3));
+          await tester.pump();
+          expect(find.text('Sem desconto neste giro'), findsOneWidget);
+          await tester.tap(find.text('Cancelar'));
+          await tester.pumpAndSettle();
+          expect(find.text('Sem desconto'), findsOneWidget);
+          await tester.tap(find.text('Sem desconto'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.text('Seu resultado para esta compra'), findsOneWidget);
+          expect(find.text('Sem desconto neste giro'), findsOneWidget);
+          await tester.tap(find.text('Confirmar'));
+          await tester.pumpAndSettle();
+          expect(giros, [produto]);
+          expect(descartados, isEmpty);
           expect(confirmacoes, [
-            {...produto, 'path': '/beneficios-produtos/42/premios/2/confirmar', 'preco_confirmado': '8.10'},
-            {...produto, 'path': '/beneficios-produtos/42/premios/3/confirmar', 'preco_confirmado': '7.20'},
+            {...produto, 'path': '/beneficios-produtos/42/premios/1/confirmar', 'preco_confirmado': '9.00'},
           ]);
           expect(enviados, isEmpty);
           await tester.pumpWidget(const SizedBox.shrink());
