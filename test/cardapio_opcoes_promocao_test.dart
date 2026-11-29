@@ -106,12 +106,21 @@ void main() {
           widget.decoration is BoxDecoration &&
           (widget.decoration as BoxDecoration).color == const Color(0xFFFFD166));
         expect(find.textContaining('Promoção:'), findsNothing);
+        expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
+            closeTo(tester.getCenter(find.text('Adicionar')).dy, 3));
+        expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dx,
+            lessThan(tester.getCenter(find.text('Adicionar')).dx));
         if (tipo == 'PACOTE') {
           expect(tester.getSize(vermelho.first).height, 40);
           final botaoVermelho = find.descendant(of: vermelho.first, matching: find.byType(TextButton));
           expect(find.textContaining('3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
-          expect(find.text(ValueFormatters.moeda(9)), findsOneWidget);
-          expect(tester.getSize(amarelo.first).height, 40);
+          final precoNormal = find.text(ValueFormatters.moeda(9));
+          expect(precoNormal, findsOneWidget);
+          expect(tester.getTopLeft(precoNormal).dy,
+              closeTo(tester.getTopLeft(find.text('Produto teste')).dy, 2));
+          expect(tester.getCenter(precoNormal).dx,
+              greaterThan(tester.getCenter(find.text('Produto teste')).dx));
+          expect(find.widgetWithText(ElevatedButton, 'Adicionar'), findsOneWidget);
           await tester.tap(botaoVermelho);
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], 42);
@@ -120,7 +129,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();
-          await tester.tap(find.descendant(of: amarelo.first, matching: find.byType(TextButton)));
+          await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], isNull);
           expect(enviados.last['qt'], 2);
@@ -130,9 +139,13 @@ void main() {
             widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(9)) == true &&
             widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(8.1)) == true);
           expect(preco, findsOneWidget);
+          expect(tester.getTopLeft(preco).dy,
+              closeTo(tester.getTopLeft(find.text('Produto teste')).dy, 2));
+          expect(tester.getCenter(preco).dx,
+              greaterThan(tester.getCenter(find.text('Produto teste')).dx));
           expect(find.text('Adicionar'), findsOneWidget);
           expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
-            lessThan(tester.getCenter(find.text('Adicionar')).dy));
+            closeTo(tester.getCenter(find.text('Adicionar')).dy, 3));
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();
           await tester.tap(find.text('Adicionar'));
