@@ -1038,8 +1038,8 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                             child: OutlinedButton(
                               onPressed: () => _abrirDialogAlterarParticipante(item),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: corIngresso,
-                                side: BorderSide(color: corIngresso.withValues(alpha: .5)),
+                                foregroundColor: Colors.black,
+                                side: const BorderSide(color: Colors.black),
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
                                 minimumSize: const Size(0, 44),
                               ),
@@ -1056,10 +1056,8 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           child: OutlinedButton(
                             onPressed: () => _compartilharIngresso(item),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: corIngresso,
-                              side: BorderSide(
-                                color: corIngresso.withValues(alpha: .5),
-                              ),
+                              foregroundColor: Colors.black,
+                              side: const BorderSide(color: Colors.black),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                               ),
