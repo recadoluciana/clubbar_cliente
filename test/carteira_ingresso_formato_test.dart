@@ -61,8 +61,8 @@ void main() {
       expect(find.text('Presentear'), findsOneWidget);
       expect(find.text('Exibir QR Code'), findsOneWidget);
       final transferir = tester.getCenter(find.byTooltip('Transferir participante'));
-      final presentear = tester.getCenter(find.text('Presentear'));
-      final qr = tester.getCenter(find.text('Exibir QR Code'));
+      final presentear = tester.getCenter(find.ancestor(of: find.text('Presentear'), matching: find.byType(OutlinedButton)).first);
+      final qr = tester.getCenter(find.ancestor(of: find.text('Exibir QR Code'), matching: find.byType(FilledButton)).first);
       expect(transferir.dy, closeTo(presentear.dy, 2));
       expect(presentear.dy, closeTo(qr.dy, 2));
       expect(transferir.dx, lessThan(presentear.dx));
