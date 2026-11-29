@@ -5,6 +5,26 @@ import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 
 void main() {
+  test('ingressos da mesma compra permanecem individuais', () {
+    final compras = <Map<String, dynamic>>[
+      {
+        'venda_id': 45,
+        'itens': [
+          {'itvenda_id': 1},
+          {'itvenda_id': 2},
+        ],
+      },
+      {
+        'venda_id': 46,
+        'itens': [
+          {'itvenda_id': 3},
+        ],
+      },
+    ];
+    final itens = itensIndividuais(compras);
+    expect(itens.map((e) => e.item['itvenda_id']), [1, 2, 3]);
+    expect(itens.map((e) => e.compra['venda_id']), [45, 45, 46]);
+  });
   test('bloqueia a compra inteira mesmo quando item utilizado está oculto pelo filtro', () {
     final compra = <String, dynamic>{
       'itens': [

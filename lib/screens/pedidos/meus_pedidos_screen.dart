@@ -192,7 +192,6 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
   String termoBusca = '';
   late String tipoSelecionado;
   String statusSelecionado = 'TODOS';
-  final Set<int> _vendasExpandidas = <int>{};
 
   List<Map<String, dynamic>> pedidos = [];
 
@@ -934,199 +933,101 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     );
   }
 
-  Widget _cardPedido(Map<String, dynamic> pedido) {
-    final itens = (pedido['itens'] as List? ?? [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
-    final vendaId = int.tryParse('${pedido['venda_id'] ?? ''}') ?? 0;
-    final expandida = _vendasExpandidas.contains(vendaId);
-    final podeCancelar =
-        (pedido['sitvenda'] ?? '').toString().toUpperCase() == 'PAGA' &&
-        !compraPossuiItemUtilizado(pedido);
-    final ingressos = itens.isNotEmpty && itens.every(_isIngresso);
-    final primeiroIngresso = ingressos ? itens.first : null;
-    final nomeEvento =
-        (primeiroIngresso?['nmevento'] ??
-                primeiroIngresso?['nmproduto'] ??
-                'Evento')
-            .toString();
-    final dataEvento = (primeiroIngresso?['dtinicioevento'] ?? '')
-        .toString()
-        .trim();
+  List<Widget> _ingressosDaLoja() => [
+    for (final registro in itensIndividuais(pedidosFiltrados))
+      _cardIngressoCompra(registro.compra, registro.item),
+  ];
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+  Widget _cardIngressoCompra(
+    Map<String, dynamic> compra,
+    Map<String, dynamic> item,
+  ) {
+    final nome = '${item['nmevento'] ?? item['nmproduto'] ?? 'Evento'}';
+    final dataEvento = '${item['dtinicioevento'] ?? ''}'.trim();
+    final dataCompra = '${compra['dtcriacao'] ?? ''}'.trim();
+    final numero = '${compra['venda_id'] ?? ''}';
+    final usada = compraPossuiItemUtilizado(compra);
+    final paga = '${compra['sitvenda'] ?? ''}'.toUpperCase() == 'PAGA';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
         elevation: 2,
-        child: Column(
-          children: [
-            InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => setState(() {
-                if (expandida) {
-                  _vendasExpandidas.remove(vendaId);
-                } else {
-                  _vendasExpandidas.add(vendaId);
-                }
-              }),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    ingressos
-                        ? _fotoEvento(primeiroIngresso!, tamanho: 50)
-                        : Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              color: Colors.amber.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: Center(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    '#$vendaId',
-                                    style: TextStyle(
-                                      color: Colors.amber.shade800,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _fotoEvento(item, tamanho: 52),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nome,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
                           ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                        ),
+                        if (dataEvento.isNotEmpty)
                           Text(
-                            ingressos ? nomeEvento : 'Venda',
-                            maxLines: ingressos ? 2 : 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          if (ingressos && dataEvento.isNotEmpty)
-                            Text(
-                              'Evento: $dataEvento',
-                              style: TextStyle(
-                                color: Colors.grey.shade700,
-                                fontSize: 11,
-                              ),
-                            ),
-                          Text(
-                            ingressos
-                                ? 'Compra: #$vendaId realizada em ${(pedido['dtcriacao'] ?? '').toString()}'
-                                : 'Compra: ${(pedido['dtcriacao'] ?? '').toString()}',
+                            'Evento: $dataEvento',
                             style: TextStyle(
                               color: Colors.grey.shade700,
-                              fontSize: 11,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            '${itens.length} ${itens.length == 1 ? 'item' : 'itens'}',
-                            style: TextStyle(
-                              color: Colors.blue.shade700,
                               fontSize: 12,
-                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (mostrarPrecoCompra(pedido['totalvenda']))
+                        if (dataCompra.isNotEmpty)
                           Text(
-                            ValueFormatters.moeda(pedido['totalvenda']),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
+                            'Compra: $dataCompra',
+                            style: TextStyle(
+                              color: Colors.grey.shade700,
+                              fontSize: 12,
                             ),
                           ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              expandida ? 'Ocultar' : 'Ver itens',
-                              style: TextStyle(
-                                color: Colors.blue.shade700,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Icon(
-                              expandida
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
-                              color: Colors.blue.shade700,
-                              size: 18,
-                            ),
-                          ],
+                        Text(
+                          'Compra #$numero',
+                          style: TextStyle(
+                            color: Colors.grey.shade700,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ),
-            if (expandida) ...[
-              Divider(height: 1, color: Colors.grey.shade200),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                child: Column(
-                  children: [
-                    ...itens.map(
-                      (item) => _itemPedido(item, ocultarEvento: ingressos),
+              const SizedBox(height: 12),
+              _itemPedido(item, ocultarEvento: true),
+              if (paga) ...[
+                OutlinedButton.icon(
+                  onPressed: usada ? null : () => _abrirCancelamento(compra),
+                  icon: const Icon(Icons.cancel_outlined),
+                  label: Text('Cancelar compra #$numero'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    side: BorderSide(
+                      color: usada ? Colors.grey.shade400 : Colors.red,
                     ),
-                    if (podeCancelar)
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _abrirCancelamento(pedido),
-                          icon: const Icon(Icons.cancel_outlined),
-                          label: const Text('Cancelar compra'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.red,
-                            side: const BorderSide(color: Colors.red),
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
+                if (usada)
+                  Text(
+                    'Compra não pode ser cancelada: possui item já utilizado.',
+                    style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
-  }
-
-  List<Widget> _vendasAgrupadasPorLoja() {
-    final grupos = <String, List<Map<String, dynamic>>>{};
-    for (final pedido in pedidosFiltrados) {
-      final lojaId = (pedido['loja_id'] ?? '').toString();
-      final nomeLoja = (pedido['nmloja'] ?? 'Loja').toString();
-      final chave = lojaId.isEmpty ? nomeLoja : lojaId;
-      grupos.putIfAbsent(chave, () => []).add(pedido);
-    }
-    return grupos.values.map(_cardLoja).toList();
   }
 
   Widget _selecionarLoja() {
@@ -1219,69 +1120,6 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
         ),
   ];
 
-  Widget _cardLoja(List<Map<String, dynamic>> vendasDaLoja) {
-    final loja = vendasDaLoja.first;
-    final nomeLoja = (loja['nmloja'] ?? 'Loja').toString();
-    final logo = _buildImageUrl((loja['urllogoloja'] ?? '').toString());
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                _fotoEstabelecimento(logo, tamanho: 52),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        nomeLoja,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${vendasDaLoja.length} ${vendasDaLoja.length == 1 ? 'venda' : 'vendas'}',
-                        style: TextStyle(
-                          color: Colors.grey.shade700,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: Colors.grey.shade200),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-            child: Column(children: vendasDaLoja.map(_cardPedido).toList()),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _erroWidget() {
     return Center(
       child: Padding(
@@ -1371,7 +1209,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                           else if (tipoSelecionado == 'P')
                             ..._produtosDaLoja()
                           else
-                            ..._vendasAgrupadasPorLoja(),
+                            ..._ingressosDaLoja(),
                         ],
                       ],
                     ),
