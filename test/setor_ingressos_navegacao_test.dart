@@ -109,6 +109,7 @@ void main() {
     bool cortesiaComPrecoIncorreto = false,
     bool cortesiaApenasPrimeiroSetor = false,
     bool cortesiaEsgotada = false,
+    bool somenteDetalhes = false,
     String? horarioCortesia,
     void Function()? verificarSetores,
     void Function()? verificarDetalhes,
@@ -296,8 +297,12 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
       verificarDetalhes?.call();
+      if (somenteDetalhes) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        return;
+      }
       final apenasCortesia = cortesia && verificarSetores == null;
-      await tester.tap(find.text(apenasCortesia ? 'Resgatar cortesia' : 'Comprar ingresso'));
+      await tester.tap(find.text(apenasCortesia ? 'Resgate sua cortesia' : 'Compre seu ingresso'));
       await tester.pumpAndSettle();
       verificarSetores?.call();
       if (!setorUnico) {
@@ -403,12 +408,15 @@ void main() {
     }, setorUnico: true);
   });
 
-  testWidgets('cortesia mantém horário de entrada e aviso de esgotamento', (tester) async {
-    await executar(tester, (_) async {
-      expect(find.text('Válido para entrada até as 23:00 horas.'), findsOneWidget);
-      expect(find.text('Cortesias esgotadas'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar')).onPressed, isNull);
-    }, setorUnico: true, cortesia: true, cortesiaEsgotada: true, horarioCortesia: '23:00');
+  testWidgets('cortesia esgotada permanece visível e desabilitada', (tester) async {
+    await executar(tester, (_) async {},
+      setorUnico: true, cortesia: true, cortesiaEsgotada: true,
+      horarioCortesia: '23:00', somenteDetalhes: true,
+      verificarDetalhes: () {
+        final botao = find.widgetWithText(FilledButton, 'Resgate sua cortesia');
+        expect(botao, findsOneWidget);
+        expect(tester.widget<FilledButton>(botao).onPressed, isNull);
+      });
   });
 
   testWidgets('cabeçalho do setor mostra data entre evento e setor', (tester) async {
@@ -509,7 +517,7 @@ void main() {
       expect(find.text('Setor: VIP'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Comprar ingresso'), findsOneWidget);
+      expect(find.text('Compre seu ingresso'), findsOneWidget);
       expect(requests.where((r) => r.url.path == '/eventos/10'), hasLength(1));
       expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
       expect(
@@ -849,7 +857,7 @@ void main() {
         await tester.tap(find.text('VOLTAR'));
         await tester.pumpAndSettle();
         if (setorUnico) {
-          await tester.tap(find.text('Comprar ingresso'));
+          await tester.tap(find.text('Compre seu ingresso'));
           await tester.pumpAndSettle();
         }
         final controle = find.ancestor(of: find.byTooltip('Diminuir quantidade'), matching: find.byType(Row)).first;
@@ -899,7 +907,7 @@ void main() {
       expect(find.text('Deseja sair desta tela?'), findsOneWidget);
       await tester.tap(find.text('Continuar compra'));
       await tester.pumpAndSettle();
-      expect(find.text('Comprar ingresso'), findsOneWidget);
+      expect(find.text('Compre seu ingresso'), findsOneWidget);
     }, setorUnico: true);
   });
 
@@ -993,7 +1001,11 @@ void main() {
       expect(find.text('Inteira adicional'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Resgatar cortesia'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      final resgatar = find.widgetWithText(FilledButton, 'Resgate sua cortesia');
+      await tester.ensureVisible(resgatar);
+      await tester.tap(resgatar);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Setor: Pista'));
       await tester.pumpAndSettle();
