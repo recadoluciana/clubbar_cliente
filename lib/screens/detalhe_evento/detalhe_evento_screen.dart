@@ -2922,19 +2922,35 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Center(
-                            child: Text(
-                              (ev.nomeLoja.trim().isNotEmpty ? ev.nomeLoja : widget.loja.nome),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF0C5),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(Icons.storefront_rounded, size: 18, color: Colors.amber.shade900),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('APRESENTADO POR', style: TextStyle(color: Colors.grey.shade600, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .7)),
+                                    Text(ev.nomeLoja.trim().isNotEmpty ? ev.nomeLoja : widget.loja.nome,
+                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 12),
                           Container(
                             width: double.infinity,
                             clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
+                              color: const Color(0xFF181818),
                               borderRadius: BorderRadius.circular(24),
                             ),
                             child: SizedBox(
@@ -2946,7 +2962,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                     Image.network(
                                       ev.bannerUrl,
                                       width: double.infinity,
-                                      fit: BoxFit.fill,
+                                      fit: BoxFit.contain,
                                     )
                                   else
                                     Container(
@@ -2966,139 +2982,38 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ),
                             ),
                           ),
-                          Transform.translate(
-                            offset: const Offset(0, -22),
-                            child: Center(
-                              child: Builder(
-                                builder: (botaoContext) => ElevatedButton.icon(
-                                  onPressed: () =>
-                                      compartilharEvento(botaoContext),
-                                  icon: const Icon(Icons.ios_share, size: 18),
-                                  label: const Text('Compartilhar'),
-                                  style: ElevatedButton.styleFrom(
+                          const SizedBox(height: 14),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(ev.titulo, style: const TextStyle(fontSize: 23, height: 1.15, fontWeight: FontWeight.w900)),
+                              ),
+                              const SizedBox(width: 8),
+                              Builder(
+                                builder: (botaoContext) => IconButton(
+                                  tooltip: 'Compartilhar',
+                                  onPressed: () => compartilharEvento(botaoContext),
+                                  style: IconButton.styleFrom(
                                     backgroundColor: Colors.white,
-                                    foregroundColor: Colors.blue,
-                                    elevation: 4,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 18,
-                                      vertical: 10,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(22),
-                                    ),
+                                    foregroundColor: Colors.blue.shade700,
+                                    side: BorderSide(color: Colors.grey.shade300),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                   ),
+                                  icon: const Icon(Icons.ios_share, size: 20),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              onPressed: lotes.any((lote) =>
-                                      _ehCortesia(lote) &&
-                                      lote.podeComprarEm(HorarioBrasil.agora()))
-                                  ? () => _abrirSelecaoIngressos(somenteCortesia: true)
-                                  : null,
-                              icon: const Icon(Icons.card_giftcard_outlined),
-                              label: const Text('Resgate sua cortesia'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.green.shade700,
-                                foregroundColor: Colors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              onPressed: lotes.any((lote) =>
-                                      !_ehCortesia(lote) &&
-                                      lote.podeComprarEm(HorarioBrasil.agora()))
-                                  ? () => _abrirSelecaoIngressos()
-                                  : null,
-                              icon: const Icon(Icons.confirmation_number_outlined),
-                              label: const Text('Compre seu ingresso'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.blue,
-                                foregroundColor: Colors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              onPressed: _produtosDisponiveis
-                                  ? () => MainNavigationController.abrirTela(
-                                        ProdutosLojaScreen(loja: widget.loja),
-                                      )
-                                  : null,
-                              icon: const Icon(Icons.shopping_bag_outlined),
-                              label: const Text('Compre produtos para consumir'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.amber,
-                                foregroundColor: Colors.black,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            ev.titulo,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          if (ev.classificacaoEtaria.trim().isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _informacaoDoEvento(
-                                    icone: Icons.verified_user_outlined,
-                                    texto:
-                                        'Classificação etária: ${ev.classificacaoEtaria}',
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () => Navigator.of(
-                                    context,
-                                    rootNavigator: true,
-                                  ).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const PoliticaCompraScreen(
-                                            tipo: 'INGRESSO',
-                                          ),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.policy_outlined,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Política de compra'),
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    textStyle: const TextStyle(fontSize: 11),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          _faixaSituacaoEContato(ev),
                           const SizedBox(height: 10),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.grey.shade200),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: const Color(0xFFFFE6A1)),
+                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .04), blurRadius: 14, offset: const Offset(0, 5))],
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3181,6 +3096,112 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ],
                             ),
                           ),
+                          const SizedBox(height: 18),
+                          Text('ESCOLHA COMO PARTICIPAR',
+                            style: TextStyle(color: Colors.grey.shade700, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .7)),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: lotes.any((lote) =>
+                                      _ehCortesia(lote) &&
+                                      lote.podeComprarEm(HorarioBrasil.agora()))
+                                  ? () => _abrirSelecaoIngressos(somenteCortesia: true)
+                                  : null,
+                              icon: const Icon(Icons.card_giftcard_outlined, size: 20),
+                              label: const Text('Resgate sua cortesia'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.green.shade700,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 48),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: lotes.any((lote) =>
+                                      !_ehCortesia(lote) &&
+                                      lote.podeComprarEm(HorarioBrasil.agora()))
+                                  ? () => _abrirSelecaoIngressos()
+                                  : null,
+                              icon: const Icon(Icons.confirmation_number_outlined, size: 20),
+                              label: const Text('Compre seu ingresso'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 48),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: _produtosDisponiveis
+                                  ? () => MainNavigationController.abrirTela(
+                                        ProdutosLojaScreen(loja: widget.loja),
+                                      )
+                                  : null,
+                              icon: const Icon(Icons.shopping_bag_outlined, size: 20),
+                              label: const Text('Compre produtos para consumir'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.amber,
+                                foregroundColor: Colors.black,
+                                minimumSize: const Size(0, 48),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          if (ev.classificacaoEtaria.trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _informacaoDoEvento(
+                                    icone: Icons.verified_user_outlined,
+                                    texto:
+                                        'Classificação etária: ${ev.classificacaoEtaria}',
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () => Navigator.of(
+                                    context,
+                                    rootNavigator: true,
+                                  ).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const PoliticaCompraScreen(
+                                            tipo: 'INGRESSO',
+                                          ),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.policy_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Política de compra'),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    textStyle: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          _faixaSituacaoEContato(ev),
                           if (atracoesOrdenadas.isNotEmpty) ...[
                             const SizedBox(height: 14),
                             Container(
@@ -3197,8 +3218,8 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                   const Text(
                                     'Atrações',
                                     style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.normal,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
                                   const SizedBox(height: 10),
@@ -3306,7 +3327,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ),
                               child: Text(
                                 ev.descricao,
-                                textAlign: TextAlign.justify,
+                                textAlign: TextAlign.start,
                                 style: TextStyle(
                                   fontSize: 15,
                                   color: Colors.grey.shade800,
