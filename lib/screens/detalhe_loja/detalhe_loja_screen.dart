@@ -339,26 +339,6 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                 ),
               ),
             ),
-            Positioned(
-              right: 20,
-              bottom: 24,
-              child: Builder(
-                builder: (botaoContext) => ElevatedButton.icon(
-                  onPressed: () => _compartilharLoja(botaoContext),
-                  icon: const Icon(Icons.ios_share, size: 18),
-                  label: const Text('Compartilhar'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.blue,
-                    elevation: 4,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -554,6 +534,15 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
               Icons.delivery_dining,
               loja.permiteEntrega ? Colors.blue : Colors.grey,
             ),
+            Builder(
+              builder: (shareContext) => IconButton(
+                tooltip: 'Compartilhar estabelecimento',
+                onPressed: () => _compartilharLoja(shareContext),
+                icon: const Icon(Icons.ios_share_rounded),
+                color: Colors.blue.shade700,
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
           ],
         );
       },
@@ -663,7 +652,7 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                       );
                     },
                     icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Conteúdo do estabelecimento'),
+                    label: Text('Sobre ${loja.nome}'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.blue.shade700,
                       side: BorderSide(color: Colors.blue.shade600),
