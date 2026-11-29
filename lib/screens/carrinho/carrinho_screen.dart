@@ -583,11 +583,11 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
   Widget _imagemProduto(String url, {bool ingresso = false}) {
     if (url.isEmpty) {
       return Container(
-        width: 48,
-        height: 48,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
           color: Colors.amber.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(
           ingresso
@@ -599,18 +599,18 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: Image.network(
         url,
-        width: 48,
-        height: 48,
+        width: 40,
+        height: 40,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Container(
-          width: 48,
-          height: 48,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             color: Colors.amber.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(Icons.image_not_supported, color: Colors.amber.shade800),
         ),
@@ -628,18 +628,18 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         : 'R\$ ${item.vrdesconto.toStringAsFixed(2)} OFF';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: ehIngresso ? const Color(0xFFF7F3FF) : Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           side: ehIngresso
               ? BorderSide(color: Colors.deepPurple.shade200, width: 1.5)
               : BorderSide.none,
         ),
         elevation: 2,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -647,7 +647,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _imagemProduto(item.fotoUrl, ingresso: ehIngresso),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -739,7 +739,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                         Text(
                           item.nome,
                           style: const TextStyle(
-                            fontSize: 17,
+                            fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -761,8 +761,8 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 6),
                         if (item.nmparticipante.isNotEmpty) ...[
+                          const SizedBox(height: 6),
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(8),
@@ -800,6 +800,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     tooltip: 'Remover item',
                     onPressed: alterandoQuantidade
                         ? null
@@ -807,7 +808,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                     icon: const Icon(
                       Icons.delete_outline_rounded,
                       color: Colors.red,
-                      size: 22,
+                      size: 20,
                     ),
                   ),
                 ],
@@ -997,13 +998,13 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                     onRefresh: carregarCarrinho,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                       children: [
                         if (vazio)
                           _estadoVazio()
                         else ...[
                           Padding(
-                            padding: const EdgeInsets.only(top: 2, bottom: 10),
+                            padding: const EdgeInsets.only(top: 2, bottom: 8),
                             child: Text(
                               '$subtitulo (${ValueFormatters.moeda(total)})',
                               textAlign: TextAlign.center,
