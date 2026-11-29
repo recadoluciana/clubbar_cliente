@@ -1027,63 +1027,76 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Tooltip(
-                            message: 'Transferir participante',
-                            child: OutlinedButton(
-                              onPressed: () => _abrirDialogAlterarParticipante(item),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.black,
-                                side: const BorderSide(color: Colors.black),
-                                padding: const EdgeInsets.symmetric(horizontal: 4),
-                                minimumSize: const Size(0, 44),
-                              ),
-                              child: const Text(
-                                'Transferir\nparticipante',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 11),
-                              ),
-                            ),
+                    Expanded(
+                      child: Tooltip(
+                        message: 'Transferir participante',
+                        child: OutlinedButton(
+                          onPressed: () => _abrirDialogAlterarParticipante(item),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.black,
+                            side: const BorderSide(color: Colors.black),
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                            minimumSize: const Size(0, 60),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          child: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.swap_horiz_rounded, size: 18),
+                              SizedBox(height: 2),
+                              Text('Transferir\nparticipante', textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 10, height: 1.1)),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => _compartilharIngresso(item),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.black,
-                              side: const BorderSide(color: Colors.black),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              minimumSize: const Size(0, 44),
-                            ),
-                            child: const FittedBox(child: Text('Presentear', style: TextStyle(fontSize: 11))),
-                          ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _compartilharIngresso(item),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.black,
+                          side: const BorderSide(color: Colors.black),
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                          minimumSize: const Size(0, 60),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () => _abrirQrOuRetirada(context, item),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: corIngresso == Colors.blue.shade700
-                                  ? Colors.blue.shade400
-                                  : corIngresso,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              minimumSize: const Size(0, 44),
-                            ),
-                            child: const FittedBox(child: Text('Exibir QR Code', style: TextStyle(fontSize: 11))),
-                          ),
+                        child: const Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.card_giftcard_outlined, size: 18),
+                            SizedBox(height: 2),
+                            Text('Presentear', textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 10)),
+                          ],
                         ),
-                      ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => _abrirQrOuRetirada(context, item),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: corIngresso == Colors.blue.shade700
+                              ? Colors.blue.shade400 : corIngresso,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                          minimumSize: const Size(0, 60),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        child: const Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.qr_code_2_rounded, size: 18),
+                            SizedBox(height: 2),
+                            Text('Exibir QR Code', textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 10)),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
