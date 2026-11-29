@@ -912,34 +912,25 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                produto.nmproduto,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              if (produto.dsproduto.trim().isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  produto.dsproduto,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    height: 1.2,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 6),
                               Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
-                                    child: ehCortesia && precoAtual <= 0
+                                    child: Text(
+                                      produto.nmproduto,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: ehCortesia && precoAtual <= 0
                                         ? const SizedBox.shrink()
                                         : temPromocaoPercentual
                                         ? Text.rich(
@@ -1004,11 +995,24 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                               color: Colors.black,
                                             ),
                                           ),
+                                      ),
+                                    ),
                                   ),
-                                  if (!temPacote || temPromocaoPercentual)
-                                    _controleQuantidadeProduto(produto),
                                 ],
                               ),
+                              if (produto.dsproduto.trim().isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  produto.dsproduto,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    height: 1.2,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                              ],
                               if (ehCortesia) ...[
                                 const SizedBox(height: 2),
                                 Text(
@@ -1046,25 +1050,27 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   ),
                                 ),
                               ],
-                              if (!temPacote || temPromocaoPercentual) ...[
-                                const SizedBox(height: 5),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: _botaoAdicionarProduto(
-                                    produto,
-                                    promocao: temPromocaoPercentual,
-                                    campanhaId: int.tryParse(
-                                      '${campanhaPercentual?['campanha_id']}',
-                                    ),
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
                       ),
                     ],
                   ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 10, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _controleQuantidadeProduto(produto, compacto: true),
+                    const SizedBox(width: 6),
+                    _botaoAdicionarProduto(
+                      produto,
+                      promocao: temPromocaoPercentual,
+                      campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
+                    ),
+                  ],
                 ),
               ),
               if (temPacote)
@@ -1163,31 +1169,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       ),
     );
 
-    Widget quantidadeComAdicionar({required Color fundo, required Color cor, required VoidCallback? acao}) => faixa(
-      fundo: fundo,
-      conteudo: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _controleQuantidadeProduto(produto, fundo: fundo, cor: cor, compacto: true),
-          adicionar(acao, cor),
-        ],
-      ),
-    );
-
-    if (temPromocaoPercentual) {
-      return pacote();
-    }
-    return Row(
-      children: [
-        Expanded(child: pacote()),
-        const SizedBox(width: 8),
-        Expanded(child: quantidadeComAdicionar(
-          fundo: const Color(0xFFFFD166), cor: Colors.black,
-          acao: !podeComprar ? null : () => adicionarProdutoAoCarrinho(
-            produto, quantidade: quantidadesSelecionadas[chave] ?? 1),
-        )),
-      ],
-    );
+    return pacote();
   }
 
   ButtonStyle _estiloBotaoProduto({
