@@ -1031,12 +1031,17 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            preco(),
-                            if (ehCortesia) informacoesCortesia(),
-                          ],
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 90),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              preco(),
+                              if (ehCortesia) informacoesCortesia(),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
