@@ -799,7 +799,28 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  IconButton(
+                    tooltip: 'Remover item',
+                    onPressed: alterandoQuantidade
+                        ? null
+                        : () => removerItemCompleto(item),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.red,
+                      size: 22,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -833,17 +854,6 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
 
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
                     _controleQuantidade(item),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -862,22 +872,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                   ],
                 ),
               ),
-              Row(
-                children: [
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Remover item',
-                    onPressed: alterandoQuantidade
-                        ? null
-                        : () => removerItemCompleto(item),
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      color: Colors.red,
-                      size: 22,
-                    ),
-                  ),
-                ],
-              ),
+
             ],
           ),
         ),
