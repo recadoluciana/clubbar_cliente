@@ -743,7 +743,24 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-
+                        if (item.valorEconomia > 0) ...[
+                          const SizedBox(height: 4),
+                          ClipPath(
+                            clipper: _EtiquetaDescontoClipper(),
+                            child: Container(
+                              color: Colors.red.shade700,
+                              padding: const EdgeInsets.fromLTRB(7, 3, 13, 3),
+                              child: Text(
+                                'Economizou ${ValueFormatters.moeda(item.valorEconomia)}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 6),
                         if (item.nmparticipante.isNotEmpty) ...[
                           Container(
@@ -847,28 +864,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
               ),
               Row(
                 children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: item.valorEconomia > 0
-                          ? ClipPath(
-                              clipper: _EtiquetaDescontoClipper(),
-                              child: Container(
-                                color: Colors.red.shade700,
-                                padding: const EdgeInsets.fromLTRB(10, 5, 17, 5),
-                                child: Text(
-                                  'Economizou ${ValueFormatters.moeda(item.valorEconomia)}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  ),
+                  const Spacer(),
                   IconButton(
                     tooltip: 'Remover item',
                     onPressed: alterandoQuantidade
