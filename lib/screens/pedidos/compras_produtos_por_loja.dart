@@ -22,6 +22,13 @@ bool compraPossuiItemUtilizado(Map<String, dynamic> compra) {
   );
 }
 
+List<({Map<String, dynamic> compra, Map<String, dynamic> item})>
+itensIndividuais(Iterable<Map<String, dynamic>> compras) => [
+  for (final compra in compras)
+    for (final item in (compra['itens'] as List? ?? []).whereType<Map>())
+      (compra: compra, item: Map<String, dynamic>.from(item)),
+];
+
 List<Map<String, dynamic>> comprasDaLoja(
   Iterable<Map<String, dynamic>> compras,
   String chave,
