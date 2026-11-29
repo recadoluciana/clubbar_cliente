@@ -910,12 +910,12 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'PARTICIPANTE',
+                                'Participante',
                                 style: TextStyle(
-                                  color: corIngresso,
+                                  color: Colors.grey.shade700,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: .6,
+
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -929,14 +929,25 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                cpfParticipante.isEmpty
-                                    ? 'CPF não informado'
-                                    : 'CPF: $cpfParticipante',
-                                style: TextStyle(
-                                  color: Colors.grey.shade700,
-                                  fontSize: 12,
-                                ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      cpfParticipante.isEmpty
+                                          ? 'CPF não informado'
+                                          : 'CPF: $cpfParticipante',
+                                      style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      'Comprado em ${dataCompra.isEmpty ? 'Não informado' : dataCompra}',
+                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                    ),
+                                  ),
+                                ],
                               ),
                               if (nomeAnterior.isNotEmpty &&
                                   nomeNovo.isNotEmpty) ...[
@@ -950,37 +961,6 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                 ),
                               ],
                             ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Tooltip(
-                          message: 'Transferir participante',
-                          child: SizedBox(
-                            width: constraints.maxWidth < 320 ? 80 : 96,
-                            child: OutlinedButton(
-                              onPressed: () =>
-                                  _abrirDialogAlterarParticipante(item),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: corIngresso,
-                                side: BorderSide(
-                                  color: corIngresso.withValues(alpha: .5),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 4,
-                                ),
-                                minimumSize: const Size(44, 44),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: const Text(
-                                'Transferir\nparticipante',
-                                semanticsLabel: 'Transferir participante',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 11),
-                              ),
-                            ),
                           ),
                         ),
                       ],
@@ -1024,37 +1004,9 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 4,
-                                      child: Text(
-                                        'Setor: ${setor.isEmpty ? 'Não informado' : setor}',
-                                        style: const TextStyle(fontSize: 12),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      flex: 6,
-                                      child: FittedBox(
-                                        alignment: Alignment.centerLeft,
-                                        fit: BoxFit.scaleDown,
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.receipt_long_outlined, size: 14, color: Colors.grey.shade600),
-                                            const SizedBox(width: 5),
-                                            Text('Comprado em', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                                            const SizedBox(width: 4),
-                                            Text(dataCompra.isEmpty ? 'Não informado' : dataCompra,
-                                              style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                Text(
+                                  'Setor: ${setor.isEmpty ? 'Não informado' : setor}',
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                               ],
                             ),
@@ -1080,45 +1032,54 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: Tooltip(
+                            message: 'Transferir participante',
+                            child: OutlinedButton(
+                              onPressed: () => _abrirDialogAlterarParticipante(item),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: corIngresso,
+                                side: BorderSide(color: corIngresso.withValues(alpha: .5)),
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                minimumSize: const Size(0, 44),
+                              ),
+                              child: const Text(
+                                'Transferir\nparticipante',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton(
                             onPressed: () => _compartilharIngresso(item),
-                            icon: const Icon(
-                              Icons.card_giftcard_rounded,
-                              size: 18,
-                            ),
-                            label: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text('Presentear'),
-                            ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: corIngresso,
                               side: BorderSide(
                                 color: corIngresso.withValues(alpha: .5),
                               ),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: 4,
                               ),
                               minimumSize: const Size(0, 44),
                             ),
+                            child: const FittedBox(child: Text('Presentear')),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Expanded(
-                          child: FilledButton.icon(
+                          child: FilledButton(
                             onPressed: () => _abrirQrOuRetirada(context, item),
-                            icon: const Icon(Icons.qr_code_2_rounded, size: 19),
-                            label: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text('Exibir QR Code'),
-                            ),
                             style: FilledButton.styleFrom(
                               backgroundColor: corIngresso,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: 4,
                               ),
                               minimumSize: const Size(0, 44),
                             ),
+                            child: const FittedBox(child: Text('Exibir QR Code')),
                           ),
                         ),
                       ],
