@@ -22,6 +22,7 @@ class _CancelarTransacaoScreenState extends State<CancelarTransacaoScreen> {
   String? _erro;
   bool _carregando = true;
   bool _cancelando = false;
+  bool get _podeCancelar => _transacao?['pode_cancelar'] != false;
 
   bool get _ehCortesia {
     final valor = double.tryParse('${_transacao?['valor_total'] ?? 0}') ?? 0;
@@ -55,7 +56,7 @@ class _CancelarTransacaoScreenState extends State<CancelarTransacaoScreen> {
   }
 
   Future<void> _cancelarTransacao() async {
-    if (_transacao == null) return;
+    if (_transacao == null || !_podeCancelar) return;
 
     final confirmar = await showDialog<bool>(
       context: context,
@@ -119,7 +120,10 @@ class _CancelarTransacaoScreenState extends State<CancelarTransacaoScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            _ehCortesia
+            !_podeCancelar
+                ? (_transacao?['motivo_indisponibilidade']?.toString() ??
+                      'Esta compra possui item já utilizado e não pode ser cancelada.')
+                : _ehCortesia
                 ? 'O cancelamento é sempre da compra inteira. Todos os itens da venda serão cancelados. Esta cortesia é gratuita e não exige reembolso.'
                 : 'O cancelamento é sempre da compra inteira. Todos os itens da venda serão cancelados e o valor total será solicitado para reembolso.',
             style: const TextStyle(fontSize: 13, height: 1.4),
@@ -157,7 +161,9 @@ class _CancelarTransacaoScreenState extends State<CancelarTransacaoScreen> {
                 color: ingresso ? Colors.blue : Colors.green,
               ),
               title: Text((item['nome'] ?? 'Item Clubbar').toString()),
-              subtitle: Text('${item['quantidade'] ?? 1} unidade(s)'),
+              subtitle: Text(
+                '${item['quantidade'] ?? 1} unidade(s)${item['utilizado'] == true ? ' • Utilizado' : ''}',
+              ),
               trailing: Text(
                 ValueFormatters.moeda(valor),
                 style: const TextStyle(fontWeight: FontWeight.w800),
@@ -167,7 +173,11 @@ class _CancelarTransacaoScreenState extends State<CancelarTransacaoScreen> {
           const Divider(height: 1),
           ListTile(
             title: Text(
-              valorTotal <= 0 ? 'Valor da cortesia' : 'Total a reembolsar',
+              !_podeCancelar
+                  ? 'Total da compra'
+                  : (valorTotal <= 0
+                        ? 'Valor da cortesia'
+                        : 'Total a reembolsar'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
             trailing: Text(
@@ -215,10 +225,11 @@ class _CancelarTransacaoScreenState extends State<CancelarTransacaoScreen> {
                 ),
               ] else ...[
                 Text(
-                  'Itens que serão cancelados',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  _podeCancelar
+                      ? 'Itens que serão cancelados'
+                      : 'Itens da compra',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 10),
                 _itensCancelamento(),
@@ -226,7 +237,9 @@ class _CancelarTransacaoScreenState extends State<CancelarTransacaoScreen> {
                 SizedBox(
                   height: 48,
                   child: ElevatedButton.icon(
-                    onPressed: _cancelando ? null : _cancelarTransacao,
+                    onPressed: _cancelando || !_podeCancelar
+                        ? null
+                        : _cancelarTransacao,
                     icon: _cancelando
                         ? const SizedBox(
                             width: 18,

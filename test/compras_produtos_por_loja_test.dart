@@ -5,6 +5,26 @@ import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 
 void main() {
+  test('bloqueia a compra inteira mesmo quando item utilizado está oculto pelo filtro', () {
+    final compra = <String, dynamic>{
+      'itens': [
+        {'sititvenda': 'ATIVO', 'identregaitvenda': 'NAO'},
+      ],
+      'itens_todos': [
+        {'sititvenda': 'ATIVO', 'identregaitvenda': 'NAO'},
+        {'sititvenda': 'ATIVO', 'identregaitvenda': 'SIM', 'vrunititvenda': 0},
+      ],
+    };
+    expect(compraPossuiItemUtilizado(compra), isTrue);
+    expect(
+      compraPossuiItemUtilizado({
+        'itens': [
+          {'sititvenda': 'ATIVO', 'identregaitvenda': 'NAO'},
+        ],
+      }),
+      isFalse,
+    );
+  });
   test('retira da lista produtos e ingressos com preço zero', () {
     expect(
       exibirItemComprado({'idtipoproduto': 'P', 'vrunititvenda': 0}),
