@@ -14,11 +14,15 @@ class MercadoPagoBrickScreen extends StatefulWidget {
     super.key,
     required this.publicKey,
     required this.amount,
+    this.payerEmail = '',
+    this.payerDocument = '',
     this.permiteParcelamento = false,
     this.tempoReserva,
   });
   final String publicKey;
   final double amount;
+  final String payerEmail;
+  final String payerDocument;
   final bool permiteParcelamento;
   final ValueListenable<Duration>? tempoReserva;
   @override
@@ -41,6 +45,8 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
     final config = jsonEncode({
       'key': widget.publicKey,
       'amount': widget.amount,
+      'email': widget.payerEmail.trim(),
+      'document': widget.payerDocument.replaceAll(RegExp(r'[^0-9]'), ''),
       'permiteParcelamento': widget.permiteParcelamento,
       'channel': channel,
     }).replaceAll('<', r'\u003c');
@@ -49,8 +55,15 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       ..style.width = '100%'
       ..style.height = '100%'
       ..srcdoc =
-          '''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://sdk.mercadopago.com/js/v2"></script></head><body><div id="cardPaymentBrick_container"></div><p id="error" role="alert"></p><script>
+          '''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://sdk.mercadopago.com/js/v2"></script><style>#payer-email-group { margin: 16px; font: 14px Arial, sans-serif; } #payer-email-group label { display: block; margin-bottom: 6px; } #payer-email-group input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #aaa; border-radius: 5px; font: inherit; }</style></head><body><div id="payer-email-group" hidden><label for="payer-email">E-mail</label><input id="payer-email" type="email" autocomplete="email" required></div><div id="cardPaymentBrick_container"></div><p id="error" role="alert"></p><script>
 const cfg = $config;
+const emailInput = document.getElementById('payer-email');
+emailInput.value = cfg.email;
+const hasPrefilledEmail = emailInput.checkValidity();
+document.getElementById('payer-email-group').hidden = !hasPrefilledEmail;
+const payer = {};
+if (hasPrefilledEmail) payer.email = cfg.email;
+if (/^\\d{11}\$/.test(cfg.document)) payer.identification = {type:'CPF', number:cfg.document};
 let submitWatchdog;
 document.addEventListener('click', (event) => {
   const button = event.target.closest && event.target.closest('button');
@@ -65,7 +78,7 @@ document.addEventListener('click', (event) => {
 async function start() { try {
   const mp = new MercadoPago(cfg.key, {locale:'pt-BR'});
   window.brick = await mp.bricks().create('cardPayment', 'cardPaymentBrick_container', {
-    initialization: {amount: cfg.amount},
+    initialization: {amount: cfg.amount, payer},
     customization: {paymentMethods: {minInstallments: 1, maxInstallments: cfg.permiteParcelamento ? 12 : 1}},
     callbacks: {
       onReady: () => {},
@@ -83,6 +96,13 @@ async function start() { try {
           document.getElementById('error').textContent = 'Não foi possível obter os dados tokenizados do cartão. Confira os dados e tente novamente.';
           reject(new Error('Dados tokenizados incompletos'));
           return;
+        }
+        if (hasPrefilledEmail) {
+          if (!emailInput.reportValidity()) {
+            reject(new Error('Informe um e-mail válido'));
+            return;
+          }
+          form.payer = {...(form.payer || {}), email: emailInput.value.trim()};
         }
         document.getElementById('error').textContent = 'Enviando pagamento. Aguarde...';
         let timer;

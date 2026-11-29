@@ -1172,6 +1172,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           'A chave pública do Mercado Pago não está configurada.',
         );
       }
+      Map<String, dynamic> perfil = {};
+      try {
+        perfil = await apiService.buscarMeuPerfil();
+      } catch (_) {
+        // O cliente ainda pode preencher os dados manualmente.
+      }
       if (!mounted) return;
       final dados = await Navigator.of(
         context,
@@ -1181,6 +1187,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           builder: (_) => MercadoPagoBrickScreen(
             publicKey: publicKey,
             amount: valorCheckout,
+            payerEmail: perfil['emailcliente']?.toString() ?? '',
+            payerDocument: perfil['nrcpfcliente']?.toString() ?? '',
             permiteParcelamento: false,
             tempoReserva: _tempoReservaParaCheckout,
           ),
