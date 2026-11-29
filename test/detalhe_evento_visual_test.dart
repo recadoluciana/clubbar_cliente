@@ -53,16 +53,13 @@ void main() {
         expect(find.text('Festival'), findsOneWidget);
         expect(find.text('APRESENTADO POR'), findsOneWidget);
         expect(find.byTooltip('Compartilhar'), findsOneWidget);
-        for (final texto in ['Resgate sua cortesia', 'Compre seu ingresso', 'Compre produtos para consumir']) {
-          expect(find.text(texto), findsOneWidget);
-          final button = tester.widget<FilledButton>(
-            find.ancestor(of: find.text(texto), matching: find.byType(FilledButton)).first,
-          );
-          if (texto == 'Compre seu ingresso' && largura == 375.0) {
-            expect(button.onPressed, isNotNull);
-          } else {
-            expect(button.onPressed, isNull);
-          }
+        final ingresso = find.widgetWithText(FilledButton, 'Comprar ingresso');
+        expect(ingresso, findsOneWidget);
+        expect(tester.widget<FilledButton>(ingresso).onPressed != null, largura == 375.0);
+        for (final texto in ['Ver cardápio', 'Cortesia indisponível']) {
+          final acao = find.widgetWithText(TextButton, texto);
+          expect(acao, findsOneWidget);
+          expect(tester.widget<TextButton>(acao).onPressed, isNull);
         }
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
