@@ -3017,6 +3017,48 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ),
                             ],
                           ),
+                          if (ev.classificacaoEtaria.trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _informacaoDoEvento(
+                                    icone: Icons.verified_user_outlined,
+                                    texto:
+                                        'Classificação etária: ${ev.classificacaoEtaria}',
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () => Navigator.of(
+                                    context,
+                                    rootNavigator: true,
+                                  ).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const PoliticaCompraScreen(
+                                            tipo: 'INGRESSO',
+                                          ),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.policy_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Política de compra'),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    textStyle: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          _faixaSituacaoEContato(ev),
                           const SizedBox(height: 10),
                           Container(
                             width: double.infinity,
@@ -3160,48 +3202,6 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                             })),
                           ]),
                           const SizedBox(height: 10),
-                          if (ev.classificacaoEtaria.trim().isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _informacaoDoEvento(
-                                    icone: Icons.verified_user_outlined,
-                                    texto:
-                                        'Classificação etária: ${ev.classificacaoEtaria}',
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () => Navigator.of(
-                                    context,
-                                    rootNavigator: true,
-                                  ).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const PoliticaCompraScreen(
-                                            tipo: 'INGRESSO',
-                                          ),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.policy_outlined,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Política de compra'),
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    textStyle: const TextStyle(fontSize: 11),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          _faixaSituacaoEContato(ev),
                           if (atracoesOrdenadas.isNotEmpty) ...[
                             const SizedBox(height: 14),
                             Container(
