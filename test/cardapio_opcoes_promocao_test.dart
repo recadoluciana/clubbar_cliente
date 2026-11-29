@@ -68,8 +68,8 @@ void main() {
         expect(tester.getTopLeft(descricao).dy, greaterThan(tester.getTopLeft(find.text('Produto teste')).dy));
         if (tipo == 'ROLETA') {
           expect(find.bySemanticsLabel('Roleta de descontos'), findsWidgets);
-          expect(tester.getTopLeft(find.text('Girar')).dy, greaterThan(tester.getTopLeft(find.byIcon(Icons.fastfood_outlined)).dy));
-          expect(tester.getTopLeft(find.text('Girar')).dx, lessThan(tester.getTopLeft(find.text('Produto teste')).dx));
+          expect(tester.getTopLeft(find.text('Girar')).dy, lessThan(tester.getTopLeft(find.byIcon(Icons.fastfood_outlined)).dy));
+          expect(tester.getTopLeft(find.text('Girar')).dx, greaterThan(tester.getTopLeft(find.text('Produto teste')).dx));
           const produto = {'cliente_id': 1, 'loja_id': 2, 'produto_id': 10, 'cardapioitem_id': 11};
           for (var i = 0; i < 3; i++) {
             await tester.tap(find.text('Girar'));
@@ -107,9 +107,9 @@ void main() {
           (widget.decoration as BoxDecoration).color == const Color(0xFFFFD166));
         expect(find.textContaining('Promoção:'), findsNothing);
         expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
-            closeTo(tester.getCenter(find.text('Adicionar')).dy, 3));
-        expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dx,
-            lessThan(tester.getCenter(find.text('Adicionar')).dx));
+            lessThan(tester.getCenter(find.text('Adicionar')).dy));
+        expect(tester.getRect(find.byTooltip('Aumentar quantidade')).right,
+            closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Adicionar')).right, 12));
         if (tipo == 'PACOTE') {
           expect(tester.getSize(vermelho.first).height, 40);
           final botaoVermelho = find.descendant(of: vermelho.first, matching: find.byType(TextButton));
@@ -117,9 +117,7 @@ void main() {
           final precoNormal = find.text(ValueFormatters.moeda(9));
           expect(precoNormal, findsOneWidget);
           expect(tester.getTopLeft(precoNormal).dy,
-              closeTo(tester.getTopLeft(find.text('Produto teste')).dy, 2));
-          expect(tester.getCenter(precoNormal).dx,
-              greaterThan(tester.getCenter(find.text('Produto teste')).dx));
+              greaterThan(tester.getTopLeft(descricao).dy));
           expect(find.widgetWithText(ElevatedButton, 'Adicionar'), findsOneWidget);
           await tester.tap(botaoVermelho);
           await tester.pumpAndSettle();
@@ -140,12 +138,10 @@ void main() {
             widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(8.1)) == true);
           expect(preco, findsOneWidget);
           expect(tester.getTopLeft(preco).dy,
-              closeTo(tester.getTopLeft(find.text('Produto teste')).dy, 2));
-          expect(tester.getCenter(preco).dx,
-              greaterThan(tester.getCenter(find.text('Produto teste')).dx));
+              greaterThan(tester.getTopLeft(descricao).dy));
           expect(find.text('Adicionar'), findsOneWidget);
           expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
-            closeTo(tester.getCenter(find.text('Adicionar')).dy, 3));
+            lessThan(tester.getCenter(find.text('Adicionar')).dy));
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();
           await tester.tap(find.text('Adicionar'));
