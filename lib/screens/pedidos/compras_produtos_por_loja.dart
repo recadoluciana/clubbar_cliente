@@ -13,6 +13,15 @@ bool exibirItemComprado(Map<String, dynamic> item) {
   return valor == null || valor != 0;
 }
 
+bool compraPossuiItemUtilizado(Map<String, dynamic> compra) {
+  final itens = (compra['itens_todos'] ?? compra['itens']) as List? ?? const [];
+  return itens.whereType<Map>().any(
+    (item) =>
+        '${item['sititvenda'] ?? 'ATIVO'}'.toUpperCase() == 'ATIVO' &&
+        '${item['identregaitvenda'] ?? ''}'.toUpperCase() == 'SIM',
+  );
+}
+
 List<Map<String, dynamic>> comprasDaLoja(
   Iterable<Map<String, dynamic>> compras,
   String chave,

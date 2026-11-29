@@ -394,7 +394,11 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
       }).toList();
 
       if (itensFiltrados.isNotEmpty) {
-        resultado.add({...pedido, 'itens': itensFiltrados});
+        resultado.add({
+          ...pedido,
+          'itens_todos': itensOriginais,
+          'itens': itensFiltrados,
+        });
       }
     }
 
@@ -909,13 +913,20 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
-                  onPressed: () => _abrirCancelamento(compraProduto),
+                  onPressed: compraPossuiItemUtilizado(compraProduto)
+                      ? null
+                      : () => _abrirCancelamento(compraProduto),
                   icon: const Icon(Icons.cancel_outlined, size: 17),
                   label: Text('Cancelar compra #${compraProduto['venda_id']}'),
                   style: TextButton.styleFrom(
                     foregroundColor: Colors.red.shade700,
                   ),
                 ),
+              ),
+            if (compraPossuiItemUtilizado(compraProduto))
+              Text(
+                'Compra não pode ser cancelada: possui item já utilizado.',
+                style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
               ),
           ],
         ],
@@ -930,7 +941,8 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     final vendaId = int.tryParse('${pedido['venda_id'] ?? ''}') ?? 0;
     final expandida = _vendasExpandidas.contains(vendaId);
     final podeCancelar =
-        (pedido['sitvenda'] ?? '').toString().toUpperCase() == 'PAGA';
+        (pedido['sitvenda'] ?? '').toString().toUpperCase() == 'PAGA' &&
+        !compraPossuiItemUtilizado(pedido);
     final ingressos = itens.isNotEmpty && itens.every(_isIngresso);
     final primeiroIngresso = ingressos ? itens.first : null;
     final nomeEvento =
