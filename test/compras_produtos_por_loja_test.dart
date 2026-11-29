@@ -5,6 +5,27 @@ import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 
 void main() {
+  test('conta ingressos individuais da loja, sem incluir gratuitos', () {
+    final compras = <Map<String, dynamic>>[
+      {
+        'loja_id': 1,
+        'itens': [
+          {'idtipoproduto': 'I', 'vrunititvenda': 2},
+          {'idtipoproduto': 'I', 'vrunititvenda': 3},
+          {'idtipoproduto': 'I', 'vrunititvenda': 0},
+          {'idtipoproduto': 'P', 'vrunititvenda': 4},
+        ],
+      },
+      {
+        'loja_id': 2,
+        'itens': [
+          {'idtipoproduto': 'I', 'vrunititvenda': 5},
+        ],
+      },
+    ];
+    expect(contarIngressosComprados(compras, 'id:1'), 2);
+    expect(contarIngressosComprados(compras, 'id:2'), 1);
+  });
   test('ingressos da mesma compra permanecem individuais', () {
     final compras = <Map<String, dynamic>>[
       {

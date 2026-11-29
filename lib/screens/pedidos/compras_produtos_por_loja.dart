@@ -34,6 +34,17 @@ List<Map<String, dynamic>> comprasDaLoja(
   String chave,
 ) => compras.where((compra) => chaveLojaCompra(compra) == chave).toList();
 
+int contarIngressosComprados(
+  Iterable<Map<String, dynamic>> compras,
+  String loja,
+) {
+  return itensIndividuais(comprasDaLoja(compras, loja)).where((registro) {
+    final item = registro.item;
+    return '${item['idtipoproduto'] ?? ''}'.trim().toUpperCase() == 'I' &&
+        exibirItemComprado(item);
+  }).length;
+}
+
 Map<String, List<Map<String, dynamic>>> agruparComprasPorLoja(
   Iterable<Map<String, dynamic>> compras,
 ) {
