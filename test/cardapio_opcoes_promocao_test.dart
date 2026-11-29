@@ -116,6 +116,8 @@ void main() {
           expect(find.textContaining('3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
           final precoNormal = find.text(ValueFormatters.moeda(9));
           expect(precoNormal, findsOneWidget);
+          expect(tester.getCenter(precoNormal).dy,
+              closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 2));
           expect(tester.getTopLeft(precoNormal).dy,
               greaterThan(tester.getTopLeft(descricao).dy));
           expect(find.widgetWithText(ElevatedButton, 'Adicionar'), findsOneWidget);
