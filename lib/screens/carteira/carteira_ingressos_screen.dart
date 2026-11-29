@@ -862,7 +862,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
           key: item['itvenda_id'] == null
               ? null
               : ValueKey('ingresso-${item['itvenda_id']}'),
-          margin: const EdgeInsets.only(bottom: 10),
+          margin: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(22),
@@ -884,8 +884,8 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                 ),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 12,
+                    horizontal: 12,
+                    vertical: 8,
                   ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -902,9 +902,9 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                         Icon(
                           Icons.person_outline_rounded,
                           color: corIngresso,
-                          size: 21,
+                          size: 19,
                         ),
-                        const SizedBox(width: 9),
+                        const SizedBox(width: 7),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -918,13 +918,13 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                   letterSpacing: .6,
                                 ),
                               ),
-                              const SizedBox(height: 3),
+                              const SizedBox(height: 2),
                               Text(
                                 nomeParticipante.isEmpty
                                     ? 'Participante não informado'
                                     : nomeParticipante,
                                 style: const TextStyle(
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -967,24 +967,18 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                 ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 4,
-                                  vertical: 8,
+                                  vertical: 4,
                                 ),
                                 minimumSize: const Size(44, 44),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              child: const Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.swap_horiz_rounded, size: 18),
-                                  Text(
-                                    'Transferir\nparticipante',
-                                    semanticsLabel: 'Transferir participante',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(fontSize: 11),
-                                  ),
-                                ],
+                              child: const Text(
+                                'Transferir\nparticipante',
+                                semanticsLabel: 'Transferir participante',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 11),
                               ),
                             ),
                           ),
@@ -995,13 +989,13 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(15, 10, 15, 0),
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
                         color: corIngresso.withValues(alpha: .06),
                         borderRadius: BorderRadius.circular(14),
@@ -1011,10 +1005,10 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                         children: [
                           Icon(
                             Icons.confirmation_number_outlined,
-                            size: 20,
+                            size: 18,
                             color: corIngresso,
                           ),
-                          const SizedBox(width: 9),
+                          const SizedBox(width: 7),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1029,7 +1023,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 2),
                                 Row(
                                   children: [
                                     Expanded(
@@ -1072,14 +1066,14 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 2),
                 child: CustomPaint(
                   size: const Size(double.infinity, 14),
                   painter: _DivisoriaIngressoPainter(corIngresso),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(15, 0, 15, 12),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1297,7 +1291,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
           ),
           if (ingressos.isNotEmpty)
             const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 'Apresente o QR Code na portaria do evento',
                 textAlign: TextAlign.center,
@@ -1309,7 +1303,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
               onRefresh: _atualizarIngressos,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 children: [
                   if (ingressos.isEmpty)
                     _estadoVazio(doEvento: true)
