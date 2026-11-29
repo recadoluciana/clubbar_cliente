@@ -49,9 +49,9 @@ void main() {
       expect(find.text('13/12/2026 13:00'), findsNothing);
       expect(find.text('Comprado em 06/11/2026 15:57'), findsOneWidget);
       if (largura >= 500) {
-        expect(tester.getCenter(find.text('CPF: 123.456.789-09')).dy,
+        expect(tester.getCenter(find.text('Participante')).dy,
             closeTo(tester.getCenter(find.text('Comprado em 06/11/2026 15:57')).dy, 2));
-        expect(tester.getCenter(find.text('CPF: 123.456.789-09')).dx,
+        expect(tester.getCenter(find.text('Participante')).dx,
             lessThan(tester.getCenter(find.text('Comprado em 06/11/2026 15:57')).dx));
       }
       expect(find.text('Ana Beatriz'), findsOneWidget);

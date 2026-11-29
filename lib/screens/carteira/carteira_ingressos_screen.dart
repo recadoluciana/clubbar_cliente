@@ -909,14 +909,29 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Participante',
-                                style: TextStyle(
-                                  color: Colors.grey.shade700,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-
-                                ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Participante',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade700,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: FittedBox(
+                                      alignment: Alignment.centerRight,
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'Comprado em ${dataCompra.isEmpty ? 'Não informado' : dataCompra}',
+                                        style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -929,25 +944,11 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      cpfParticipante.isEmpty
-                                          ? 'CPF não informado'
-                                          : 'CPF: $cpfParticipante',
-                                      style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      'Comprado em ${dataCompra.isEmpty ? 'Não informado' : dataCompra}',
-                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                cpfParticipante.isEmpty
+                                    ? 'CPF não informado'
+                                    : 'CPF: $cpfParticipante',
+                                style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
                               ),
                               if (nomeAnterior.isNotEmpty &&
                                   nomeNovo.isNotEmpty) ...[
@@ -1064,7 +1065,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                               ),
                               minimumSize: const Size(0, 44),
                             ),
-                            child: const FittedBox(child: Text('Presentear')),
+                            child: const FittedBox(child: Text('Presentear', style: TextStyle(fontSize: 11))),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -1072,14 +1073,16 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           child: FilledButton(
                             onPressed: () => _abrirQrOuRetirada(context, item),
                             style: FilledButton.styleFrom(
-                              backgroundColor: corIngresso,
+                              backgroundColor: corIngresso == Colors.blue.shade700
+                                  ? Colors.blue.shade400
+                                  : corIngresso,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                               ),
                               minimumSize: const Size(0, 44),
                             ),
-                            child: const FittedBox(child: Text('Exibir QR Code')),
+                            child: const FittedBox(child: Text('Exibir QR Code', style: TextStyle(fontSize: 11))),
                           ),
                         ),
                       ],
