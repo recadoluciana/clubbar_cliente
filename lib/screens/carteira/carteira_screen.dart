@@ -273,8 +273,8 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
   Widget _logoLoja(String url) {
     Widget placeholder() {
       return Container(
-        width: 52,
-        height: 52,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
           color: Colors.amber.withValues(alpha: 0.14),
           shape: BoxShape.circle,
@@ -283,7 +283,7 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
         child: Icon(
           Icons.storefront_rounded,
           color: Colors.amber.shade800,
-          size: 24,
+          size: 20,
         ),
       );
     }
@@ -293,8 +293,8 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
     }
 
     return Container(
-      width: 52,
-      height: 52,
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: Colors.grey.shade200, width: 2),
@@ -309,8 +309,8 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
       child: ClipOval(
         child: Image.network(
           url,
-          width: 52,
-          height: 52,
+          width: 40,
+          height: 40,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => placeholder(),
         ),
@@ -341,21 +341,21 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
     final totalIngressos = int.tryParse('${loja['total_ingressos'] ?? 0}') ?? 0;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(18),
         elevation: 2,
         shadowColor: Colors.black.withValues(alpha: 0.15),
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Column(
             children: [
               Row(
                 children: [
                   _logoLoja(logo),
 
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 10),
 
                   Expanded(
                     child: Text(
@@ -363,7 +363,7 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 17,
+                        fontSize: 15,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -371,7 +371,7 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
                 ],
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
 
               Row(
                 children: [
@@ -485,7 +485,7 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
       onRefresh: carregarTela,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
         children: [
           if (nomeCliente.trim().isNotEmpty &&
               nomeCliente != 'não identificado') ...[
@@ -534,15 +534,15 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
     return Expanded(
       child: Material(
         color: ativo ? cor.withValues(alpha: 0.10) : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: ativo ? onTap : null,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(12),
           child: Container(
-            height: 42,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: ativo
                     ? cor.withValues(alpha: 0.30)
@@ -551,6 +551,14 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
             ),
             child: Row(
               children: [
+                Icon(
+                  titulo == 'Produtos'
+                      ? Icons.shopping_bag_outlined
+                      : Icons.confirmation_number_outlined,
+                  size: 17,
+                  color: ativo ? cor : Colors.grey.shade500,
+                ),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     '$titulo · $quantidade',
@@ -565,11 +573,7 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: ativo ? cor : Colors.grey.shade400,
-                ),
+
               ],
             ),
           ),
