@@ -2925,12 +2925,24 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                           Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(8),
+                                width: 34,
+                                height: 34,
+                                clipBehavior: Clip.antiAlias,
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFFF0C5),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: Icon(Icons.storefront_rounded, size: 18, color: Colors.amber.shade900),
+                                child: widget.loja.imagemUrl.trim().isEmpty
+                                    ? Icon(Icons.storefront_rounded, size: 18, color: Colors.amber.shade900)
+                                    : Image.network(
+                                        widget.loja.imagemUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => Icon(
+                                          Icons.storefront_rounded,
+                                          size: 18,
+                                          color: Colors.amber.shade900,
+                                        ),
+                                      ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
