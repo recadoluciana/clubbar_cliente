@@ -1057,44 +1057,41 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ],
               ),
             ),
-            if (temPacote)
+            if (temPacote || ehCortesia)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: _opcoesDeCompra(
-                  produto: produto,
-                  campanhaPacote: campanhaPacote,
-                  campanhaPercentual: campanhaPercentual,
-                  quantidadePacote: quantidadePacote,
-                  valorPacote: valorPacote,
-                  temPacote: temPacote,
-                  temPromocaoPercentual: temPromocaoPercentual,
-                ),
-              ),
-            if (ehCortesia)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(7),
-                    child: _acoesDoProduto(
-                      produto: produto,
-                      campanhaPacote: campanhaPacote,
-                      campanhaPercentual: campanhaPercentual,
-                      quantidadePacote: quantidadePacote,
-                      valorPacote: valorPacote,
-                      temPacote: false,
-                      temPromocaoPercentual: false,
-                      ehCortesia: ehCortesia,
-                      cortesiaDisponivel: cortesiaDisponivel,
-                      resgatandoCortesia: resgatandoCortesia,
-                      campanhaCortesia: campanhaCortesia,
-                    ),
-                  ),
+                child: Row(
+                  children: [
+                    if (temPacote)
+                      Expanded(
+                        child: _opcoesDeCompra(
+                          produto: produto,
+                          campanhaPacote: campanhaPacote,
+                          campanhaPercentual: campanhaPercentual,
+                          quantidadePacote: quantidadePacote,
+                          valorPacote: valorPacote,
+                          temPacote: temPacote,
+                          temPromocaoPercentual: temPromocaoPercentual,
+                        ),
+                      ),
+                    if (temPacote && ehCortesia) const SizedBox(width: 8),
+                    if (ehCortesia)
+                      Expanded(
+                        child: _acoesDoProduto(
+                          produto: produto,
+                          campanhaPacote: campanhaPacote,
+                          campanhaPercentual: campanhaPercentual,
+                          quantidadePacote: quantidadePacote,
+                          valorPacote: valorPacote,
+                          temPacote: false,
+                          temPromocaoPercentual: false,
+                          ehCortesia: ehCortesia,
+                          cortesiaDisponivel: cortesiaDisponivel,
+                          resgatandoCortesia: resgatandoCortesia,
+                          campanhaCortesia: campanhaCortesia,
+                        ),
+                      ),
+                  ],
                 ),
               ),
           ],
