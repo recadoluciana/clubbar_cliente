@@ -302,7 +302,7 @@ void main() {
         return;
       }
       final apenasCortesia = cortesia && verificarSetores == null;
-      await tester.tap(find.text(apenasCortesia ? 'Resgate sua cortesia' : 'Compre seu ingresso'));
+      await tester.tap(find.text(apenasCortesia ? 'Resgatar cortesia' : 'Comprar ingresso'));
       await tester.pumpAndSettle();
       verificarSetores?.call();
       if (!setorUnico) {
@@ -413,9 +413,9 @@ void main() {
       setorUnico: true, cortesia: true, cortesiaEsgotada: true,
       horarioCortesia: '23:00', somenteDetalhes: true,
       verificarDetalhes: () {
-        final botao = find.widgetWithText(FilledButton, 'Resgate sua cortesia');
+        final botao = find.widgetWithText(TextButton, 'Cortesia indisponível');
         expect(botao, findsOneWidget);
-        expect(tester.widget<FilledButton>(botao).onPressed, isNull);
+        expect(tester.widget<TextButton>(botao).onPressed, isNull);
       });
   });
 
@@ -517,7 +517,7 @@ void main() {
       expect(find.text('Setor: VIP'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Compre seu ingresso'), findsOneWidget);
+      expect(find.text('Comprar ingresso'), findsOneWidget);
       expect(requests.where((r) => r.url.path == '/eventos/10'), hasLength(1));
       expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
       expect(
@@ -857,7 +857,7 @@ void main() {
         await tester.tap(find.text('VOLTAR'));
         await tester.pumpAndSettle();
         if (setorUnico) {
-          await tester.tap(find.text('Compre seu ingresso'));
+          await tester.tap(find.text('Comprar ingresso'));
           await tester.pumpAndSettle();
         }
         final controle = find.ancestor(of: find.byTooltip('Diminuir quantidade'), matching: find.byType(Row)).first;
@@ -907,7 +907,7 @@ void main() {
       expect(find.text('Deseja sair desta tela?'), findsOneWidget);
       await tester.tap(find.text('Continuar compra'));
       await tester.pumpAndSettle();
-      expect(find.text('Compre seu ingresso'), findsOneWidget);
+      expect(find.text('Comprar ingresso'), findsOneWidget);
     }, setorUnico: true);
   });
 
@@ -1003,7 +1003,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      final resgatar = find.widgetWithText(FilledButton, 'Resgate sua cortesia');
+      final resgatar = find.widgetWithText(TextButton, 'Resgatar cortesia');
       await tester.ensureVisible(resgatar);
       await tester.tap(resgatar);
       await tester.pumpAndSettle();

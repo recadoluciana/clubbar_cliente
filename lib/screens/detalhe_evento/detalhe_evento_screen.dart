@@ -3109,29 +3109,6 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                             ),
                           ),
                           const SizedBox(height: 18),
-                          Text('ESCOLHA COMO PARTICIPAR',
-                            style: TextStyle(color: Colors.grey.shade700, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .7)),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              onPressed: lotes.any((lote) =>
-                                      _ehCortesia(lote) &&
-                                      lote.podeComprarEm(HorarioBrasil.agora()))
-                                  ? () => _abrirSelecaoIngressos(somenteCortesia: true)
-                                  : null,
-                              icon: const Icon(Icons.card_giftcard_outlined, size: 20),
-                              label: const Text('Resgate sua cortesia'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.green.shade700,
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size(0, 48),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(
@@ -3141,7 +3118,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                   ? () => _abrirSelecaoIngressos()
                                   : null,
                               icon: const Icon(Icons.confirmation_number_outlined, size: 20),
-                              label: const Text('Compre seu ingresso'),
+                              label: const Text('Comprar ingresso'),
                               style: FilledButton.styleFrom(
                                 backgroundColor: Colors.blue,
                                 foregroundColor: Colors.white,
@@ -3151,26 +3128,37 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
+                          const SizedBox(height: 4),
+                          Row(children: [
+                            Expanded(child: TextButton.icon(
                               onPressed: _produtosDisponiveis
-                                  ? () => MainNavigationController.abrirTela(
-                                        ProdutosLojaScreen(loja: widget.loja),
-                                      )
+                                  ? () => MainNavigationController.abrirTela(ProdutosLojaScreen(loja: widget.loja))
                                   : null,
-                              icon: const Icon(Icons.shopping_bag_outlined, size: 20),
-                              label: const Text('Compre produtos para consumir'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.amber,
-                                foregroundColor: Colors.black,
-                                minimumSize: const Size(0, 48),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                              icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+                              label: const Text('Ver cardápio', textAlign: TextAlign.center),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.amber.shade900,
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                               ),
-                            ),
-                          ),
+                            )),
+                            Expanded(child: Builder(builder: (context) {
+                              final disponivel = lotes.any((lote) =>
+                                  _ehCortesia(lote) && lote.podeComprarEm(HorarioBrasil.agora()));
+                              return TextButton.icon(
+                                onPressed: disponivel
+                                    ? () => _abrirSelecaoIngressos(somenteCortesia: true)
+                                    : null,
+                                icon: const Icon(Icons.card_giftcard_outlined, size: 18),
+                                label: Text(disponivel ? 'Resgatar cortesia' : 'Cortesia indisponível', textAlign: TextAlign.center),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.green.shade700,
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                              );
+                            })),
+                          ]),
                           const SizedBox(height: 10),
                           if (ev.classificacaoEtaria.trim().isNotEmpty) ...[
                             const SizedBox(height: 8),
