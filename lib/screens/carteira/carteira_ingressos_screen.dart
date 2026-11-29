@@ -709,21 +709,21 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
             child: InkWell(
               onTap: onAbrir,
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         SizedBox(
-                          width: 52,
-                          height: 52,
+                          width: 44,
+                          height: 44,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(12),
                             child: _imagemItem(evento),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,19 +731,41 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                               Text(
                                 nome,
                                 style: const TextStyle(
-                                  fontSize: 18,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
                               const SizedBox(height: 3),
-                              Text(
-                                quantidade == 1
-                                    ? '1 ingresso'
-                                    : '$quantidade ingressos',
-                                style: TextStyle(
-                                  color: Colors.grey.shade700,
-                                  fontSize: 12,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      quantidade == 1
+                                          ? '1 ingresso'
+                                          : '$quantidade ingressos',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  if (onAbrir != null) ...[
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Ver ingressos',
+                                      style: TextStyle(
+                                        color: Colors.amber.shade900,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 18,
+                                      color: Colors.amber.shade900,
+                                    ),
+                                  ],
+                                ],
                               ),
                             ],
                           ),
@@ -751,7 +773,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                       ],
                     ),
                     if (mostrarInformacoesEvento) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -770,7 +792,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                               valor: horario,
                               corIcone: Colors.blue.shade700,
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 6),
                             _informacaoIngresso(
                               icone: Icons.place_outlined,
                               titulo: 'Local',
@@ -781,25 +803,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                         ),
                       ),
                       ],
-                    if (onAbrir != null) ...[
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Ver ingressos',
-                            style: TextStyle(
-                              color: Colors.amber.shade900,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: Colors.amber.shade900,
-                          ),
-                        ],
-                      ),
-                    ],
+
                   ],
                 ),
               ),
@@ -1352,7 +1356,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
             maxLinhasSubtitulo: 3,
             icone: Icons.storefront_rounded,
             imagemAvatarUrl: _buildImageUrl(widget.logoLoja),
-            tamanhoAvatar: 58,
+            tamanhoAvatar: 48,
           ),
 
           Expanded(
@@ -1360,7 +1364,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
               onRefresh: _atualizarIngressos,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                 children: [
                   if (itensTela.isEmpty)
                     _estadoVazio()
