@@ -490,18 +490,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 6),
-        IconButton(
-          tooltip: 'Remover item',
-          onPressed: alterandoQuantidade
-              ? null
-              : () => removerItemCompleto(item),
-          icon: const Icon(
-            Icons.delete_outline_rounded,
-            color: Colors.red,
-            size: 22,
-          ),
-        ),
+
       ],
     );
   }
@@ -754,24 +743,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        if (item.valorEconomia > 0) ...[
-                          const SizedBox(height: 6),
-                          ClipPath(
-                            clipper: _EtiquetaDescontoClipper(),
-                            child: Container(
-                              color: Colors.red.shade700,
-                              padding: const EdgeInsets.fromLTRB(10, 5, 17, 5),
-                              child: Text(
-                                'Economizou ${ValueFormatters.moeda(item.valorEconomia)}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+
                         const SizedBox(height: 6),
                         if (item.nmparticipante.isNotEmpty) ...[
                           Container(
@@ -847,26 +819,66 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                 ],
               ),
               const SizedBox(height: 2),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    _controleQuantidade(item),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Subtotal',
+                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                        ),
+                        Text(
+                          ValueFormatters.moeda(item.subtotal),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Row(
                 children: [
-                  _controleQuantidade(item),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Subtotal',
-                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                      ),
-                      Text(
-                        ValueFormatters.moeda(item.subtotal),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                      ),
-                    ],
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: item.valorEconomia > 0
+                          ? ClipPath(
+                              clipper: _EtiquetaDescontoClipper(),
+                              child: Container(
+                                color: Colors.red.shade700,
+                                padding: const EdgeInsets.fromLTRB(10, 5, 17, 5),
+                                child: Text(
+                                  'Economizou ${ValueFormatters.moeda(item.valorEconomia)}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Remover item',
+                    onPressed: alterandoQuantidade
+                        ? null
+                        : () => removerItemCompleto(item),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.red,
+                      size: 22,
+                    ),
                   ),
                 ],
               ),
