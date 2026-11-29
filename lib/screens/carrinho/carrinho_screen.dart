@@ -651,201 +651,217 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         elevation: 2,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _imagemProduto(item.fotoUrl, ingresso: ehIngresso),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (ehIngresso)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.deepPurple,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.confirmation_number_rounded,
-                              color: Colors.white,
-                              size: 15,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _imagemProduto(item.fotoUrl, ingresso: ehIngresso),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (ehIngresso)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
                             ),
-                            SizedBox(width: 5),
-                            Text(
-                              'INGRESSO',
-                              style: TextStyle(
+                            decoration: BoxDecoration(
+                              color: Colors.deepPurple,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.confirmation_number_rounded,
+                                  color: Colors.white,
+                                  size: 15,
+                                ),
+                                SizedBox(width: 5),
+                                Text(
+                                  'INGRESSO',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.7,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (ehCortesia)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(color: Colors.green.shade300),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.card_giftcard_rounded,
+                                  color: Colors.green.shade700,
+                                  size: 15,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'Cortesia',
+                                  style: TextStyle(
+                                    color: Colors.green.shade800,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (temDesconto)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              seloDesconto,
+                              style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.7,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    if (ehCortesia)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(color: Colors.green.shade300),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.card_giftcard_rounded,
-                              color: Colors.green.shade700,
-                              size: 15,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              'Cortesia',
-                              style: TextStyle(
-                                color: Colors.green.shade800,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (temDesconto)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          seloDesconto,
+                          ),
+                        Text(
+                          item.nome,
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
+                            fontSize: 17,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                      ),
-                    Text(
-                      item.nome,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (item.valorEconomia > 0) ...[
-                      const SizedBox(height: 6),
-                      ClipPath(
-                        clipper: _EtiquetaDescontoClipper(),
-                        child: Container(
-                          color: Colors.red.shade700,
-                          padding: const EdgeInsets.fromLTRB(10, 5, 17, 5),
-                          child: Text('Economizou ${ValueFormatters.moeda(item.valorEconomia)}',
-                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 6),
-                    if (item.nmparticipante.isNotEmpty) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: ehIngresso
-                              ? Colors.deepPurple.withValues(alpha: 0.08)
-                              : Colors.blue.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
-                          border: ehIngresso
-                              ? Border.all(color: Colors.deepPurple.shade100)
-                              : null,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Participante: ${item.nmparticipante}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
+                        if (item.valorEconomia > 0) ...[
+                          const SizedBox(height: 6),
+                          ClipPath(
+                            clipper: _EtiquetaDescontoClipper(),
+                            child: Container(
+                              color: Colors.red.shade700,
+                              padding: const EdgeInsets.fromLTRB(10, 5, 17, 5),
+                              child: Text(
+                                'Economizou ${ValueFormatters.moeda(item.valorEconomia)}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                            if (item.cpfparticipante.isNotEmpty)
-                              Text(
-                                'CPF: ${item.cpfparticipante}',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                          ],
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        if (item.nmparticipante.isNotEmpty) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: ehIngresso
+                                  ? Colors.deepPurple.withValues(alpha: 0.08)
+                                  : Colors.blue.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: ehIngresso
+                                  ? Border.all(
+                                      color: Colors.deepPurple.shade100,
+                                    )
+                                  : null,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Participante: ${item.nmparticipante}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                if (item.cpfparticipante.isNotEmpty)
+                                  Text(
+                                    'CPF: ${item.cpfparticipante}',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (temDesconto) ...[
+                        Text(
+                          ValueFormatters.moeda(item.precoOriginal),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 13,
+                            color: Colors.grey,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          ValueFormatters.moeda(item.precoFinal),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                            color: Colors.green,
+                          ),
+                        ),
+                      ] else
+                        Text(
+                          ValueFormatters.moeda(item.precoFinal),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Subtotal',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      Text(
+                        ValueFormatters.moeda(item.subtotal),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    _controleQuantidade(item),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (temDesconto) ...[
-                    Text(
-                      ValueFormatters.moeda(item.precoOriginal),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
-                        color: Colors.grey,
-                        decoration: TextDecoration.lineThrough,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      ValueFormatters.moeda(item.precoFinal),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: Colors.green,
-                      ),
-                    ),
-                  ] else
-                    Text(
-                      ValueFormatters.moeda(item.precoFinal),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Subtotal',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                  ),
-                  Text(
-                    ValueFormatters.moeda(item.subtotal),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              _controleQuantidade(item),
             ],
           ),
         ),
