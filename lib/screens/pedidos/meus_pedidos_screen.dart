@@ -1171,7 +1171,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                             : _nomeCabecalho,
                         subtitulo: widget.lojaChave != null
                             ? (tipoSelecionado == 'I'
-                                  ? 'Ingressos comprados'
+                                  ? 'Ingressos comprados (${contarIngressosComprados(pedidos, widget.lojaChave!)})'
                                   : 'Produtos comprados')
                             : _emailCabecalho,
                         imagemAvatarUrl: widget.lojaChave != null
