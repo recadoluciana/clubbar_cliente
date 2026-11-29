@@ -62,6 +62,12 @@ void main() {
       expect(preco, findsOneWidget);
       expect(find.text('Girar'), findsOneWidget);
       expect(find.text('Cortesia'), findsOneWidget);
+      final quantidade = find.byTooltip('Aumentar quantidade');
+      final adicionar = find.widgetWithText(ElevatedButton, 'Adicionar');
+      final aviso = find.text('Limite de 1 cortesia por pessoa e por promoção.');
+      expect(tester.getCenter(quantidade).dx, lessThan(tester.getCenter(adicionar).dx));
+      expect(tester.getTopLeft(adicionar).dx, greaterThan(tester.getTopLeft(aviso).dx));
+      expect(tester.getTopLeft(adicionar).dy, lessThan(tester.getBottomLeft(aviso).dy));
       expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Resgatar cortesia')).onPressed, isNull);
       expect(find.textContaining('3 por ${ValueFormatters.moeda(7)}'), findsOneWidget);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));

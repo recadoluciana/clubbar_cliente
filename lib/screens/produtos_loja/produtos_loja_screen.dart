@@ -850,6 +850,60 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
     final imagem = produto.urlfotoproduto ?? '';
 
+    Widget controles() => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _controleQuantidadeProduto(produto, compacto: true),
+        const SizedBox(width: 6),
+        _botaoAdicionarProduto(
+          produto,
+          promocao: temPromocaoPercentual,
+          campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
+        ),
+      ],
+    );
+
+    Widget informacoesCortesia() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Cortesia',
+                                  style: TextStyle(
+                                    color: Colors.green.shade700,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                if (campanhaCortesia != null) ...[
+                                  Text(
+                                    'Limite de 1 cortesia por pessoa e por promoção.',
+                                    style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800),
+                                  ),
+                                  const SizedBox(height: 2),
+                                ],
+                                Text(
+                                  cortesiaBloqueadaParaCliente
+                                      ? (campanhaCortesia?['cortesia_na_carteira'] == false)
+                                            ? 'Você já resgatou sua cortesia nesta promoção.'
+                                            : 'Você já possui essa cortesia em sua carteira.'
+                                      : cortesiaDisponivel
+                                      ? cortesiasIlimitadas
+                                            ? 'Cortesias disponíveis'
+                                            : '$cortesiasRestantes ${cortesiasRestantes == 1 ? 'cortesia restante' : 'cortesias restantes'}'
+                                      : 'Cortesias esgotadas',
+                                  style: TextStyle(
+                                    color: cortesiaBloqueadaParaCliente
+                                        ? Colors.red.shade700
+                                        : Colors.green.shade700,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+      ],
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -857,7 +911,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         borderRadius: BorderRadius.circular(18),
         elevation: 2,
         clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final controlesNaLinha = constraints.maxWidth >= 460;
+            return ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 140),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1013,43 +1070,20 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   ),
                                 ),
                               ],
-                              if (ehCortesia) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Cortesia',
-                                  style: TextStyle(
-                                    color: Colors.green.shade700,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
+                              if (controlesNaLinha)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: ehCortesia ? informacoesCortesia() : const SizedBox.shrink()),
+                                      const SizedBox(width: 6),
+                                      controles(),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                if (campanhaCortesia != null) ...[
-                                  Text(
-                                    'Limite de 1 cortesia por pessoa e por promoção.',
-                                    style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800),
-                                  ),
-                                  const SizedBox(height: 2),
-                                ],
-                                Text(
-                                  cortesiaBloqueadaParaCliente
-                                      ? (campanhaCortesia?['cortesia_na_carteira'] == false)
-                                            ? 'Você já resgatou sua cortesia nesta promoção.'
-                                            : 'Você já possui essa cortesia em sua carteira.'
-                                      : cortesiaDisponivel
-                                      ? cortesiasIlimitadas
-                                            ? 'Cortesias disponíveis'
-                                            : '$cortesiasRestantes ${cortesiasRestantes == 1 ? 'cortesia restante' : 'cortesias restantes'}'
-                                      : 'Cortesias esgotadas',
-                                  style: TextStyle(
-                                    color: cortesiaBloqueadaParaCliente
-                                        ? Colors.red.shade700
-                                        : Colors.green.shade700,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
+                                )
+                              else if (ehCortesia)
+                                informacoesCortesia(),
                             ],
                           ),
                         ),
@@ -1058,21 +1092,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 10, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    _controleQuantidadeProduto(produto, compacto: true),
-                    const SizedBox(width: 6),
-                    _botaoAdicionarProduto(
-                      produto,
-                      promocao: temPromocaoPercentual,
-                      campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
-                    ),
-                  ],
+              if (!controlesNaLinha)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 10, 8),
+                  child: Align(alignment: Alignment.centerRight, child: controles()),
                 ),
-              ),
               if (temPacote)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -1115,6 +1139,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ),
             ],
           ),
+            );
+          },
         ),
       ),
     );
