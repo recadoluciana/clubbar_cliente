@@ -850,19 +850,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
     final imagem = produto.urlfotoproduto ?? '';
 
-    Widget controles() => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _controleQuantidadeProduto(produto, compacto: true),
-        const SizedBox(width: 6),
-        _botaoAdicionarProduto(
-          produto,
-          promocao: temPromocaoPercentual,
-          campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
-        ),
-      ],
-    );
-
     Widget informacoesCortesia() => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -904,90 +891,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       ],
     );
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        elevation: 2,
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final controlesNaLinha = constraints.maxWidth >= 460;
-            return ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 140),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 108),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 104,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              height: 108,
-                              child: _imagemProdutoCard(
-                                imagem: imagem,
-                                temDesconto: temDesconto,
-                                seloDesconto: seloDesconto,
-                                onTap: () => _abrirDetalhesProduto(produto),
-                              ),
-                            ),
-                            if (precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null)
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
-                                child: SizedBox(
-                                  height: 36,
-                                  width: double.infinity,
-                                  child: OutlinedButton.icon(
-                                    onPressed: vendasHabilitadas && !resgatandoCortesia
-                                        ? () => _abrirRoleta(produto, campanhaRoletaId)
-                                        : null,
-                                    style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                    icon: Image.asset(imagemRoleta, width: 24, height: 24,
-                                        semanticLabel: 'Roleta de descontos'),
-                                    label: const Text('Girar'),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      VerticalDivider(width: 1, color: Colors.grey.shade100),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      produto.nmproduto,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Align(
-                                      alignment: Alignment.centerRight,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerRight,
-                                        child: ehCortesia && precoAtual <= 0
+    Widget preco() => Align(
+      alignment: Alignment.centerLeft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: ehCortesia && precoAtual <= 0
                                         ? const SizedBox.shrink()
                                         : temPromocaoPercentual
                                         ? Text.rich(
@@ -1052,95 +961,143 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                               color: Colors.black,
                                             ),
                                           ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (produto.dsproduto.trim().isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  produto.dsproduto,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    height: 1.2,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                              ],
-                              if (controlesNaLinha)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(child: ehCortesia ? informacoesCortesia() : const SizedBox.shrink()),
-                                      const SizedBox(width: 6),
-                                      controles(),
-                                    ],
-                                  ),
-                                )
-                              else if (ehCortesia)
-                                informacoesCortesia(),
-                            ],
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        elevation: 2,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(produto.nmproduto,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      ),
+                      if (precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null) ...[
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          height: 36,
+                          child: OutlinedButton.icon(
+                            onPressed: vendasHabilitadas && !resgatandoCortesia
+                                ? () => _abrirRoleta(produto, campanhaRoletaId)
+                                : null,
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: Image.asset(imagemRoleta, width: 22, height: 22,
+                              semanticLabel: 'Roleta de descontos'),
+                            label: const Text('Girar'),
                           ),
                         ),
+                      ],
+                    ],
+                  ),
+                  if (produto.dsproduto.trim().isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(produto.dsproduto,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
+                  ],
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 80,
+                        height: 90,
+                        child: _imagemProdutoCard(
+                          imagem: imagem,
+                          temDesconto: temDesconto,
+                          seloDesconto: seloDesconto,
+                          onTap: () => _abrirDetalhesProduto(produto),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            preco(),
+                            if (ehCortesia) informacoesCortesia(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _controleQuantidadeProduto(produto, compacto: true),
+                          const SizedBox(height: 4),
+                          _botaoAdicionarProduto(
+                            produto,
+                            promocao: temPromocaoPercentual,
+                            campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                ],
+              ),
+            ),
+            if (temPacote)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: _opcoesDeCompra(
+                  produto: produto,
+                  campanhaPacote: campanhaPacote,
+                  campanhaPercentual: campanhaPercentual,
+                  quantidadePacote: quantidadePacote,
+                  valorPacote: valorPacote,
+                  temPacote: temPacote,
+                  temPromocaoPercentual: temPromocaoPercentual,
                 ),
               ),
-              if (!controlesNaLinha)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 10, 8),
-                  child: Align(alignment: Alignment.centerRight, child: controles()),
-                ),
-              if (temPacote)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: _opcoesDeCompra(
-                    produto: produto,
-                    campanhaPacote: campanhaPacote,
-                    campanhaPercentual: campanhaPercentual,
-                    quantidadePacote: quantidadePacote,
-                    valorPacote: valorPacote,
-                    temPacote: temPacote,
-                    temPromocaoPercentual: temPromocaoPercentual,
+            if (ehCortesia)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade200),
                   ),
-                ),
-              if (ehCortesia)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.grey.shade200),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(7),
-                      child: _acoesDoProduto(
-                        produto: produto,
-                        campanhaPacote: campanhaPacote,
-                        campanhaPercentual: campanhaPercentual,
-                        quantidadePacote: quantidadePacote,
-                        valorPacote: valorPacote,
-                        temPacote: false,
-                        temPromocaoPercentual: false,
-                        ehCortesia: ehCortesia,
-                        cortesiaDisponivel: cortesiaDisponivel,
-                        resgatandoCortesia: resgatandoCortesia,
-                        campanhaCortesia: campanhaCortesia,
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(7),
+                    child: _acoesDoProduto(
+                      produto: produto,
+                      campanhaPacote: campanhaPacote,
+                      campanhaPercentual: campanhaPercentual,
+                      quantidadePacote: quantidadePacote,
+                      valorPacote: valorPacote,
+                      temPacote: false,
+                      temPromocaoPercentual: false,
+                      ehCortesia: ehCortesia,
+                      cortesiaDisponivel: cortesiaDisponivel,
+                      resgatandoCortesia: resgatandoCortesia,
+                      campanhaCortesia: campanhaCortesia,
                     ),
                   ),
                 ),
-            ],
-          ),
-            );
-          },
+              ),
+          ],
         ),
       ),
     );

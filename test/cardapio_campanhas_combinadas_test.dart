@@ -65,7 +65,7 @@ void main() {
       final quantidade = find.byTooltip('Aumentar quantidade');
       final adicionar = find.widgetWithText(ElevatedButton, 'Adicionar');
       final aviso = find.text('Limite de 1 cortesia por pessoa e por promoção.');
-      expect(tester.getCenter(quantidade).dx, lessThan(tester.getCenter(adicionar).dx));
+      expect(tester.getCenter(quantidade).dy, lessThan(tester.getCenter(adicionar).dy));
       expect(tester.getTopLeft(adicionar).dx, greaterThan(tester.getTopLeft(aviso).dx));
       expect(tester.getTopLeft(adicionar).dy, lessThan(tester.getBottomLeft(aviso).dy));
       expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Resgatar cortesia')).onPressed, isNull);
