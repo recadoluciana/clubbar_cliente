@@ -108,6 +108,11 @@ void main() {
         expect(find.textContaining('Promoção:'), findsNothing);
         expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
             lessThan(tester.getCenter(find.text('Adicionar')).dy));
+        final quantidade = tester.getRect(find.byTooltip('Aumentar quantidade'));
+        final adicionar = tester.getRect(find.widgetWithText(ElevatedButton, 'Adicionar'));
+        final centroDosControles = (quantidade.top + adicionar.bottom) / 2;
+        expect(centroDosControles,
+            closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 3));
         expect(tester.getRect(find.byTooltip('Aumentar quantidade')).right,
             closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Adicionar')).right, 12));
         if (tipo == 'PACOTE') {

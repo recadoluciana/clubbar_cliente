@@ -1045,17 +1045,22 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _controleQuantidadeProduto(produto, compacto: true),
-                          const SizedBox(height: 4),
-                          _botaoAdicionarProduto(
-                            produto,
-                            promocao: temPromocaoPercentual,
-                            campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
-                          ),
-                        ],
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 90),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _controleQuantidadeProduto(produto, compacto: true),
+                            const SizedBox(height: 4),
+                            _botaoAdicionarProduto(
+                              produto,
+                              promocao: temPromocaoPercentual,
+                              campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
