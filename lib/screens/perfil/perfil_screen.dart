@@ -121,22 +121,6 @@ class _PerfilScreenState extends State<PerfilScreen> {
     );
     if (primeiroNome == null || !mounted) return;
 
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Excluir conta permanentemente?'),
-        content: const Text('Seu acesso será encerrado e seus dados pessoais, produtos e ingressos em sua carteira serão excluídos.\n\nA exclusão da conta não gera estorno automático.\n\nTem certeza de que quer excluir sua conta?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            child: const Text('Excluir conta'),
-          ),
-        ],
-      ),
-    );
-    if (confirmar != true || !mounted) return;
     try {
       await apiService.excluirMinhaConta(primeiroNome: primeiroNome);
       await authStorage.limparToken();
@@ -393,12 +377,27 @@ class _ConfirmacaoPrimeiroNomeState extends State<_ConfirmacaoPrimeiroNome> {
   }
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Confirmar primeiro nome'),
-    content: TextField(
-      controller: controller,
-      autofocus: true,
-      textCapitalization: TextCapitalization.words,
-      decoration: InputDecoration(labelText: 'Primeiro nome cadastrado', border: const OutlineInputBorder(), errorText: erro),
+    title: const Text('Excluir conta permanentemente?'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Seu acesso será encerrado e seus dados pessoais e produtos e ingressos em sua carteira serão excluídos, sem estorno de valores pagos.'),
+          const SizedBox(height: 16),
+          const Text('Tem certeza de que quer excluir sua conta?'),
+          const SizedBox(height: 16),
+          TextField(
+            controller: controller,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: 'Digite o primeiro nome de seu cadastro',
+              border: const OutlineInputBorder(),
+              errorText: erro,
+            ),
+          ),
+        ],
+      ),
     ),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
@@ -409,7 +408,8 @@ class _ConfirmacaoPrimeiroNomeState extends State<_ConfirmacaoPrimeiroNome> {
           return;
         }
         Navigator.pop(context, nome);
-      }, child: const Text('Continuar')),
+      }, style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+        child: const Text('Excluir conta')),
     ],
   );
 }
