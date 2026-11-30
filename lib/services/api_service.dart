@@ -1818,6 +1818,17 @@ class ApiService {
     );
   }
 
+  Future<Map<String, dynamic>> consultarCancelamentoProduto({required int itvendaId}) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/entregas/itvenda/$itvendaId/cancelamento-produto'),
+      headers: await _headersAutenticado(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+    return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+  }
+
   Future<Map<String, dynamic>> cancelarProduto({required int itvendaId}) async {
     final response = await http.post(
       Uri.parse('$baseUrl/entregas/itvenda/$itvendaId/cancelar-produto'),
