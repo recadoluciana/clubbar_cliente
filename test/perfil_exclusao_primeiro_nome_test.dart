@@ -29,6 +29,9 @@ void main() {
       await tester.tap(find.text('Excluir minha conta'));
       await tester.pumpAndSettle();
       expect(find.text('Seu acesso será encerrado e seus dados pessoais e produtos e ingressos em sua carteira serão excluídos, sem estorno de valores pagos.'), findsOneWidget);
+      final retorno = find.text('Você poderá retornar fazendo novo cadastro.');
+      expect(retorno, findsOneWidget);
+      expect(tester.widget<Text>(retorno).style?.color, Colors.green);
       expect(find.text('Tem certeza de que quer excluir sua conta?'), findsOneWidget);
       expect(find.text('Digite o primeiro nome de seu cadastro'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Maria');
