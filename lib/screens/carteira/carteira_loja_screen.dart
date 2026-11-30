@@ -153,6 +153,7 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
               child: const Text('Cancelar'),
             ),
           ],
@@ -354,7 +355,7 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
               },
               child: const Text(
                 'Cancelar',
-                style: TextStyle(color: Colors.black),
+                style: TextStyle(color: Colors.red),
               ),
             ),
             ElevatedButton.icon(

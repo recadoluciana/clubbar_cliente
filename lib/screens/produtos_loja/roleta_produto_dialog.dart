@@ -212,6 +212,7 @@ class _RoletaProdutoDialogState extends State<RoletaProdutoDialog>
             onPressed: _confirmando
                 ? null
                 : () => Navigator.pop(context, false),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
             child: const Text('Cancelar'),
           ),
           FilledButton(

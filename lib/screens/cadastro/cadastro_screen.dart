@@ -34,6 +34,7 @@ class _CadastroClienteScreenState extends State<CadastroClienteScreen> {
   final _cepService = CepService();
 
   bool _carregando = false;
+  bool _emailJaCadastrado = false;
   bool _obscureSenha = true;
   bool _obscureConfirmarSenha = true;
   // CPF e endereço são solicitados somente no primeiro pagamento.
@@ -402,8 +403,12 @@ class _CadastroClienteScreenState extends State<CadastroClienteScreen> {
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-
-      AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
+      final mensagem = apiService.mensagemErroAmigavel(e);
+      if (mensagem.toLowerCase().contains('e-mail já cadastrado') &&
+          _emailCtrl.text.trim().toLowerCase() == email.toLowerCase()) {
+        setState(() => _emailJaCadastrado = true);
+      }
+      AppSnackBar.erro(context, mensagem);
     } finally {
       if (mounted) {
         setState(() {
@@ -478,7 +483,10 @@ class _CadastroClienteScreenState extends State<CadastroClienteScreen> {
                       decoration: _decoracao(
                         label: 'E-mail',
                         icon: Icons.email_outlined,
-                      ),
+                      ).copyWith(errorText: _emailJaCadastrado ? 'E-mail já cadastrado' : null),
+                      onChanged: (_) {
+                        if (_emailJaCadastrado) setState(() => _emailJaCadastrado = false);
+                      },
                       validator: (value) {
                         final v = value?.trim() ?? '';
                         if (v.isEmpty) return 'Informe seu e-mail';
