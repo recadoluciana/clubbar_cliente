@@ -1128,12 +1128,12 @@ class ApiService {
     }
   }
 
-  Future<void> excluirMinhaConta({required String senhaAtual}) async {
+  Future<void> excluirMinhaConta({required String primeiroNome}) async {
     try {
       final response = await http.delete(
         Uri.parse('$baseUrl/clientes/me'),
         headers: await _headersAutenticado(),
-        body: jsonEncode({'senha_atual': senhaAtual}),
+        body: jsonEncode({'primeiro_nome': primeiroNome}),
       );
 
       if (response.statusCode == 204) return;
