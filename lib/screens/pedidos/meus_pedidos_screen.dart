@@ -194,6 +194,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
   String statusSelecionado = 'TODOS';
 
   List<Map<String, dynamic>> pedidos = [];
+  final Set<int> _produtosEmCancelamento = {};
 
   String _buildImageUrl(String path) {
     if (path.isEmpty) return '';
@@ -295,6 +296,43 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
         pedidos = [];
         carregando = false;
       });
+    }
+  }
+
+  Future<void> _cancelarProduto(Map<String, dynamic> item) async {
+    final id = int.tryParse('${item['itvenda_id'] ?? ''}');
+    if (id == null || _produtosEmCancelamento.contains(id)) return;
+    setState(() => _produtosEmCancelamento.add(id));
+    try {
+      final resumo = await apiService.consultarCancelamentoProduto(itvendaId: id);
+      if (!mounted) return;
+      final confirmar = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(resumo['processando'] == true ? 'Verificar cancelamento' : 'Cancelar produto'),
+          content: Text(
+            '${item['nmproduto'] ?? 'Produto'}\n\n'
+            'Reembolso: ${ValueFormatters.moeda(resumo['valor_gateway'])}\n'
+            'Devolução de cashback: ${ValueFormatters.moeda(resumo['valor_cashback_usado'])}\n'
+            'Cashback gerado a retirar: ${ValueFormatters.moeda(resumo['valor_cashback_gerado'])}',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Voltar')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(resumo['processando'] == true ? 'Verificar novamente' : 'Confirmar cancelamento')),
+          ],
+        ),
+      );
+      if (confirmar != true || !mounted) return;
+      final resultado = await apiService.cancelarProduto(itvendaId: id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${resultado['mensagem'] ?? 'Produto cancelado.'}')));
+      await carregarPedidos();
+    } catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(apiService.mensagemErroAmigavel(erro))));
+      await carregarPedidos();
+    } finally {
+      if (mounted) setState(() => _produtosEmCancelamento.remove(id));
     }
   }
 
@@ -912,20 +950,21 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
-                  onPressed: compraPossuiItemUtilizado(compraProduto)
+                  onPressed: !['ATIVO', 'CANCELAMENTO_SOLICITADO'].contains((item['sititvenda'] ?? 'ATIVO').toString().toUpperCase()) ||
+                          (item['identregaitvenda'] ?? 'NAO').toString().toUpperCase() == 'SIM' ||
+                          ['EM_PRODUCAO', 'ENTREGUE'].contains((item['idcontrolebar'] ?? '').toString().toUpperCase())
                       ? null
-                      : () => _abrirCancelamento(compraProduto),
+                      : (compraProduto['provedor_pagamento'] ?? '').toString().toUpperCase() == 'MERCADO_PAGO'
+                          ? () => _cancelarProduto(item)
+                          : compraPossuiItemUtilizado(compraProduto) ? null : () => _abrirCancelamento(compraProduto),
                   icon: const Icon(Icons.cancel_outlined, size: 17),
-                  label: Text('Cancelar compra #${compraProduto['venda_id']}'),
+                  label: Text((compraProduto['provedor_pagamento'] ?? '').toString().toUpperCase() == 'MERCADO_PAGO'
+                      ? ((item['sititvenda'] ?? '').toString().toUpperCase() == 'CANCELAMENTO_SOLICITADO' ? 'Verificar cancelamento' : 'Cancelar produto')
+                      : 'Cancelar compra #${compraProduto['venda_id']}'),
                   style: TextButton.styleFrom(
                     foregroundColor: Colors.red.shade700,
                   ),
                 ),
-              ),
-            if (compraPossuiItemUtilizado(compraProduto))
-              Text(
-                'Compra não pode ser cancelada: possui item já utilizado.',
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
               ),
           ],
         ],

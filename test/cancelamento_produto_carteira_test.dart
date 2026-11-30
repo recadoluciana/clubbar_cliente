@@ -1,0 +1,60 @@
+import 'dart:convert';
+
+import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  testWidgets('cancela somente o produto selecionado mesmo com outro já utilizado', (tester) async {
+    SharedPreferences.setMockInitialValues({'cliente_id': 3, 'nmcliente': 'Cliente'});
+    FlutterSecureStorage.setMockInitialValues({'access_token': 'token'});
+    final requests = <http.Request>[];
+    final compra = {
+      'venda_id': 9, 'loja_id': 4, 'nmloja': 'Bar', 'urllogoloja': 'logo',
+      'sitvenda': 'PAGA', 'provedor_pagamento': 'MERCADO_PAGO', 'dtcriacao': '30/11/2026',
+      'itens': [
+        {'itvenda_id': 1, 'idtipoproduto': 'P', 'nmproduto': 'Absinto', 'vrunititvenda': 3,
+         'qtitvenda': 1, 'sititvenda': 'ATIVO', 'identregaitvenda': 'NAO'},
+        {'itvenda_id': 2, 'idtipoproduto': 'P', 'nmproduto': 'Amstel', 'vrunititvenda': 7,
+         'qtitvenda': 1, 'sititvenda': 'ATIVO', 'identregaitvenda': 'SIM'},
+      ],
+    };
+    final client = MockClient((request) async {
+      requests.add(request);
+      final path = request.url.path;
+      final Object body;
+      if (path == '/clientes/me') {
+        body = {'nmcliente': 'Cliente'};
+      } else if (path == '/compras') {
+        body = [compra];
+      } else if (path.endsWith('/cancelamento-produto')) {
+        body = {'valor_gateway': 2.4, 'valor_cashback_usado': .6, 'valor_cashback_gerado': .3};
+      } else if (path.endsWith('/cancelar-produto')) {
+        body = {'ok': true, 'cancelado': true, 'mensagem': 'Produto cancelado.'};
+      } else {
+        body = <String, dynamic>{};
+      }
+      return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+    });
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const MaterialApp(home: PedidosPorTipoScreen(tipo: 'P', lojaChave: 'id:4', lojaNome: 'Bar')));
+      await tester.pumpAndSettle();
+      final botoes = find.widgetWithText(TextButton, 'Cancelar produto');
+      expect(botoes, findsNWidgets(2));
+      expect(tester.widget<TextButton>(botoes.first).onPressed, isNotNull);
+      expect(tester.widget<TextButton>(botoes.last).onPressed, isNull);
+      await tester.tap(botoes.first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Absinto'), findsWidgets);
+      expect(find.textContaining('Devolução de cashback:'), findsOneWidget);
+      await tester.tap(find.text('Confirmar cancelamento'));
+      await tester.pumpAndSettle();
+      expect(requests.where((r) => r.method == 'POST' && r.url.path == '/entregas/itvenda/1/cancelar-produto'), hasLength(1));
+      expect(requests.where((r) => r.method == 'POST' && r.url.path == '/entregas/itvenda/2/cancelar-produto'), isEmpty);
+    }, () => client);
+  });
+}
