@@ -21,6 +21,7 @@ class PagamentoSucessoScreen extends StatefulWidget {
   final String tituloAppBar;
   final Loja? lojaDestino;
   final bool oferecerCardapio;
+  final bool resgateCortesia;
 
   const PagamentoSucessoScreen({
     super.key,
@@ -31,6 +32,7 @@ class PagamentoSucessoScreen extends StatefulWidget {
     this.tituloAppBar = 'Pagamento',
     this.lojaDestino,
     this.oferecerCardapio = false,
+    this.resgateCortesia = false,
   });
 
   static void abrirResgate(
@@ -237,7 +239,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                           ),
                         ),
 
-                        if (sucesso && widget.cashbackGerado > 0) ...[
+                        if (sucesso && !widget.resgateCortesia && widget.cashbackGerado > 0) ...[
                           const SizedBox(height: 18),
                           Container(
                             width: double.infinity,
@@ -257,7 +259,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    'Você ganhou ${_moeda(widget.cashbackGerado)} de cashback para usar nas próximas compras de produtos desta loja. O saldo será liberado conforme as regras do estabelecimento.',
+                                    'Você ganhou ${_moeda(widget.cashbackGerado)} de cashback para usar em próximas compras neste estabelecimento, conforme as regras de utilização e liberação.',
                                     style: const TextStyle(
                                       fontSize: 15,
                                       height: 1.4,
@@ -290,7 +292,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                         if (oferecerCardapio) ...[
                           if (widget.oferecerCardapio) ...[
                           const Text(
-                            'Deseja conhecer nossa lista de produtos à venda para este evento/bar?',
+                            'Deseja conhecer a lista de produtos à venda para este evento/bar?',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 16,
