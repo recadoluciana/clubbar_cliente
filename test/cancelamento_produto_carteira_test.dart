@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
+import 'package:clubbar_cliente/services/api_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,10 +10,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('preserva a mensagem de cashback mesmo quando o valor contém 500', () {
+    const mensagem = 'Saldo de cashback insuficiente. Para cancelar este produto, é necessário ter R\$ 500,00 de cashback disponível.';
+    expect(ApiService().mensagemErroAmigavel(Exception(mensagem)), mensagem);
+  });
   testWidgets('cancela somente o produto selecionado mesmo com outro já utilizado', (tester) async {
     SharedPreferences.setMockInitialValues({'cliente_id': 3, 'nmcliente': 'Cliente'});
     FlutterSecureStorage.setMockInitialValues({'access_token': 'token'});
     final requests = <http.Request>[];
+    var saldoInsuficiente = true;
     final compra = {
       'venda_id': 9, 'loja_id': 4, 'nmloja': 'Bar', 'urllogoloja': 'logo',
       'sitvenda': 'PAGA', 'provedor_pagamento': 'MERCADO_PAGO', 'dtcriacao': '30/11/2026',
@@ -32,6 +38,10 @@ void main() {
       } else if (path == '/compras') {
         body = [compra];
       } else if (path.endsWith('/cancelamento-produto')) {
+        if (saldoInsuficiente) {
+          return http.Response(jsonEncode({'detail': 'Saldo de cashback insuficiente. Para cancelar este produto, é necessário ter R\$ 500,00 de cashback disponível.'}), 409,
+              headers: {'content-type': 'application/json'});
+        }
         body = {'valor_gateway': 2.4, 'valor_cashback_usado': .6, 'valor_cashback_gerado': .3};
       } else if (path.endsWith('/cancelar-produto')) {
         body = {'ok': true, 'cancelado': true, 'mensagem': 'Produto cancelado.'};
@@ -47,6 +57,11 @@ void main() {
       expect(botoes, findsNWidgets(2));
       expect(tester.widget<TextButton>(botoes.first).onPressed, isNotNull);
       expect(tester.widget<TextButton>(botoes.last).onPressed, isNull);
+      await tester.tap(botoes.first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('R\$ 500,00 de cashback disponível'), findsOneWidget);
+      expect(requests.where((r) => r.method == 'POST'), isEmpty);
+      saldoInsuficiente = false;
       await tester.tap(botoes.first);
       await tester.pumpAndSettle();
       expect(find.textContaining('Absinto'), findsWidgets);
