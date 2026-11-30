@@ -509,6 +509,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             tituloSucesso: 'Pagamento realizado com sucesso',
             descricaoSucesso: 'Seu produto já está disponível na Carteira.\nO QR Code também será enviado por e-mail.',
             lojaDestino: lojaDestino,
+            oferecerCardapio: compraDeIngresso,
           ),
         );
       } else {
@@ -726,7 +727,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   if (!didPop &&
                       telaInterna is! CarteiraIngressosScreen &&
                       telaInterna is! DetalheEventoScreen) {
-                    if (telaInterna != null) {
+                    if (telaInterna is DetalheLojaScreen) {
+                      MainNavigationController.irParaHome();
+                    } else if (telaInterna != null) {
                       MainNavigationController.fecharTelaInterna();
                     } else {
                       MainNavigationController.irParaHome();

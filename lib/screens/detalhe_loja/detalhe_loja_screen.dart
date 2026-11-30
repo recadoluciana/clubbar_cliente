@@ -578,6 +578,7 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
       appBar: ClubbarAppBar(
         titulo: loja.nome,
         mostrarVoltar: true,
+        onVoltar: MainNavigationController.irParaHome,
         mostrarSessao: false,
         mostrarCarrinho: false,
       ),

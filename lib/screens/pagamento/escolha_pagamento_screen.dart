@@ -1419,6 +1419,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         sucesso: true,
         cashbackGerado: double.tryParse('${confirmacao?['cashback_gerado'] ?? 0}') ?? 0,
         lojaDestino: widget.loja,
+        oferecerCardapio: widget.reservaIngressoId != null,
       ),
     );
     if (identical(navigator, navigatorPrincipal)) {

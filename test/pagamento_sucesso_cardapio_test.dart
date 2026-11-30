@@ -12,8 +12,10 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  for (final verCardapio in [true, false]) {
-    testWidgets('pagamento concluído abre ${verCardapio ? 'cardápio' : 'loja'}', (tester) async {
+  for (final caso in ['produto', 'ingresso_cardapio', 'ingresso_loja']) {
+    testWidgets('pagamento concluído: $caso', (tester) async {
+      final ingresso = caso != 'produto';
+      final verCardapio = caso != 'ingresso_loja';
       SharedPreferences.setMockInitialValues({});
       MainNavigationController.limparTelasInternas();
       addTearDown(MainNavigationController.limparTelasInternas);
@@ -29,13 +31,15 @@ void main() {
       ));
       await http.runWithClient(() async {
         await tester.pumpWidget(MaterialApp(
-          home: PagamentoSucessoScreen(lojaDestino: loja),
+          home: PagamentoSucessoScreen(lojaDestino: loja, oferecerCardapio: ingresso),
         ));
         await tester.pump();
         expect(find.text('Pagamento realizado com sucesso'), findsOneWidget);
-        expect(find.text('Sim, ver cardápio'), findsOneWidget);
-        expect(find.text('Não, voltar para a loja'), findsOneWidget);
-        final opcao = find.text(verCardapio ? 'Sim, ver cardápio' : 'Não, voltar para a loja');
+        expect(find.text('Voltar ao cardápio'), ingresso ? findsNothing : findsOneWidget);
+        expect(find.text('Sim, ver cardápio'), ingresso ? findsOneWidget : findsNothing);
+        expect(find.text('Não, voltar para a loja'), ingresso ? findsOneWidget : findsNothing);
+        expect(find.text('Deseja conhecer nossa lista de produtos à venda para este evento/bar?'), ingresso ? findsOneWidget : findsNothing);
+        final opcao = find.text(!ingresso ? 'Voltar ao cardápio' : verCardapio ? 'Sim, ver cardápio' : 'Não, voltar para a loja');
         await tester.ensureVisible(opcao);
         await tester.pump();
         await tester.tap(opcao);
