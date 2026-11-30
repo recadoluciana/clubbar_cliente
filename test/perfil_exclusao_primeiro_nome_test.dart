@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('valida primeiro nome e pede confirmação antes de excluir', (tester) async {
+  testWidgets('aviso e validação do nome ficam na mesma confirmação', (tester) async {
     SharedPreferences.setMockInitialValues({'cliente_id': 3, 'nmcliente': 'Ana Maria'});
     FlutterSecureStorage.setMockInitialValues({'access_token': 'token'});
     final requests = <http.Request>[];
@@ -28,16 +28,15 @@ void main() {
       await tester.ensureVisible(find.text('Excluir minha conta'));
       await tester.tap(find.text('Excluir minha conta'));
       await tester.pumpAndSettle();
+      expect(find.text('Seu acesso será encerrado e seus dados pessoais e produtos e ingressos em sua carteira serão excluídos, sem estorno de valores pagos.'), findsOneWidget);
+      expect(find.text('Tem certeza de que quer excluir sua conta?'), findsOneWidget);
+      expect(find.text('Digite o primeiro nome de seu cadastro'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Maria');
-      await tester.tap(find.text('Continuar'));
+      await tester.tap(find.text('Excluir conta'));
       await tester.pumpAndSettle();
       expect(find.text('O primeiro nome não corresponde ao cadastro.'), findsOneWidget);
       expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
       await tester.enterText(find.byType(TextField), 'ana');
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Tem certeza de que quer excluir sua conta?'), findsOneWidget);
-      expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
       await tester.tap(find.text('Excluir conta'));
       await tester.pumpAndSettle();
       final exclusao = requests.where((r) => r.method == 'DELETE').single;
