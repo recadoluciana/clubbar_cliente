@@ -102,72 +102,53 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   Future<void> excluirMinhaConta() async {
-    final senhaController = TextEditingController();
-    final senha = await showDialog<String>(
+    String primeiroCadastrado;
+    try {
+      final perfil = await apiService.buscarMeuPerfil();
+      final nome = (perfil['nmcliente'] ?? '').toString().trim();
+      if (nome.isEmpty) throw Exception('Não foi possível verificar seu nome cadastrado.');
+      primeiroCadastrado = nome.split(RegExp(r'\s+')).first;
+    } catch (erro) {
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
+      return;
+    }
+    if (!mounted) return;
+    final primeiroNome = await showDialog<String>(
       context: context,
-      builder: (contextoDialogo) => AlertDialog(
+      builder: (_) => _ConfirmacaoPrimeiroNome(
+        primeiroCadastrado: primeiroCadastrado,
+      ),
+    );
+    if (primeiroNome == null || !mounted) return;
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Excluir conta permanentemente?'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Seu acesso será encerrado e seus dados pessoais serão excluídos. '
-                'Registros de pagamento poderão ser mantidos somente quando exigidos por lei.',
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: senhaController,
-                obscureText: true,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Confirme sua senha',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
+        content: const Text('Seu acesso será encerrado e seus dados pessoais, produtos e ingressos em sua carteira serão excluídos.\n\nA exclusão da conta não gera estorno automático.\n\nTem certeza de que quer excluir sua conta?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(contextoDialogo),
-            child: const Text('Cancelar'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
           ElevatedButton(
-            onPressed: () {
-              final senha = senhaController.text;
-              if (senha.isNotEmpty) Navigator.pop(contextoDialogo, senha);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             child: const Text('Excluir conta'),
           ),
         ],
       ),
     );
-    senhaController.dispose();
-
-    if (senha == null || senha.isEmpty || !mounted) return;
-
+    if (confirmar != true || !mounted) return;
     try {
-      await apiService.excluirMinhaConta(senhaAtual: senha);
+      await apiService.excluirMinhaConta(primeiroNome: primeiroNome);
       await authStorage.limparToken();
       CartBadgeNotifier.limpar();
-
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(mostrarVoltar: false),
-        ),
+        MaterialPageRoute(builder: (_) => const LoginScreen(mostrarVoltar: false)),
         (route) => false,
       );
-    } catch (e) {
-      if (!mounted) return;
-      AppSnackBar.erro(context, e.toString().replaceFirst('Exception: ', ''));
+    } catch (erro) {
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
     }
   }
 
@@ -393,4 +374,42 @@ class _PerfilScreenState extends State<PerfilScreen> {
       ),
     );
   }
+}
+
+class _ConfirmacaoPrimeiroNome extends StatefulWidget {
+  const _ConfirmacaoPrimeiroNome({required this.primeiroCadastrado});
+  final String primeiroCadastrado;
+  @override
+  State<_ConfirmacaoPrimeiroNome> createState() => _ConfirmacaoPrimeiroNomeState();
+}
+
+class _ConfirmacaoPrimeiroNomeState extends State<_ConfirmacaoPrimeiroNome> {
+  final controller = TextEditingController();
+  String? erro;
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Confirmar primeiro nome'),
+    content: TextField(
+      controller: controller,
+      autofocus: true,
+      textCapitalization: TextCapitalization.words,
+      decoration: InputDecoration(labelText: 'Primeiro nome cadastrado', border: const OutlineInputBorder(), errorText: erro),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+      ElevatedButton(onPressed: () {
+        final nome = controller.text.trim();
+        if (nome.toLowerCase() != widget.primeiroCadastrado.toLowerCase()) {
+          setState(() => erro = 'O primeiro nome não corresponde ao cadastro.');
+          return;
+        }
+        Navigator.pop(context, nome);
+      }, child: const Text('Continuar')),
+    ],
+  );
 }
