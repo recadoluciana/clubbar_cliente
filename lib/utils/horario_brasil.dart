@@ -22,6 +22,10 @@ class HorarioBrasil {
   static DateTime? deTextoBrasil(Object? valor) {
     final texto = valor?.toString().trim() ?? '';
     if (texto.isEmpty) return null;
+    // Um valor já identificado como Brasília deve conservar a hora do banco.
+    if (RegExp(r'-03:?00$').hasMatch(texto)) {
+      return DateTime.tryParse(texto.replaceFirst(RegExp(r'-03:?00$'), ''));
+    }
     final possuiFuso = RegExp(
       r'(Z|[+-]\d{2}:?\d{2})$',
       caseSensitive: false,
