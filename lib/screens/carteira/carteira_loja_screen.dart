@@ -268,8 +268,6 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
       // Validade do item da venda
       validade: (item['dtexpiraitvenda_fmt'] ?? '').toString().trim(),
 
-      urlApp: AppConfig.appWebUrl,
-      urlWeb: AppConfig.appWebUrl,
     );
 
     if (!mounted) return;
@@ -286,7 +284,7 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
 
     final texto =
         '🎁 Você ganhou um presente através do app Clubbar!\n'
-        '${AppConfig.appWebUrl}\n\n'
+        '\n'
         '$nomeProduto\n'
         '📍 ${widget.nomeLoja}\n\n'
         'Apresente o QR Code ao atendente.';
