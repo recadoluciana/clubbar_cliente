@@ -26,6 +26,7 @@ class ApiService {
     return texto.contains('token inválido') ||
         texto.contains('token expirado') ||
         texto.contains('sessão expirada') ||
+        texto.contains('sessão encerrada') ||
         texto.contains('não autenticado') ||
         texto.contains('unauthorized');
   }
@@ -530,7 +531,7 @@ class ApiService {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/carrinho/adicionar'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await _headersAutenticado(),
         body: jsonEncode({
           'cliente_id': clienteId,
           'organizacao_id': organizacaoId,
@@ -883,7 +884,7 @@ class ApiService {
         Uri.parse(
           '$baseUrl/carrinho/itens?cliente_id=$clienteId&organizacao_id=$organizacaoId&loja_id=$lojaId',
         ),
-        headers: {'Content-Type': 'application/json'},
+        headers: await _headersAutenticado(),
       );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -925,7 +926,7 @@ class ApiService {
 
       final response = await http.delete(
         uri,
-        headers: {'Content-Type': 'application/json'},
+        headers: await _headersAutenticado(),
       );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -1360,10 +1361,7 @@ class ApiService {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/carrinho/qtde_itens_geral?cliente_id=$clienteId'),
-        headers: const {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
+        headers: await _headersAutenticado(),
       );
 
       if (response.statusCode == 200) {
@@ -2160,6 +2158,7 @@ class ApiService {
       Uri.parse(
         '$baseUrl/cashback/disponivel?cliente_id=$clienteId&loja_id=$lojaId&total_compra=${totalCompra.toStringAsFixed(2)}',
       ),
+      headers: await _headersAutenticado(),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(_extrairMensagemHttp(response));
@@ -2175,6 +2174,7 @@ class ApiService {
       Uri.parse(
         '$baseUrl/cashback/resumo?cliente_id=$clienteId&loja_id=$lojaId',
       ),
+      headers: await _headersAutenticado(),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(_extrairMensagemHttp(response));
