@@ -288,6 +288,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                         const SizedBox(height: 26),
 
                         if (oferecerCardapio) ...[
+                          if (widget.oferecerCardapio) ...[
                           const Text(
                             'Deseja conhecer nossa lista de produtos à venda para este evento/bar?',
                             textAlign: TextAlign.center,
@@ -297,6 +298,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                             ),
                           ),
                           const SizedBox(height: 16),
+                          ],
                           SizedBox(
                             width: double.infinity,
                             height: 54,
@@ -309,15 +311,16 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                               ),
-                              child: const Text(
-                                'Sim, ver cardápio',
-                                style: TextStyle(
+                              child: Text(
+                                widget.oferecerCardapio ? 'Sim, ver cardápio' : 'Voltar ao cardápio',
+                                style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
                           ),
+                          if (widget.oferecerCardapio) ...[
                           const SizedBox(height: 10),
                           SizedBox(
                             width: double.infinity,
@@ -326,6 +329,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                               child: const Text('Não, voltar para a loja'),
                             ),
                           ),
+                          ],
                         ] else
                           SizedBox(
                             width: double.infinity,

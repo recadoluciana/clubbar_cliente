@@ -202,6 +202,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
             cashbackGerado:
                 double.tryParse('${response['cashback_gerado'] ?? 0}') ?? 0,
             lojaDestino: widget.loja,
+            oferecerCardapio: _compraDeIngresso,
           ),
         );
         if (identical(navigator, navigatorPrincipal)) {
