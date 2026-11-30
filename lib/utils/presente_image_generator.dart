@@ -22,7 +22,7 @@ class PresenteImageGenerator {
   }) async {
     try {
       const largura = 1080.0;
-      const altura = 1940.0;
+      const altura = 1710.0;
 
       final tipoNormalizado = tipo.trim().toUpperCase();
       final ehIngresso = tipoNormalizado == 'I';
@@ -57,7 +57,7 @@ class PresenteImageGenerator {
 
       _desenharCabecalho(canvas: canvas, paint: paint);
 
-      const areaCartao = Rect.fromLTWH(44, 176, 992, 1718);
+      const areaCartao = Rect.fromLTWH(44, 176, 992, 1490);
 
       paint.color = Colors.white;
 
@@ -93,18 +93,9 @@ class PresenteImageGenerator {
         ehIngresso: ehIngresso,
       );
 
-      _desenharDivisor(canvas: canvas, paint: paint, y: 1450);
-
       _desenharMarketing(canvas: canvas, urlClient: urlWeb);
-
-      await _desenharAreaDivulgacao(
-        canvas: canvas,
-        paint: paint,
-        urlApp: urlApp,
-        urlWeb: urlWeb,
-      );
-
-      _desenharRodape(canvas: canvas, urlWeb: urlWeb);
+      _desenharDivisor(canvas: canvas, paint: paint, y: 1530);
+      _desenharRodape(canvas: canvas);
 
       final picture = recorder.endRecording();
       final imagemFinal = await picture.toImage(
@@ -398,176 +389,57 @@ class PresenteImageGenerator {
   }) {
     _desenharTexto(
       canvas,
-      texto: 'Gostou deste presente? Acesse o Clubbar Client:',
+      texto: 'Acesse o Clubbar pelo celular e aproveite promoções, descontos e benefícios exclusivos.',
       posicao: const Offset(84, 1300),
       larguraMaxima: 912,
-      tamanho: 29,
+      tamanho: 26,
       cor: Colors.black,
-      peso: FontWeight.w900,
+      peso: FontWeight.w600,
+      maxLines: 2,
       alinhamento: TextAlign.center,
     );
 
     _desenharTexto(
       canvas,
+      texto: 'Baixe o app Clubbar em sua loja App Store (Apple) ou Google Play (Android).',
+      posicao: const Offset(84, 1370),
+      larguraMaxima: 912,
+      tamanho: 26,
+      cor: Colors.black,
+      peso: FontWeight.w600,
+      maxLines: 2,
+      alinhamento: TextAlign.center,
+    );
+
+    _desenharTexto(
+      canvas,
+      texto: 'Ou acesse via web/navegador:',
+      posicao: const Offset(84, 1440),
+      larguraMaxima: 912,
+      tamanho: 26,
+      cor: Colors.black,
+      peso: FontWeight.w600,
+      alinhamento: TextAlign.center,
+    );
+    _desenharTexto(
+      canvas,
       texto: urlClient,
-      posicao: const Offset(84, 1340),
+      posicao: const Offset(84, 1480),
       larguraMaxima: 912,
       tamanho: 24,
       cor: Colors.blue,
       peso: FontWeight.w900,
       alinhamento: TextAlign.center,
     );
-
-    _desenharTexto(
-      canvas,
-      texto:
-          'Acesse o Clubbar pelo celular e aproveite promoções, descontos e benefícios exclusivos.',
-      posicao: const Offset(118, 1380),
-      larguraMaxima: 844,
-      tamanho: 20,
-      cor: Colors.black,
-      peso: FontWeight.w600,
-      maxLines: 1,
-      alinhamento: TextAlign.center,
-    );
-  }
-
-  static Future<void> _desenharAreaDivulgacao({
-    required Canvas canvas,
-    required Paint paint,
-    required String urlApp,
-    required String urlWeb,
-  }) async {
-    const tamanhoQr = 130.0;
-    const margem = 12.0;
-
-    final urlAcesso = urlWeb.trim().isNotEmpty ? urlWeb.trim() : urlApp.trim();
-    final qrAcesso = await _gerarQrImage(
-      conteudo: urlAcesso,
-      tamanho: tamanhoQr,
-    );
-
-    _desenharCardDivulgacao(
-      canvas: canvas,
-      paint: paint,
-      area: const Rect.fromLTWH(350, 1450, 380, 220),
-      titulo: 'Acesse o Clubbar',
-      subtitulo: 'Android e iPhone',
-      icone: Icons.language_rounded,
-      qrImage: qrAcesso,
-      tamanhoQr: tamanhoQr,
-      margem: margem,
-      fundo: Colors.white,
-      corTexto: Colors.black,
-      corBorda: Colors.black,
-    );
-  }
-
-  static void _desenharCardDivulgacao({
-    required Canvas canvas,
-    required Paint paint,
-    required Rect area,
-    required String titulo,
-    required String subtitulo,
-    required IconData icone,
-    required ui.Image? qrImage,
-    required double tamanhoQr,
-    required double margem,
-    required Color fundo,
-    required Color corTexto,
-    Color? corBorda,
-  }) {
-    paint.color = fundo;
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(area, const Radius.circular(22)),
-      paint,
-    );
-
-    if (corBorda != null) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(area, const Radius.circular(24)),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = corBorda,
-      );
-    }
-
-    final areaTitulo = Rect.fromLTWH(
-      area.left + 12,
-      area.top + 8,
-      area.width - 24,
-      44,
-    );
-
-    _desenharLinhaCentralizadaComIcone(
-      canvas,
-      area: areaTitulo,
-      icone: icone,
-      texto: titulo,
-      tamanhoIcone: 23,
-      tamanhoTexto: 20,
-      cor: corTexto,
-      peso: FontWeight.w800,
-      espacamento: 7,
-    );
-
-    if (qrImage != null) {
-      final areaBranca = Rect.fromLTWH(
-        area.left + ((area.width - (tamanhoQr + margem * 2)) / 2),
-        area.top + 45,
-        tamanhoQr + margem * 2,
-        tamanhoQr + margem * 2,
-      );
-
-      canvas.drawRect(
-        areaBranca,
-        Paint()..color = const ui.Color.fromARGB(255, 231, 201, 65),
-      );
-
-      final areaQr = Rect.fromLTWH(
-        areaBranca.left + margem,
-        areaBranca.top + margem,
-        tamanhoQr,
-        tamanhoQr,
-      );
-
-      canvas.drawImageRect(
-        qrImage,
-        Rect.fromLTWH(
-          0,
-          0,
-          qrImage.width.toDouble(),
-          qrImage.height.toDouble(),
-        ),
-        areaQr,
-        Paint()
-          ..isAntiAlias = false
-          ..filterQuality = FilterQuality.none,
-      );
-    }
-
-    _desenharTexto(
-      canvas,
-      texto: subtitulo,
-      posicao: Offset(area.left + 12, area.bottom - 27),
-      larguraMaxima: area.width - 24,
-      tamanho: 13,
-      cor: corTexto,
-      peso: FontWeight.w700,
-      alinhamento: TextAlign.center,
-    );
   }
 
   static void _desenharRodape({
     required Canvas canvas,
-    required String urlWeb,
   }) {
     _desenharTexto(
       canvas,
       texto: 'Presente enviado através do app Clubbar',
-      posicao: const Offset(84, 1710),
+      posicao: const Offset(84, 1575),
       larguraMaxima: 912,
       tamanho: 23,
       cor: Colors.black,
