@@ -17,12 +17,10 @@ class PresenteImageGenerator {
     String validade = '',
     String nomeParticipante = '',
     String cpfParticipante = '',
-    String urlApp = 'https://app.clubbar.com.br',
-    String urlWeb = 'https://app.clubbar.com.br',
   }) async {
     try {
       const largura = 1080.0;
-      const altura = 1710.0;
+      const altura = 1520.0;
 
       final tipoNormalizado = tipo.trim().toUpperCase();
       final ehIngresso = tipoNormalizado == 'I';
@@ -57,7 +55,7 @@ class PresenteImageGenerator {
 
       _desenharCabecalho(canvas: canvas, paint: paint);
 
-      const areaCartao = Rect.fromLTWH(44, 176, 992, 1490);
+      const areaCartao = Rect.fromLTWH(44, 176, 992, 1295);
 
       paint.color = Colors.white;
 
@@ -66,7 +64,7 @@ class PresenteImageGenerator {
         paint,
       );
 
-      _desenharFaixaPresente(canvas: canvas, paint: paint);
+      _desenharFaixaPresente(canvas: canvas, paint: paint, nomeRemetente: nomeRemetente);
 
       await _desenharImagemPrincipal(
         canvas: canvas,
@@ -79,7 +77,6 @@ class PresenteImageGenerator {
         canvas: canvas,
         nomeItem: nomeItemFinal,
         nomeLoja: nomeLojaFinal,
-        nomeRemetente: nomeRemetente,
         validade: validade,
         nomeParticipante: nomeParticipante,
         cpfParticipante: cpfParticipante,
@@ -93,8 +90,7 @@ class PresenteImageGenerator {
         ehIngresso: ehIngresso,
       );
 
-      _desenharMarketing(canvas: canvas, urlClient: urlWeb);
-      _desenharDivisor(canvas: canvas, paint: paint, y: 1530);
+      _desenharDivisor(canvas: canvas, paint: paint, y: 1385);
       _desenharRodape(canvas: canvas);
 
       final picture = recorder.endRecording();
@@ -150,8 +146,9 @@ class PresenteImageGenerator {
   static void _desenharFaixaPresente({
     required Canvas canvas,
     required Paint paint,
+    required String nomeRemetente,
   }) {
-    const areaFaixa = Rect.fromLTWH(84, 215, 912, 86);
+    const areaFaixa = Rect.fromLTWH(84, 215, 912, 138);
 
     paint.color = Colors.amber;
     canvas.drawRRect(
@@ -159,17 +156,25 @@ class PresenteImageGenerator {
       paint,
     );
 
-    _desenharLinhaCentralizadaComIcone(
+    final nome = nomeRemetente.trim();
+    _desenharTextoCentralizadoNaArea(
       canvas,
-      area: areaFaixa,
-      icone: Icons.card_giftcard_rounded,
-      texto: 'Você recebeu um presente!',
-      tamanhoIcone: 40,
-      tamanhoTexto: 36,
+      area: Rect.fromLTWH(100, nome.isEmpty ? 235 : 226, 880, 52),
+      texto: nome.isEmpty ? 'Você recebeu um presente!' : 'Você recebeu um presente de:',
+      tamanho: 36,
       cor: Colors.black,
       peso: FontWeight.w900,
-      espacamento: 13,
     );
+    if (nome.isNotEmpty) {
+      _desenharTextoCentralizadoNaArea(
+        canvas,
+        area: const Rect.fromLTWH(100, 282, 880, 52),
+        texto: nome,
+        tamanho: 34,
+        cor: Colors.blue,
+        peso: FontWeight.w800,
+      );
+    }
   }
 
   static Future<void> _desenharImagemPrincipal({
@@ -178,7 +183,7 @@ class PresenteImageGenerator {
     required String imagemUrl,
     required bool ehIngresso,
   }) async {
-    const areaFotoRect = Rect.fromLTWH(84, 328, 912, 350);
+    const areaFotoRect = Rect.fromLTWH(84, 388, 912, 350);
 
     final areaFoto = RRect.fromRectAndRadius(
       areaFotoRect,
@@ -228,7 +233,6 @@ class PresenteImageGenerator {
     required Canvas canvas,
     required String nomeItem,
     required String nomeLoja,
-    required String nomeRemetente,
     required String validade,
     required String nomeParticipante,
     required String cpfParticipante,
@@ -237,7 +241,7 @@ class PresenteImageGenerator {
     _desenharTexto(
       canvas,
       texto: nomeItem,
-      posicao: const Offset(84, 710),
+      posicao: const Offset(84, 770),
       larguraMaxima: 912,
       tamanho: 43,
       cor: Colors.black,
@@ -248,28 +252,13 @@ class PresenteImageGenerator {
     _desenharTexto(
       canvas,
       texto: nomeLoja,
-      posicao: const Offset(84, 760),
+      posicao: const Offset(84, 820),
       larguraMaxima: 912,
       tamanho: 40,
       cor: Colors.black87,
       peso: FontWeight.w900,
       alinhamento: TextAlign.center,
     );
-
-    if (nomeRemetente.trim().isNotEmpty) {
-      _desenharTexto(
-        canvas,
-        texto: ehIngresso
-            ? 'Recebido de ${nomeRemetente.trim()}'
-            : 'Presente de ${nomeRemetente.trim()}',
-        posicao: const Offset(84, 810),
-        larguraMaxima: 912,
-        tamanho: 32,
-        cor: Colors.blue,
-        peso: FontWeight.w800,
-        alinhamento: TextAlign.center,
-      );
-    }
 
     _desenharTexto(
       canvas,
@@ -278,7 +267,7 @@ class PresenteImageGenerator {
           : ehIngresso
           ? 'Data do evento: ${validade.trim()}'
           : 'Válido até ${validade.trim()}',
-      posicao: const Offset(84, 850),
+      posicao: const Offset(84, 880),
       larguraMaxima: 912,
       tamanho: 32,
       cor: Colors.red,
@@ -290,7 +279,7 @@ class PresenteImageGenerator {
       _desenharTexto(
         canvas,
         texto: 'Participante: ${nomeParticipante.trim()}',
-        posicao: const Offset(84, 890),
+        posicao: const Offset(84, 920),
         larguraMaxima: 912,
         tamanho: 28,
         cor: Colors.black,
@@ -303,7 +292,7 @@ class PresenteImageGenerator {
       _desenharTexto(
         canvas,
         texto: 'CPF: ${cpfParticipante.trim()}',
-        posicao: const Offset(84, 925),
+        posicao: const Offset(84, 955),
         larguraMaxima: 912,
         tamanho: 28,
         cor: Colors.black,
@@ -317,7 +306,7 @@ class PresenteImageGenerator {
       texto: ehIngresso
           ? 'Apresente este QR Code na entrada do evento'
           : 'Apresente este QR Code para o atendente',
-      posicao: Offset(84, ehIngresso ? 950 : 880),
+      posicao: Offset(84, ehIngresso ? 1000 : 920),
       larguraMaxima: 912,
       tamanho: 30,
       cor: Colors.red,
@@ -335,7 +324,7 @@ class PresenteImageGenerator {
     final tamanhoQr = ehIngresso ? 240.0 : 270.0;
     const margemQr = 24.0;
     final tamanhoAreaQr = tamanhoQr + (margemQr * 2);
-    final inicioQr = ehIngresso ? 1020.0 : 950.0;
+    final inicioQr = ehIngresso ? 1100.0 : 1020.0;
     final inicioAreaBranca = inicioQr - margemQr;
 
     final areaBrancaQr = Rect.fromLTWH(
@@ -383,63 +372,13 @@ class PresenteImageGenerator {
     canvas.drawLine(Offset(110, y), Offset(970, y), paint);
   }
 
-  static void _desenharMarketing({
-    required Canvas canvas,
-    required String urlClient,
-  }) {
-    _desenharTexto(
-      canvas,
-      texto: 'Acesse o Clubbar pelo celular e aproveite promoções, descontos e benefícios exclusivos.',
-      posicao: const Offset(84, 1300),
-      larguraMaxima: 912,
-      tamanho: 26,
-      cor: Colors.black,
-      peso: FontWeight.w600,
-      maxLines: 2,
-      alinhamento: TextAlign.center,
-    );
-
-    _desenharTexto(
-      canvas,
-      texto: 'Baixe o app Clubbar em sua loja App Store (Apple) ou Google Play (Android).',
-      posicao: const Offset(84, 1370),
-      larguraMaxima: 912,
-      tamanho: 26,
-      cor: Colors.black,
-      peso: FontWeight.w600,
-      maxLines: 2,
-      alinhamento: TextAlign.center,
-    );
-
-    _desenharTexto(
-      canvas,
-      texto: 'Ou acesse via web/navegador:',
-      posicao: const Offset(84, 1440),
-      larguraMaxima: 912,
-      tamanho: 26,
-      cor: Colors.black,
-      peso: FontWeight.w600,
-      alinhamento: TextAlign.center,
-    );
-    _desenharTexto(
-      canvas,
-      texto: urlClient,
-      posicao: const Offset(84, 1480),
-      larguraMaxima: 912,
-      tamanho: 24,
-      cor: Colors.blue,
-      peso: FontWeight.w900,
-      alinhamento: TextAlign.center,
-    );
-  }
-
   static void _desenharRodape({
     required Canvas canvas,
   }) {
     _desenharTexto(
       canvas,
       texto: 'Presente enviado através do app Clubbar',
-      posicao: const Offset(84, 1575),
+      posicao: const Offset(84, 1410),
       larguraMaxima: 912,
       tamanho: 23,
       cor: Colors.black,

@@ -179,8 +179,6 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
       validade: dataEvento,
       nomeParticipante: (item['nmparticipante'] ?? '').toString(),
       cpfParticipante: _formatarCpf((item['cpfparticipante'] ?? '').toString()),
-      urlApp: AppConfig.appWebUrl,
-      urlWeb: AppConfig.appWebUrl,
     );
     if (!mounted) return;
     if (imagem == null) {
