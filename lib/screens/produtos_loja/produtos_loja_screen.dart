@@ -914,15 +914,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                 ],
-                                Text(
+                                if (cortesiaBloqueadaParaCliente || !cortesiaDisponivel || !cortesiasIlimitadas) Text(
                                   cortesiaBloqueadaParaCliente
                                       ? (campanhaCortesia?['cortesia_na_carteira'] == false)
                                             ? 'Você já resgatou sua cortesia nesta promoção.'
                                             : 'Você já resgatou esta cortesia.'
                                       : cortesiaDisponivel
-                                      ? cortesiasIlimitadas
-                                            ? 'Cortesias disponíveis'
-                                            : '$cortesiasRestantes ${cortesiasRestantes == 1 ? 'cortesia restante' : 'cortesias restantes'}'
+                                      ? '$cortesiasRestantes ${cortesiasRestantes == 1 ? 'cortesia restante' : 'cortesias restantes'}'
                                       : 'Cortesias esgotadas',
                                   style: TextStyle(
                                     color: cortesiaBloqueadaParaCliente

@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  for (final (restantes, disponivel) in [(0, false), (10, false), (10, true)]) {
+  for (final (restantes, disponivel) in [(0, false), (10, false), (10, true), (null, true)]) {
     testWidgets('cortesia nas ofertas: $restantes restantes, disponível $disponivel', (tester) async {
       tester.view.physicalSize = const Size(500, 900);
       tester.view.devicePixelRatio = 1;
@@ -55,6 +55,10 @@ void main() {
         expect(find.text('Chá gelado'), findsOneWidget);
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
+        expect(find.text('Cortesias disponíveis'), findsNothing);
+        if (disponivel && restantes != null) {
+          expect(find.text('$restantes cortesias restantes'), findsOneWidget);
+        }
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
         expect(tester.getTopLeft(find.text('Cortesia')).dy,
             greaterThan(tester.getTopLeft(find.text(ValueFormatters.moeda(3))).dy));
