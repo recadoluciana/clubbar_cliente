@@ -39,6 +39,13 @@ class ApiService {
       return 'Sua sessão terminou. Entre novamente para continuar.';
     }
 
+    // O valor monetário pode conter "500"; preserve esta mensagem da API.
+    if (textoLower.contains('saldo de cashback insuficiente')) {
+      return texto.startsWith('Exception: ')
+          ? texto.replaceFirst('Exception: ', '')
+          : texto;
+    }
+
     if (textoLower.contains('socketexception') ||
         textoLower.contains('failed host lookup') ||
         textoLower.contains('connection refused')) {
