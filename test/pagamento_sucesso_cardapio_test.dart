@@ -12,6 +12,23 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  for (final cortesia in [true, false]) {
+    testWidgets('cashback só aparece em compra (cortesia: $cortesia)', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(MaterialApp(home: PagamentoSucessoScreen(
+        lojaDestino: Loja.fromJson({'loja_id': 2, 'organizacao_id': 1, 'nmloja': 'Loja teste'}),
+        oferecerCardapio: true,
+        resgateCortesia: cortesia,
+        cashbackGerado: 0.30,
+      )));
+      await tester.pump();
+      expect(find.textContaining('Você ganhou R\$ 0,30 de cashback'), cortesia ? findsNothing : findsOneWidget);
+      if (!cortesia) {
+        expect(find.textContaining('conforme as regras de utilização e liberação'), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
   for (final caso in ['produto', 'ingresso_cardapio', 'ingresso_loja']) {
     testWidgets('pagamento concluído: $caso', (tester) async {
       final ingresso = caso != 'produto';
@@ -38,7 +55,7 @@ void main() {
         expect(find.text('Voltar ao cardápio'), ingresso ? findsNothing : findsOneWidget);
         expect(find.text('Sim, ver cardápio'), ingresso ? findsOneWidget : findsNothing);
         expect(find.text('Não, voltar para a loja'), ingresso ? findsOneWidget : findsNothing);
-        expect(find.text('Deseja conhecer nossa lista de produtos à venda para este evento/bar?'), ingresso ? findsOneWidget : findsNothing);
+        expect(find.text('Deseja conhecer a lista de produtos à venda para este evento/bar?'), ingresso ? findsOneWidget : findsNothing);
         final opcao = find.text(!ingresso ? 'Voltar ao cardápio' : verCardapio ? 'Sim, ver cardápio' : 'Não, voltar para a loja');
         await tester.ensureVisible(opcao);
         await tester.pump();
