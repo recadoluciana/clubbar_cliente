@@ -384,6 +384,11 @@ class _ConfirmacaoPrimeiroNomeState extends State<_ConfirmacaoPrimeiroNome> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('Seu acesso será encerrado e seus dados pessoais e produtos e ingressos em sua carteira serão excluídos, sem estorno de valores pagos.'),
+          const SizedBox(height: 12),
+          const Text(
+            'Você poderá retornar fazendo novo cadastro.',
+            style: TextStyle(color: Colors.green),
+          ),
           const SizedBox(height: 16),
           const Text('Tem certeza de que quer excluir sua conta?'),
           const SizedBox(height: 16),
