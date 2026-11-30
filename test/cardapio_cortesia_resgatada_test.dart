@@ -75,6 +75,16 @@ void main() {
             disponivel ? Colors.green.shade700 : Colors.grey.shade300);
         expect(tester.widget<Text>(find.text('Cortesia')).style!.color, Colors.green.shade700);
         expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Adicionar')).onPressed, isNotNull);
+        if (disponivel) {
+          await tester.tap(botao);
+          await tester.pumpAndSettle();
+          final cancelar = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cancelar'));
+          final confirmar = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Resgatar'));
+          expect(cancelar.style!.foregroundColor!.resolve({}), Colors.red);
+          expect(confirmar.style!.backgroundColor!.resolve({}), Colors.green.shade700);
+          await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.text('Bebidas sem álcool'));
         await tester.pumpAndSettle();
         expect(find.text('Chá gelado'), findsOneWidget);

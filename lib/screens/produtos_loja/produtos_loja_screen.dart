@@ -430,6 +430,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
             child: const Text('Cancelar'),
           ),
           ElevatedButton(

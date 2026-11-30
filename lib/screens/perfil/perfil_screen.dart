@@ -70,6 +70,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(contextoDialogo, false),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
             child: const Text('Cancelar'),
           ),
           ElevatedButton(
@@ -405,7 +406,7 @@ class _ConfirmacaoPrimeiroNomeState extends State<_ConfirmacaoPrimeiroNome> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+      TextButton(onPressed: () => Navigator.pop(context), style: TextButton.styleFrom(foregroundColor: Colors.red), child: const Text('Cancelar')),
       ElevatedButton(onPressed: () {
         final nome = controller.text.trim();
         if (nome.toLowerCase() != widget.primeiroCadastrado.toLowerCase()) {

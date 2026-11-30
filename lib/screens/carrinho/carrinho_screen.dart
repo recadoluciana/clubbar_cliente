@@ -379,7 +379,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text(
                 'Cancelar',
-                style: TextStyle(color: Colors.black),
+                style: TextStyle(color: Colors.red),
               ),
             ),
             ElevatedButton.icon(

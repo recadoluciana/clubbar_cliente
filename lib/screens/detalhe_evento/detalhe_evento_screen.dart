@@ -1850,8 +1850,10 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
             ),
             actions: [
               TextButton(onPressed: enviando ? null : () => Navigator.of(dialogContext).pop(false),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
                 child: const Text('Cancelar')),
               FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
                 onPressed: enviando ? null : () async {
                   final nomeInformado = nome.trim();
                   final cpfInformado = CpfUtils.somenteNumeros(cpf);
@@ -1976,6 +1978,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
                 child: const Text('Cancelar'),
               ),
               ElevatedButton(

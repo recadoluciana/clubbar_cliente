@@ -1048,6 +1048,10 @@ void main() {
       await tester.tap(find.text('Resgatar'));
       await tester.pumpAndSettle();
       expect(find.text('Resgatar cortesia'), findsWidgets);
+      final cancelar = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cancelar'));
+      final resgatar = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar cortesia'));
+      expect(cancelar.style!.foregroundColor!.resolve({}), Colors.red);
+      expect(resgatar.style!.backgroundColor!.resolve({}), Colors.green.shade700);
       await tester.tap(find.widgetWithText(FilledButton, 'Resgatar cortesia'));
       await tester.pump();
       expect(find.text('Confira o nome e o CPF do participante.'), findsOneWidget);
