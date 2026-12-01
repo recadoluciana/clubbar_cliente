@@ -19,7 +19,7 @@ void main() {
         'qtitvenda': 1,
         'vrunititvenda': 3,
         'qrtokenitvenda': 'primeiro',
-        'dtexpiraitvenda_fmt': '20/12/2026',
+        'dtexpiraitvenda_fmt': '20/12/2099',
       },
       {
         'itvenda_id': 2,
@@ -28,7 +28,7 @@ void main() {
         'qtitvenda': 1,
         'vrunititvenda': 3,
         'qrtokenitvenda': 'segundo',
-        'dtexpiraitvenda_fmt': '10/12/2026',
+        'dtexpiraitvenda_fmt': '10/12/2099',
       },
       {
         'itvenda_id': 3,
@@ -37,7 +37,7 @@ void main() {
         'qtitvenda': 1,
         'vrunititvenda': 0,
         'qrtokenitvenda': 'cortesia',
-        'dtexpiraitvenda_fmt': '30/12/2026',
+        'dtexpiraitvenda_fmt': '30/12/2099',
       },
     ];
     await tester.pumpWidget(
@@ -56,7 +56,11 @@ void main() {
     expect(find.text('Cerveja'), findsOneWidget);
     expect(find.text('3 unidades disponíveis'), findsOneWidget);
     expect(find.text('1 cortesia'), findsOneWidget);
-    expect(find.text('Próxima validade: 10/12/2026'), findsOneWidget);
+    expect(find.text('Próxima validade: 10/12/2099'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Próxima validade: 10/12/2099')).style?.color,
+      const Color(0xFFC62828),
+    );
     await tester.tap(find.text('Presentear'));
     await tester.pumpAndSettle();
     expect(find.text('Escolha uma unidade para presentear'), findsOneWidget);
@@ -70,7 +74,7 @@ void main() {
     expect(find.text('Unidade 1'), findsOneWidget);
     expect(find.text('Unidade 2'), findsOneWidget);
     expect(find.text('Unidade 3'), findsOneWidget);
-    expect(find.text('Válido até 30/12/2026 • Cortesia'), findsOneWidget);
+    expect(find.text('Válida até 30/12/2099 • Cortesia'), findsOneWidget);
     await tester.tap(find.text('Unidade 1'));
     await tester.pumpAndSettle();
     expect(
@@ -127,8 +131,8 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Apresente o QR Code para o atendente'), findsOneWidget);
-    expect(find.text('Válido até 07/02/2027'), findsOneWidget);
-    expect(find.text('Válido até 08/02/2027'), findsOneWidget);
+    expect(find.text('Válida até 07/02/2027'), findsOneWidget);
+    expect(find.text('Válida até 08/02/2027'), findsOneWidget);
     expect(find.text('Exibir QR Code'), findsNWidgets(2));
     expect(find.text('Presentear'), findsNWidgets(2));
     for (var i = 0; i < 2; i++) {

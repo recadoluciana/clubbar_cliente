@@ -142,7 +142,7 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                         : 'Unidade ${index + 1}',
                   ),
                   subtitle: Text(
-                    '${validade.isEmpty ? 'Validade não informada' : 'Válido até $validade'}${_ehCortesia(item) ? ' • Cortesia' : ''}',
+                    '${validade.isEmpty ? 'Validade não informada' : 'Válida até $validade'}${_ehCortesia(item) ? ' • Cortesia' : ''}',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.pop(dialogContext, item),
@@ -512,9 +512,11 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
     final proxima =
         data != null && DateUtils.dateOnly(data).difference(hoje).inDays <= 7;
     return Text(
-      maisProxima ? 'Próxima validade: $validade' : 'Válido até $validade',
+      maisProxima ? 'Próxima validade: $validade' : 'Válida até $validade',
       style: TextStyle(
-        color: proxima ? const Color(0xFFC62828) : Colors.grey.shade700,
+        color: (maisProxima || proxima)
+            ? const Color(0xFFC62828)
+            : Colors.grey.shade700,
         fontSize: 11,
       ),
     );
