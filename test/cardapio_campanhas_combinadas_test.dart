@@ -39,6 +39,7 @@ void main() {
           {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-30T20:00:00'},
           {'produto_id': 10, 'tipo': 'ROLETA', 'campanha_id': 43, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-31T17:41:00'},
           {'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 44, 'disponivel_para_cliente': false, 'restantes': 5, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-15T14:32:00'},
+          {'produto_id': 10, 'tipo': 'COMPRE_GANHE', 'campanha_id': 45, 'produto_brinde_id': 20, 'nmproduto_brinde': 'Chaveiro'},
         ];
       } else if (path == '/carrinho/adicionar') {
         envios.add(Map<String, dynamic>.from(jsonDecode(request.body)));
@@ -88,6 +89,7 @@ void main() {
       expect(tester.getTopLeft(prazoDesconto).dy, greaterThan(tester.getBottomLeft(adicionar).dy));
       expect(tester.getCenter(prazoPacote).dx, closeTo(tester.getCenter(pacote).dx, 16));
       expect(tester.getCenter(prazoCortesia).dx, closeTo(tester.getCenter(cortesia).dx, 5));
+      expect(find.text('Compre 1 e ganhe Chaveiro · Adicionar'), findsOneWidget);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 41);
@@ -97,6 +99,13 @@ void main() {
       await tester.tap(find.textContaining('3 por ${ValueFormatters.moeda(7)}'));
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 42);
+      expect(envios.last['qt'], 1);
+      ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Compre 1 e ganhe Chaveiro · Adicionar'));
+      await tester.tap(find.text('Compre 1 e ganhe Chaveiro · Adicionar'));
+      await tester.pumpAndSettle();
+      expect(envios.last['campanha_id'], 45);
       expect(envios.last['qt'], 1);
       expect(tester.takeException(), isNull);
     }, () => client);

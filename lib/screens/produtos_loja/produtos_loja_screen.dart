@@ -50,6 +50,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final Map<int, Map<String, dynamic>> _promocoesPercentuaisPorProduto = {};
   final Map<int, Map<String, dynamic>> _cortesiasPorProduto = {};
   final Map<int, Map<String, dynamic>> _pacotesPorProduto = {};
+  final Map<int, Map<String, dynamic>> _compreGanhePorProduto = {};
   final Map<int, int> _campanhasRoleta = {};
   final Map<int, Map<String, dynamic>> _ofertasRoletaPorProduto = {};
   final Map<int, ResultadoGiro> _resultadosRoleta = {};
@@ -82,6 +83,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         (produto.descontoativo && preco > 0) ||
         (percentual > 0 && percentual < 100) ||
         (quantidade >= 2 && valor > 0) ||
+        _compreGanhePorProduto.containsKey(produto.produtoId) ||
         cortesiaExibida ||
         (preco <= 0 && produto.cortesiaDisponivel == true);
   }
@@ -150,6 +152,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       _promocoesPercentuaisPorProduto.clear();
       _cortesiasPorProduto.clear();
       _pacotesPorProduto.clear();
+      _compreGanhePorProduto.clear();
       _campanhasRoleta.clear();
       _ofertasRoletaPorProduto.clear();
       _resultadosRoleta.clear();
@@ -166,6 +169,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           _cortesiasPorProduto[produtoId] = oferta;
         } else if (oferta['tipo'] == 'PACOTE') {
           _pacotesPorProduto[produtoId] = oferta;
+        } else if (oferta['tipo'] == 'COMPRE_GANHE') {
+          _compreGanhePorProduto[produtoId] = oferta;
         } else if (oferta['tipo'] == 'ROLETA') {
           _ofertasRoletaPorProduto[produtoId] = oferta;
           final campanhaId = int.tryParse('${oferta['campanha_id']}');
@@ -881,6 +886,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final precoPromocional =
         ((precoAtual * (1 - percentualPromocao / 100)) * 100).round() / 100;
     final campanhaPacote = _pacotesPorProduto[produto.produtoId];
+    final campanhaCompreGanhe = _compreGanhePorProduto[produto.produtoId];
     final quantidadePacote =
         int.tryParse('${campanhaPacote?['qtitenspacote']}') ?? 0;
     final valorPacote = double.tryParse('${campanhaPacote?['vrpacote']}') ?? 0;
@@ -1194,6 +1200,34 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         )),
                       ),
                   ],
+                ),
+              ),
+            if (campanhaCompreGanhe != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: acaoComPrazo(
+                  campanhaCompreGanhe,
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: vendasHabilitadas && !resgatandoCortesia
+                          ? () => adicionarProdutoAoCarrinho(
+                              produto,
+                              quantidade: 1,
+                              campanhaId: int.tryParse('${campanhaCompreGanhe['campanha_id']}'),
+                            )
+                          : null,
+                      icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+                      label: Text(
+                        'Compre 1 e ganhe ${campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'} · Adicionar',
+                        textAlign: TextAlign.center,
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green.shade700,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
               ),
           ],
