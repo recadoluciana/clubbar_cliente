@@ -5,6 +5,7 @@ import 'package:clubbar_cliente/screens/detalhe_loja/detalhe_loja_screen.dart';
 import 'package:clubbar_cliente/screens/pagamento/pagamento_sucesso_screen.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
+import 'package:clubbar_cliente/widgets/confetes_celebracao.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +13,21 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  for (final (ingresso, cortesia) in [(true, true), (false, true), (true, false), (false, false)]) {
+    testWidgets('mesma celebração para ingresso=$ingresso cortesia=$cortesia', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(MaterialApp(home: PagamentoSucessoScreen(
+        lojaDestino: Loja.fromJson({'loja_id': 2, 'organizacao_id': 1, 'nmloja': 'Loja teste'}),
+        oferecerCardapio: ingresso,
+        resgateCortesia: cortesia,
+      )));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(ConfetesCelebracao), findsOneWidget);
+      expect(find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is ConfetesPainter), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   for (final cortesia in [true, false]) {
     testWidgets('cashback só aparece em compra (cortesia: $cortesia)', (tester) async {
       SharedPreferences.setMockInitialValues({});
