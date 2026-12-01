@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/evento.dart';
+import '../../models/loja.dart';
 import '../../services/api_service.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
@@ -9,11 +10,13 @@ import '../../utils/horario_brasil.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../detalhe_evento/detalhe_evento_screen.dart';
+import '../produtos_loja/produtos_loja_screen.dart';
 
 class CortesiasDisponiveisScreen extends StatelessWidget {
   final List<Evento> eventos;
+  final List<Loja> lojas;
 
-  const CortesiasDisponiveisScreen({super.key, required this.eventos});
+  const CortesiasDisponiveisScreen({super.key, required this.eventos, this.lojas = const []});
 
   String _formatarData(String valor) {
     final data = HorarioBrasil.deTextoBrasil(valor);
@@ -114,7 +117,7 @@ class CortesiasDisponiveisScreen extends StatelessWidget {
                         ),
                         SizedBox(width: 5),
                         Text(
-                          'Cortesia disponível',
+                          'Ingresso cortesia disponível',
                           style: TextStyle(
                             color: Color(0xFF168B3A),
                             fontSize: 12,
@@ -135,6 +138,32 @@ class CortesiasDisponiveisScreen extends StatelessWidget {
     );
   }
 
+  Widget _cardLoja(Loja loja) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      elevation: 1.5,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => MainNavigationController.abrirTela(ProdutosLojaScreen(loja: loja)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            _imagemEvento(loja.imagemUrl),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(loja.nome, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 7),
+              const Text('Produto cortesia disponível', style: TextStyle(color: Color(0xFF168B3A), fontSize: 12, fontWeight: FontWeight.w800)),
+            ])),
+            const Icon(Icons.chevron_right_rounded),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -149,17 +178,18 @@ class CortesiasDisponiveisScreen extends StatelessWidget {
         children: [
           const ClubbarPageHeader(
             titulo: 'Cortesias disponíveis',
-            subtitulo: 'Escolha seu convite gratuito',
+            subtitulo: '',
             icone: Icons.card_giftcard_rounded,
             corIcone: Color(0xFF168B3A),
           ),
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: eventos.length,
+              itemCount: eventos.length + lojas.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) =>
-                  _cardEvento(context, eventos[index]),
+              itemBuilder: (context, index) => index < eventos.length
+                  ? _cardEvento(context, eventos[index])
+                  : _cardLoja(lojas[index - eventos.length]),
             ),
           ),
         ],

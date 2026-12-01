@@ -1,9 +1,11 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
+
 import '../services/http_with_timeout.dart' as http;
+
 import 'package:qr_flutter/qr_flutter.dart';
 
 class PresenteImageGenerator {
@@ -53,7 +55,7 @@ class PresenteImageGenerator {
         altura: altura,
       );
 
-      _desenharCabecalho(canvas: canvas, paint: paint);
+      await _desenharCabecalho(canvas: canvas, paint: paint);
 
       const areaCartao = Rect.fromLTWH(44, 176, 992, 1295);
 
@@ -64,7 +66,11 @@ class PresenteImageGenerator {
         paint,
       );
 
-      _desenharFaixaPresente(canvas: canvas, paint: paint, nomeRemetente: nomeRemetente);
+      _desenharFaixaPresente(
+        canvas: canvas,
+        paint: paint,
+        nomeRemetente: nomeRemetente,
+      );
 
       await _desenharImagemPrincipal(
         canvas: canvas,
@@ -121,26 +127,55 @@ class PresenteImageGenerator {
     canvas.drawRect(Rect.fromLTWH(0, 0, largura, altura), paint);
   }
 
-  static void _desenharCabecalho({
+  static Future<void> _desenharCabecalho({
     required Canvas canvas,
     required Paint paint,
-  }) {
+  }) async {
     const areaCabecalho = Rect.fromLTWH(0, 0, 1080, 145);
 
     paint.color = Colors.black;
     canvas.drawRect(areaCabecalho, paint);
 
-    _desenharLinhaCentralizadaComIcone(
-      canvas,
-      area: areaCabecalho,
-      icone: Icons.card_giftcard_rounded, // presentinho estilizado
-      texto: 'CLUBBAR',
-      tamanhoIcone: 66,
-      tamanhoTexto: 56,
-      cor: Colors.white,
-      peso: FontWeight.w900,
-      espacamento: 14,
+    final bytes = await rootBundle.load('assets/images/corujao.png');
+    final codec = await ui.instantiateImageCodec(
+      bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
     );
+    final coruja = (await codec.getNextFrame()).image;
+    final texto = TextPainter(
+      text: const TextSpan(
+        text: 'CLUBBAR',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 56,
+          fontWeight: FontWeight.w900,
+          height: 1,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    const tamanhoCoruja = 76.0;
+    const espacamento = 14.0;
+    final inicio =
+        (areaCabecalho.width - tamanhoCoruja - espacamento - texto.width) / 2;
+    canvas.drawImageRect(
+      coruja,
+      Rect.fromLTWH(0, 0, coruja.width.toDouble(), coruja.height.toDouble()),
+      Rect.fromLTWH(
+        inicio,
+        (areaCabecalho.height - tamanhoCoruja) / 2,
+        tamanhoCoruja,
+        tamanhoCoruja,
+      ),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    texto.paint(
+      canvas,
+      Offset(
+        inicio + tamanhoCoruja + espacamento,
+        (areaCabecalho.height - texto.height) / 2,
+      ),
+    );
+    codec.dispose();
   }
 
   static void _desenharFaixaPresente({
@@ -160,7 +195,9 @@ class PresenteImageGenerator {
     _desenharTextoCentralizadoNaArea(
       canvas,
       area: Rect.fromLTWH(100, nome.isEmpty ? 235 : 226, 880, 52),
-      texto: nome.isEmpty ? 'Você recebeu um presente!' : 'Você recebeu um presente de:',
+      texto: nome.isEmpty
+          ? 'Você recebeu um presente!'
+          : 'Você recebeu um presente de:',
       tamanho: 36,
       cor: Colors.black,
       peso: FontWeight.w900,
@@ -372,9 +409,7 @@ class PresenteImageGenerator {
     canvas.drawLine(Offset(110, y), Offset(970, y), paint);
   }
 
-  static void _desenharRodape({
-    required Canvas canvas,
-  }) {
+  static void _desenharRodape({required Canvas canvas}) {
     _desenharTexto(
       canvas,
       texto: 'Presente enviado através do app Clubbar',
@@ -474,67 +509,6 @@ class PresenteImageGenerator {
       origem,
       destino,
       Paint()..filterQuality = FilterQuality.high,
-    );
-  }
-
-  static void _desenharLinhaCentralizadaComIcone(
-    Canvas canvas, {
-    required Rect area,
-    required IconData icone,
-    required String texto,
-    required double tamanhoIcone,
-    required double tamanhoTexto,
-    required Color cor,
-    required FontWeight peso,
-    double espacamento = 12,
-  }) {
-    final iconePainter = TextPainter(
-      text: TextSpan(
-        text: String.fromCharCode(icone.codePoint),
-        style: TextStyle(
-          fontFamily: icone.fontFamily,
-          package: icone.fontPackage,
-          fontSize: tamanhoIcone,
-          color: cor,
-          height: 1,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-
-    final textoPainter = TextPainter(
-      text: TextSpan(
-        text: texto,
-        style: TextStyle(
-          color: cor,
-          fontSize: tamanhoTexto,
-          fontWeight: peso,
-          height: 1,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-      ellipsis: '...',
-    )..layout(maxWidth: area.width - iconePainter.width - espacamento - 24);
-
-    final larguraTotal = iconePainter.width + espacamento + textoPainter.width;
-
-    final alturaTotal = math.max(iconePainter.height, textoPainter.height);
-
-    final xInicial = area.left + ((area.width - larguraTotal) / 2);
-    final yInicial = area.top + ((area.height - alturaTotal) / 2);
-
-    iconePainter.paint(
-      canvas,
-      Offset(xInicial, yInicial + ((alturaTotal - iconePainter.height) / 2)),
-    );
-
-    textoPainter.paint(
-      canvas,
-      Offset(
-        xInicial + iconePainter.width + espacamento,
-        yInicial + ((alturaTotal - textoPainter.height) / 2),
-      ),
     );
   }
 
