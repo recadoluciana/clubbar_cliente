@@ -36,9 +36,9 @@ void main() {
       } else if (path.endsWith('/ofertas')) {
         resposta = [
           {'produto_id': 10, 'tipo': 'PERCENTUAL', 'campanha_id': 41, 'percentual_desconto': 10, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-25T18:00:00'},
-          {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7, 'mostrar_fim_cardapio': false, 'dthrfim': '2026-12-30T20:00:00'},
+          {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-30T20:00:00'},
           {'produto_id': 10, 'tipo': 'ROLETA', 'campanha_id': 43, 'mostrar_fim_cardapio': true, 'dthrfim': null},
-          {'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 44, 'disponivel_para_cliente': false, 'restantes': 5},
+          {'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 44, 'disponivel_para_cliente': false, 'restantes': 5, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-15T14:32:00'},
         ];
       } else if (path == '/carrinho/adicionar') {
         envios.add(Map<String, dynamic>.from(jsonDecode(request.body)));
@@ -58,8 +58,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Chá gelado'), findsOneWidget);
       expect(find.text('Promoção válida até 25/12/2026 às 18:00'), findsOneWidget);
-      expect(find.textContaining('Promoção válida até'), findsOneWidget);
-      expect(find.textContaining('30/12/2026'), findsNothing);
+      expect(find.textContaining('Promoção válida até'), findsNWidgets(3));
       final preco = find.byWidgetPredicate((widget) => widget is Text &&
         widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(3)) == true &&
         widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(2.7)) == true);
@@ -78,6 +77,14 @@ void main() {
       expect(pacote, findsOneWidget);
       expect(tester.getCenter(pacote).dy, closeTo(tester.getCenter(cortesia).dy, 3));
       expect(tester.getCenter(pacote).dx, lessThan(tester.getCenter(cortesia).dx));
+      final prazoPacote = find.text('Promoção válida até 30/12/2026 às 20:00');
+      final prazoCortesia = find.text('Promoção válida até 15/12/2026 às 14:32');
+      expect(prazoPacote, findsOneWidget);
+      expect(prazoCortesia, findsOneWidget);
+      expect(tester.getBottomLeft(prazoPacote).dy, lessThan(tester.getTopLeft(pacote).dy));
+      expect(tester.getBottomLeft(prazoCortesia).dy, lessThan(tester.getTopLeft(cortesia).dy));
+      expect(tester.getCenter(prazoPacote).dx, closeTo(tester.getCenter(pacote).dx, 16));
+      expect(tester.getCenter(prazoCortesia).dx, closeTo(tester.getCenter(cortesia).dx, 5));
       await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 41);
