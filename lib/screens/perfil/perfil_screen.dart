@@ -6,7 +6,7 @@ import '../../services/cart_badge_notifier.dart';
 import '../login/login_screen.dart';
 import '../esqueceu_senha/alterar_senha_screen.dart';
 import '../dados_pessoais/dados_pessoais_screen.dart';
-import '../pedidos/meus_pedidos_screen.dart';
+import '../pedidos/compras_cortesias_screen.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../utils/app_snackbar.dart';
 import '../../widgets/clubbar_page_header.dart';
@@ -158,7 +158,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   void abrirPedidos() {
-    MainNavigationController.abrirTela(const MeusPedidosScreen());
+    MainNavigationController.abrirTela(const ComprasCortesiasScreen());
   }
 
   Widget _itemAcao({
@@ -274,7 +274,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
                 _itemAcao(
                   icon: Icons.receipt_long_rounded,
-                  titulo: 'Minhas compras',
+                  titulo: 'Minhas compras e cortesias',
                   onTap: abrirPedidos,
                   iconColor: Colors.orange,
                 ),
