@@ -397,7 +397,14 @@ class _ConfirmacaoPrimeiroNomeState extends State<_ConfirmacaoPrimeiroNome> {
             controller: controller,
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
-              labelText: 'Digite o primeiro nome de seu cadastro',
+              label: const FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Digite o primeiro nome de seu cadastro',
+                  style: TextStyle(fontSize: 13),
+                ),
+              ),
               border: const OutlineInputBorder(),
               errorText: erro,
             ),
