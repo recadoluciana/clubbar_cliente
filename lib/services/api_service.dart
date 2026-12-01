@@ -909,6 +909,7 @@ class ApiService {
     int? cardapioItemId,
     int? campanhaId,
     int? beneficioResgateId,
+    int? produtoBrindeId,
     required String observacao,
   }) async {
     try {
@@ -920,6 +921,7 @@ class ApiService {
                   if (cardapioItemId != null)
                     'cardapioitem_id': cardapioItemId.toString(),
                   if (campanhaId != null) 'campanha_id': campanhaId.toString(),
+                  if (produtoBrindeId != null) 'produto_brinde_id': produtoBrindeId.toString(),
                   if (beneficioResgateId != null) 'beneficio_resgate_id': beneficioResgateId.toString(),
                 },
               );

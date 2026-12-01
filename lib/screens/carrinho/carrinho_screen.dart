@@ -19,6 +19,8 @@ class ItemCarrinhoAgrupado {
   final int? campanhaId;
   final int? beneficioResgateId;
   final String? tipoCampanha;
+  final String? nomeBrinde;
+  final int? produtoBrindeId;
   final int? quantidadePacote;
   final double? valorPacote;
   final String nome;
@@ -42,6 +44,8 @@ class ItemCarrinhoAgrupado {
     this.campanhaId,
     this.beneficioResgateId,
     this.tipoCampanha,
+    this.nomeBrinde,
+    this.produtoBrindeId,
     this.quantidadePacote,
     this.valorPacote,
     required this.nome,
@@ -105,7 +109,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
 
       final chave =
           '${item.produtoId}__${item.cardapioItemId ?? 'sem-cardapio'}__'
-          '${item.campanhaId ?? 'sem-campanha'}__${item.beneficioResgateId ?? 'sem-premio'}__'
+          '${item.campanhaId ?? 'sem-campanha'}__${item.beneficioResgateId ?? 'sem-premio'}__${item.produtoBrindeId ?? 'sem-brinde'}__'
           '${obs.toLowerCase()}__'
           '${nome.toLowerCase()}__${cpf.toLowerCase()}';
 
@@ -119,6 +123,8 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
           campanhaId: atual.campanhaId,
           beneficioResgateId: atual.beneficioResgateId,
           tipoCampanha: atual.tipoCampanha,
+          nomeBrinde: atual.nomeBrinde,
+          produtoBrindeId: atual.produtoBrindeId,
           quantidadePacote: atual.quantidadePacote,
           valorPacote: atual.valorPacote,
           nome: atual.nome,
@@ -143,6 +149,8 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
           campanhaId: item.campanhaId,
           beneficioResgateId: item.beneficioResgateId,
           tipoCampanha: item.tipoCampanha,
+          nomeBrinde: item.nomeBrinde,
+          produtoBrindeId: item.produtoBrindeId,
           quantidadePacote: item.quantidadePacote,
           valorPacote: item.valorPacote,
           nome: item.nome,
@@ -330,6 +338,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         cardapioItemId: item.cardapioItemId,
         campanhaId: item.campanhaId,
         beneficioResgateId: item.beneficioResgateId,
+        produtoBrindeId: item.produtoBrindeId,
         observacao: item.observacao,
       );
 
@@ -416,6 +425,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
           cardapioItemId: item.cardapioItemId,
           campanhaId: item.campanhaId,
           beneficioResgateId: item.beneficioResgateId,
+          produtoBrindeId: item.produtoBrindeId,
           observacao: item.observacao,
         );
       }
@@ -744,6 +754,13 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        if (item.tipoCampanha == 'COMPRE_GANHE' && item.nomeBrinde != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            '+ ${item.nomeBrinde} de brinde',
+                            style: TextStyle(color: Colors.green.shade700, fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ],
                         if (item.valorEconomia > 0) ...[
                           const SizedBox(height: 4),
                           ClipPath(
