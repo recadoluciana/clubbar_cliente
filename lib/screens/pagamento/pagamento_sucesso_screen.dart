@@ -367,14 +367,8 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
               ),
             ),
           ),
-          if (sucesso && !MediaQuery.of(context).disableAnimations)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: ConfetesPainter(_animacaoCelebracao),
-                ),
-              ),
-            ),
+          if (sucesso)
+            const Positioned.fill(child: ConfetesCelebracao()),
         ],
       ),
     );
