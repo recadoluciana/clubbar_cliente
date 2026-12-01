@@ -1474,7 +1474,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                             dimension: 88,
                             child: Image.network(
                               imagem,
-                              fit: BoxFit.cover,
+                              fit: BoxFit.contain,
                               filterQuality: FilterQuality.medium,
                               errorBuilder: (_, _, _) => Container(
                                 color: Colors.grey.shade100,
