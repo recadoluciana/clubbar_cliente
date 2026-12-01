@@ -35,9 +35,9 @@ void main() {
         ]};
       } else if (path.endsWith('/ofertas')) {
         resposta = [
-          {'produto_id': 10, 'tipo': 'PERCENTUAL', 'campanha_id': 41, 'percentual_desconto': 10},
-          {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7},
-          {'produto_id': 10, 'tipo': 'ROLETA', 'campanha_id': 43},
+          {'produto_id': 10, 'tipo': 'PERCENTUAL', 'campanha_id': 41, 'percentual_desconto': 10, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-25T18:00:00'},
+          {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7, 'mostrar_fim_cardapio': false, 'dthrfim': '2026-12-30T20:00:00'},
+          {'produto_id': 10, 'tipo': 'ROLETA', 'campanha_id': 43, 'mostrar_fim_cardapio': true, 'dthrfim': null},
           {'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 44, 'disponivel_para_cliente': false, 'restantes': 5},
         ];
       } else if (path == '/carrinho/adicionar') {
@@ -57,6 +57,9 @@ void main() {
       )));
       await tester.pumpAndSettle();
       expect(find.text('Chá gelado'), findsOneWidget);
+      expect(find.text('Promoção válida até 25/12/2026 às 18:00'), findsOneWidget);
+      expect(find.textContaining('Promoção válida até'), findsOneWidget);
+      expect(find.textContaining('30/12/2026'), findsNothing);
       final preco = find.byWidgetPredicate((widget) => widget is Text &&
         widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(3)) == true &&
         widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(2.7)) == true);

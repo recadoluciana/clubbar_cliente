@@ -8,6 +8,7 @@ import '../../services/auth_storage.dart';
 import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../utils/value_formatters.dart';
+import '../../utils/horario_brasil.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/login_redirect.dart';
 import '../../widgets/clubbar_app_bar.dart';
@@ -50,6 +51,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final Map<int, Map<String, dynamic>> _cortesiasPorProduto = {};
   final Map<int, Map<String, dynamic>> _pacotesPorProduto = {};
   final Map<int, int> _campanhasRoleta = {};
+  final Map<int, List<Map<String, dynamic>>> _campanhasComPrazo = {};
   final Map<int, ResultadoGiro> _resultadosRoleta = {};
 
   final TextEditingController _buscaController = TextEditingController();
@@ -149,6 +151,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       _cortesiasPorProduto.clear();
       _pacotesPorProduto.clear();
       _campanhasRoleta.clear();
+      _campanhasComPrazo.clear();
       _resultadosRoleta.clear();
       final ofertas = await apiService.beneficiosProdutosAtivos(
         lojaId: widget.loja.id,
@@ -157,6 +160,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       for (final oferta in ofertas) {
         final produtoId = int.tryParse('${oferta['produto_id']}');
         if (produtoId == null) continue;
+        if (oferta['mostrar_fim_cardapio'] == true &&
+            HorarioBrasil.deTextoBrasil(oferta['dthrfim']) != null) {
+          _campanhasComPrazo.putIfAbsent(produtoId, () => []).add(oferta);
+        }
         if (oferta['tipo'] == 'PERCENTUAL') {
           _promocoesPercentuaisPorProduto[produtoId] = oferta;
         } else if (oferta['tipo'] == 'CORTESIA') {
@@ -897,6 +904,19 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         : '${ValueFormatters.moeda(produto.vrdesconto)} OFF';
 
     final imagem = produto.urlfotoproduto ?? '';
+    final campanhasComPrazo = _campanhasComPrazo[produto.produtoId] ?? const [];
+    String prazoCampanha(Map<String, dynamic> campanha) {
+      final fim = HorarioBrasil.deTextoBrasil(campanha['dthrfim'])!;
+      String dois(int valor) => valor.toString().padLeft(2, '0');
+      final data = '${dois(fim.day)}/${dois(fim.month)}/${fim.year}';
+      final hora = '${dois(fim.hour)}:${dois(fim.minute)}';
+      final nome = '${campanha['nmcampanha'] ?? ''}'.trim();
+      final identificacao = campanhasComPrazo.length > 1 && nome.isNotEmpty
+          ? ' • $nome'
+          : '';
+      return 'Promoção válida até $data às $hora$identificacao';
+    }
+
 
     Widget informacoesCortesia() => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1116,6 +1136,20 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ],
               ),
             ),
+            if (campanhasComPrazo.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final campanha in campanhasComPrazo)
+                      Text(
+                        prazoCampanha(campanha),
+                        style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
+                      ),
+                  ],
+                ),
+              ),
             if (temPacote || ehCortesia)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
