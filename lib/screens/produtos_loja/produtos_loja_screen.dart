@@ -11,6 +11,7 @@ import '../../utils/value_formatters.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/login_redirect.dart';
 import '../../widgets/clubbar_app_bar.dart';
+import '../../widgets/confetes_celebracao.dart';
 import '../../services/main_navigation_controller.dart';
 import 'produto_compartilhado_screen.dart';
 import 'roleta_produto_dialog.dart';
@@ -479,7 +480,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   Future<void> _mostrarConfirmacaoCortesiaResgatada(Produto produto) async {
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => Stack(
+        alignment: Alignment.center,
+        children: [
+          AlertDialog(
         icon: Icon(
           Icons.check_circle_rounded,
           color: Colors.green.shade700,
@@ -508,6 +512,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               foregroundColor: Colors.white,
             ),
           ),
+        ],
+          ),
+          const Positioned.fill(child: ConfetesCelebracao()),
         ],
       ),
     );
@@ -881,10 +888,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final cortesiaDisponivel = campanhaCortesia != null
         ? !cortesiaBloqueadaParaCliente
         : produto.cortesiaDisponivel == true;
-    final cortesiasRestantes = campanhaCortesia == null
-        ? produto.cortesiasRestantes ?? 0
-        : int.tryParse('${campanhaCortesia['restantes']}') ?? 0;
-    final cortesiasIlimitadas = campanhaCortesia?['restantes'] == null;
     final resgatandoCortesia = produtosEmAlteracao.contains(
       _chaveItemCardapio(produto),
     );
@@ -915,13 +918,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                 ],
-                                if (cortesiaBloqueadaParaCliente || !cortesiaDisponivel || !cortesiasIlimitadas) Text(
+                                if (cortesiaBloqueadaParaCliente || !cortesiaDisponivel) Text(
                                   cortesiaBloqueadaParaCliente
                                       ? (campanhaCortesia?['cortesia_na_carteira'] == false)
                                             ? 'Você já resgatou sua cortesia nesta promoção.'
                                             : 'Você já resgatou esta cortesia.'
-                                      : cortesiaDisponivel
-                                      ? '$cortesiasRestantes ${cortesiasRestantes == 1 ? 'cortesia restante' : 'cortesias restantes'}'
                                       : 'Cortesias esgotadas',
                                   style: TextStyle(
                                     color: cortesiaBloqueadaParaCliente
