@@ -99,6 +99,8 @@ void main() {
     WidgetTester tester,
     Future<void> Function(List<http.Request> requests) verificar, {
     bool cortesia = false,
+    bool cortesiaJaResgatada = false,
+    bool falhaConsultaCortesia = false,
     bool perfilSemCpf = false,
     String provedor = 'MERCADO_PAGO',
     String Function()? statusPagamento,
@@ -241,6 +243,9 @@ void main() {
           },
           if (statusPagamento != null) 'status_pagamento': statusPagamento(),
         };
+      } else if (path.endsWith('/cortesia/status')) {
+        if (falhaConsultaCortesia) return http.Response('{"detail":"Falha"}', 503);
+        resposta = {'resgatada': cortesiaJaResgatada};
       } else if (path == '/clientes/me') {
         resposta = {'nmcliente': 'Pessoa Teste', 'nrcpfcliente': perfilSemCpf ? null : '12345678909'};
       } else if (path == '/reservas-ingressos/30/cotacao-mercado-pago') {
@@ -1043,6 +1048,30 @@ void main() {
     await executar(tester, (_) async {}, cortesia: true,
       cortesiaEsgotada: true,
       verificarSetores: () => expect(find.text('Cortesia disponível'), findsNothing));
+  });
+
+  testWidgets('cortesia já resgatada desabilita o botão', (tester) async {
+    await executar(tester, (requests) async {
+      expect(find.text('Cortesia já resgatada'), findsOneWidget);
+      final botao = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar'));
+      expect(botao.onPressed, isNull);
+      expect(requests.where((r) => r.url.path.endsWith('/cortesia/status')), hasLength(1));
+    }, cortesia: true, cortesiaJaResgatada: true);
+  });
+
+  testWidgets('falha ao consultar cortesia impede resgate e orienta atualizar', (tester) async {
+    await executar(tester, (_) async {
+      expect(find.text('Não foi possível verificar. Toque em Atualizar.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar')).onPressed, isNull);
+    }, cortesia: true, falhaConsultaCortesia: true);
+  });
+
+  testWidgets('visitante pode iniciar resgate e entrar na conta', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await executar(tester, (requests) async {
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar')).onPressed, isNotNull);
+      expect(requests.where((r) => r.url.path.endsWith('/cortesia/status')), isEmpty);
+    }, cortesia: true);
   });
 
   testWidgets('cortesia abre popup e resgata um CPF sem usar sacola', (tester) async {

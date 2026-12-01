@@ -380,6 +380,7 @@ class _TelaSelecaoIngressosState extends State<_TelaSelecaoIngressos> {
 
 class _ModalidadesIngressoScreen extends StatefulWidget {
   final List<EventoLote> opcoes;
+  final int eventoId;
   final bool somenteCortesia;
   final String nomeEvento;
   final String dataHoraEvento;
@@ -403,6 +404,7 @@ class _ModalidadesIngressoScreen extends StatefulWidget {
 
   const _ModalidadesIngressoScreen({
     required this.opcoes,
+    required this.eventoId,
     required this.somenteCortesia,
     required this.nomeEvento,
     required this.dataHoraEvento,
@@ -433,6 +435,9 @@ class _ModalidadesIngressoScreen extends StatefulWidget {
 class _ModalidadesIngressoScreenState
     extends State<_ModalidadesIngressoScreen> {
   bool _processando = false;
+  bool _consultandoCortesia = false;
+  bool _cortesiaResgatada = false;
+  bool _erroConsultaCortesia = false;
   int _itensNaSacola = 0;
   double _totalSacola = 0;
   final List<String> _detalhesSacola = [];
@@ -442,6 +447,7 @@ class _ModalidadesIngressoScreenState
   @override
   void initState() {
     super.initState();
+    if (widget.opcoes.any(_ehCortesia)) unawaited(_consultarCortesia());
     _timerTopbar = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         setState(() {});
@@ -461,6 +467,21 @@ class _ModalidadesIngressoScreenState
               '${item['quantidade'] ?? 1} x ${item['nome_modalidade'] ?? 'Ingresso'} · ${item['nome_setor'] ?? 'Setor'}',
         ),
       );
+    }
+  }
+
+  Future<void> _consultarCortesia() async {
+    if (mounted) setState(() { _consultandoCortesia = true; _erroConsultaCortesia = false; });
+    try {
+      final clienteId = await AuthStorage().obterClienteId();
+      final resgatada = clienteId != null && clienteId > 0
+          ? await ApiService().cortesiaEventoJaResgatada(widget.eventoId)
+          : false;
+      if (mounted) setState(() => _cortesiaResgatada = resgatada);
+    } catch (_) {
+      if (mounted) setState(() => _erroConsultaCortesia = true);
+    } finally {
+      if (mounted) setState(() => _consultandoCortesia = false);
     }
   }
 
@@ -604,7 +625,7 @@ class _ModalidadesIngressoScreenState
                     style: const TextStyle(color: Colors.grey, fontSize: 12),
                   )),
                   TextButton.icon(
-                    onPressed: () async { await widget.onAtualizar(); if (mounted) setState(() {}); },
+                    onPressed: () async { await widget.onAtualizar(); if (widget.opcoes.any(_ehCortesia)) await _consultarCortesia(); if (mounted) setState(() {}); },
                     icon: const Icon(Icons.refresh, size: 18), label: const Text('Atualizar'),
                   ),
                 ]),
@@ -805,12 +826,14 @@ class _ModalidadesIngressoScreenState
     final disponivelModalidade = lote.qtDisponivelParaCompra;
     final modalidadeDisponivel = disponivelModalidade > 0;
     final situacao = lote.situacaoVendaEm(HorarioBrasil.agora());
-    final textoSituacao = situacao == 'Disponível' && !vendaDisponivel
-        ? 'Indisponível'
-        : situacao;
+    final textoSituacao = ehCortesia && _cortesiaResgatada
+        ? 'Cortesia já resgatada'
+        : situacao == 'Disponível' && !vendaDisponivel
+            ? 'Indisponível'
+            : situacao;
     final corSituacao = textoSituacao == 'Disponível'
         ? Colors.green.shade700
-        : textoSituacao == 'Esgotado' || textoSituacao == 'Vendas encerradas'
+        : textoSituacao == 'Esgotado' || textoSituacao == 'Vendas encerradas' || textoSituacao == 'Cortesia já resgatada'
         ? Colors.red.shade700
         : Colors.grey.shade700;
     final podeDiminuir = quantidade > 0;
@@ -826,12 +849,13 @@ class _ModalidadesIngressoScreenState
     final totalPagar = (lote.preco + taxaUnitaria) * quantidade;
 
     final botaoAdicionar = FilledButton.icon(
-      onPressed: !vendaDisponivel || _processando || !modalidadeDisponivel
+      onPressed: !vendaDisponivel || _processando || !modalidadeDisponivel || (ehCortesia && (_consultandoCortesia || _erroConsultaCortesia || _cortesiaResgatada))
           ? null
           : () async {
               setState(() => _processando = true);
               try {
                 await widget.onComprar(lote, quantidade);
+                if (ehCortesia && mounted) await _consultarCortesia();
                 if (mounted) {
                   setState(() {});
                 }
@@ -973,6 +997,8 @@ class _ModalidadesIngressoScreenState
                           'Limite de 1 ingresso por CPF',
                           style: TextStyle(fontSize: 11, color: Colors.black),
                         ),
+                      if (ehCortesia && _erroConsultaCortesia)
+                        Text('Não foi possível verificar. Toque em Atualizar.', style: TextStyle(fontSize: 11, color: Colors.red.shade700)),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -2609,6 +2635,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
           construirSetor: (opcoes, selecionar, somenteCortesia) => _cardSelecaoSetor(opcoes, onSelecionar: selecionar, somenteCortesia: somenteCortesia),
           construirModalidades: (opcoes, voltar, setorUnico) => _ModalidadesIngressoScreen(
             opcoes: opcoes,
+            eventoId: widget.eventoId,
             somenteCortesia: opcoes.every(_ehCortesia),
             nomeEvento: evento?.titulo ?? 'Evento',
             dataHoraEvento: DateFormatters.dataCompleta(evento?.dataInicio ?? '').replaceFirst(', às ', ' às '),

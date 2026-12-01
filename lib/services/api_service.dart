@@ -1131,6 +1131,19 @@ class ApiService {
     }
   }
 
+  Future<bool> cortesiaEventoJaResgatada(int eventoId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/reservas-ingressos/eventos/$eventoId/cortesia/status'),
+      headers: await _headersAutenticado(),
+    );
+    if (response.statusCode != 200) throw Exception(_extrairMensagemHttp(response));
+    final dados = jsonDecode(response.body);
+    if (dados is! Map || dados['resgatada'] is! bool) {
+      throw Exception('Não foi possível verificar a cortesia.');
+    }
+    return dados['resgatada'] as bool;
+  }
+
   Future<void> excluirMinhaConta({required String primeiroNome}) async {
     try {
       final response = await http.delete(
