@@ -1219,7 +1219,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           : null,
                       icon: const Icon(Icons.card_giftcard_rounded, size: 18),
                       label: Text(
-                        'Compre 1 e ganhe ${campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'} · Adicionar',
+                        'Compre 1 e ganhe ${int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId ? 'outro' : campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'} · Adicionar',
                         textAlign: TextAlign.center,
                       ),
                       style: ElevatedButton.styleFrom(

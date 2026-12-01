@@ -13,6 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   for (final largura in [320.0, 500.0]) {
   testWidgets('as quatro campanhas ficam visíveis e independentes em $largura', (tester) async {
+    final mesmoProduto = largura == 320.0;
+    final textoCompreGanhe = mesmoProduto
+        ? 'Compre 1 e ganhe outro · Adicionar'
+        : 'Compre 1 e ganhe Chaveiro · Adicionar';
     tester.view.physicalSize = Size(largura, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -39,7 +43,7 @@ void main() {
           {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-30T20:00:00'},
           {'produto_id': 10, 'tipo': 'ROLETA', 'campanha_id': 43, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-31T17:41:00'},
           {'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 44, 'disponivel_para_cliente': false, 'restantes': 5, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-15T14:32:00'},
-          {'produto_id': 10, 'tipo': 'COMPRE_GANHE', 'campanha_id': 45, 'produto_brinde_id': 20, 'nmproduto_brinde': 'Chaveiro'},
+          {'produto_id': 10, 'tipo': 'COMPRE_GANHE', 'campanha_id': 45, 'produto_brinde_id': mesmoProduto ? '10' : 20, 'nmproduto_brinde': mesmoProduto ? 'Chá gelado' : 'Chaveiro'},
         ];
       } else if (path == '/carrinho/adicionar') {
         envios.add(Map<String, dynamic>.from(jsonDecode(request.body)));
@@ -89,7 +93,7 @@ void main() {
       expect(tester.getTopLeft(prazoDesconto).dy, greaterThan(tester.getBottomLeft(adicionar).dy));
       expect(tester.getCenter(prazoPacote).dx, closeTo(tester.getCenter(pacote).dx, 16));
       expect(tester.getCenter(prazoCortesia).dx, closeTo(tester.getCenter(cortesia).dx, 5));
-      expect(find.text('Compre 1 e ganhe Chaveiro · Adicionar'), findsOneWidget);
+      expect(find.text(textoCompreGanhe), findsOneWidget);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 41);
@@ -102,8 +106,8 @@ void main() {
       expect(envios.last['qt'], 1);
       ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Compre 1 e ganhe Chaveiro · Adicionar'));
-      await tester.tap(find.text('Compre 1 e ganhe Chaveiro · Adicionar'));
+      await tester.ensureVisible(find.text(textoCompreGanhe));
+      await tester.tap(find.text(textoCompreGanhe));
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 45);
       expect(envios.last['qt'], 1);
