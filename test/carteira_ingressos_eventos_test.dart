@@ -68,7 +68,7 @@ void main() {
     expect(find.text('Rua do evento, 123'), findsNWidgets(2));
     expect(find.text('2 ingressos'), findsOneWidget);
     expect(find.text('1 ingresso'), findsOneWidget);
-    expect(find.byTooltip('Transferir participante'), findsNothing);
+    expect(find.byTooltip('Alterar participante'), findsNothing);
     expect(find.text('Presentear'), findsNothing);
     expect(find.text('Exibir QR Code'), findsNothing);
 
@@ -79,7 +79,7 @@ void main() {
     expect(find.byKey(const ValueKey('ingresso-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('ingresso-3')), findsOneWidget);
     expect(find.byKey(const ValueKey('ingresso-2')), findsNothing);
-    expect(find.byTooltip('Transferir participante'), findsNWidgets(2));
+    expect(find.byTooltip('Alterar participante'), findsNWidgets(2));
 
     for (final id in [1, 3, 2]) {
       if (id == 2) {

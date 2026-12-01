@@ -31,6 +31,7 @@ import '../../utils/login_redirect.dart';
 import '../../utils/horario_brasil.dart';
 import '../../utils/cpf_utils.dart';
 import '../pagamento/pagamento_sucesso_screen.dart';
+import '../dados_pessoais/dados_pessoais_screen.dart';
 import '../produtos_loja/produtos_loja_screen.dart';
 import 'participantes_reserva_screen.dart';
 import '../pagamento/politica_compra_screen.dart';
@@ -1817,8 +1818,32 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     if (processandoCompra || !mounted) return;
     final clienteId = await _obterClienteIdLogado();
     if (clienteId == null || !mounted) return;
-    var nome = '';
-    var cpf = '';
+    Map<String, dynamic> perfil;
+    try {
+      perfil = await apiService.buscarMeuPerfil();
+    } catch (e) {
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
+      return;
+    }
+    if (!mounted) return;
+    final nome = (perfil['nmcliente'] ?? '').toString().trim();
+    final cpf = CpfUtils.somenteNumeros((perfil['nrcpfcliente'] ?? '').toString());
+    if (nome.length < 3 || !CpfUtils.validar(cpf)) {
+      final atualizar = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+        title: const Text('Complete seu cadastro'),
+        content: const Text('Para resgatar a cortesia, informe seu nome e CPF nos dados pessoais.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Atualizar dados')),
+        ],
+      ));
+      if (atualizar == true && mounted) {
+        await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+          builder: (_) => const DadosPessoaisScreen(abertaComoRota: true, mostrarEndereco: false),
+        ));
+      }
+      return;
+    }
     var enviando = false;
     String? erro;
     final resgatada = await showDialog<bool>(
@@ -1834,13 +1859,11 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Informe os dados do participante. Cada CPF pode resgatar uma cortesia neste evento.'),
+                  const Text('A cortesia será resgatada para o cliente logado. Cada pessoa pode resgatar uma cortesia neste evento.'),
                   const SizedBox(height: 16),
-                  TextField(onChanged: (valor) => nome = valor, textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'Nome completo')),
+                  Text('Nome: $nome'),
                   const SizedBox(height: 12),
-                  TextField(onChanged: (valor) => cpf = valor, keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'CPF')),
+                  Text('CPF: ${CpfUtils.formatar(cpf)}'),
                   if (erro != null) ...[
                     const SizedBox(height: 12),
                     Text(erro!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
@@ -1855,17 +1878,11 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
                 onPressed: enviando ? null : () async {
-                  final nomeInformado = nome.trim();
-                  final cpfInformado = CpfUtils.somenteNumeros(cpf);
-                  if (nomeInformado.length < 3 || !CpfUtils.validar(cpfInformado)) {
-                    atualizarDialogo(() => erro = 'Confira o nome e o CPF do participante.');
-                    return;
-                  }
                   atualizarDialogo(() { enviando = true; erro = null; });
                   try {
                     final resposta = await apiService.resgatarCortesiaDireta(
                       clienteId: clienteId, loteId: lote.loteId,
-                      lotePrecoId: lote.lotePrecoId, nome: nomeInformado, cpf: cpfInformado,
+                      lotePrecoId: lote.lotePrecoId, nome: nome, cpf: cpf,
                     );
                     if (resposta['gratuito'] != true && resposta['venda_id'] == null) {
                       throw Exception('Não foi possível confirmar o resgate.');

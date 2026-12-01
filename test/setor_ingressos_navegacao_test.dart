@@ -99,6 +99,7 @@ void main() {
     WidgetTester tester,
     Future<void> Function(List<http.Request> requests) verificar, {
     bool cortesia = false,
+    bool perfilSemCpf = false,
     String provedor = 'MERCADO_PAGO',
     String Function()? statusPagamento,
     int segundosReserva = 900,
@@ -241,7 +242,7 @@ void main() {
           if (statusPagamento != null) 'status_pagamento': statusPagamento(),
         };
       } else if (path == '/clientes/me') {
-        resposta = {'nrcpfcliente': '12345678909'};
+        resposta = {'nmcliente': 'Pessoa Teste', 'nrcpfcliente': perfilSemCpf ? null : '12345678909'};
       } else if (path == '/reservas-ingressos/30/cotacao-mercado-pago') {
         resposta = {
           'ingressos': valor,
@@ -264,6 +265,8 @@ void main() {
         resposta = {'provedor_pagamento': provedor, 'mercado_pago_public_key': 'TEST-key'};
       } else if (path == '/campanhas-doacao/vigente') {
         resposta = {'campanha': null};
+      } else if (path == '/campanhas-doacao/participantes') {
+        resposta = {'participantes': []};
       } else if (path.endsWith('/quantidade-vendida')) {
         resposta = {'qtvendidalote': 0, 'qtdisponivel': 50};
       } else if (path.contains('carrinho') ||
@@ -1052,12 +1055,9 @@ void main() {
       final resgatar = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar cortesia'));
       expect(cancelar.style!.foregroundColor!.resolve({}), Colors.red);
       expect(resgatar.style!.backgroundColor!.resolve({}), Colors.green.shade700);
-      await tester.tap(find.widgetWithText(FilledButton, 'Resgatar cortesia'));
-      await tester.pump();
-      expect(find.text('Confira o nome e o CPF do participante.'), findsOneWidget);
-      expect(requests.where((r) => r.url.path == '/reservas-ingressos/resgate-cortesia'), isEmpty);
-      await tester.enterText(find.widgetWithText(TextField, 'Nome completo'), 'Pessoa Teste');
-      await tester.enterText(find.widgetWithText(TextField, 'CPF'), '12345678909');
+      expect(find.text('Nome: Pessoa Teste'), findsOneWidget);
+      expect(find.text('CPF: 123.456.789-09'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
       await tester.tap(find.widgetWithText(FilledButton, 'Resgatar cortesia'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
@@ -1071,6 +1071,16 @@ void main() {
     }, cortesia: true);
   });
 
+  testWidgets('cortesia solicita completar cadastro quando falta CPF', (tester) async {
+    await executar(tester, (requests) async {
+      await tester.tap(find.text('Resgatar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Complete seu cadastro'), findsOneWidget);
+      expect(find.text('Atualizar dados'), findsOneWidget);
+      expect(requests.where((r) => r.url.path == '/reservas-ingressos/resgate-cortesia'), isEmpty);
+    }, cortesia: true, perfilSemCpf: true);
+  });
+
   testWidgets('cortesia com preço incorreto abre resgate sem sacola', (tester) async {
     await executar(tester, (requests) async {
       expect(find.text('Limite de 1 ingresso por CPF'), findsOneWidget);
@@ -1078,8 +1088,6 @@ void main() {
       expect(find.text('Resgatar'), findsOneWidget);
       await tester.tap(find.text('Resgatar'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.widgetWithText(TextField, 'Nome completo'), 'Pessoa Teste');
-      await tester.enterText(find.widgetWithText(TextField, 'CPF'), '12345678909');
       await tester.tap(find.widgetWithText(FilledButton, 'Resgatar cortesia'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
@@ -1088,31 +1096,6 @@ void main() {
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
       expect(find.text('Resgate realizado com sucesso'), findsOneWidget);
     }, cortesia: true, cortesiaComPrecoIncorreto: true);
-  });
-
-  testWidgets('permite resgatar novamente com outro CPF', (tester) async {
-    await executar(tester, (requests) async {
-      Future<void> resgatar(String nome, String cpf) async {
-        await tester.tap(find.text('Resgatar'));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.widgetWithText(TextField, 'Nome completo'), nome);
-        await tester.enterText(find.widgetWithText(TextField, 'CPF'), cpf);
-        await tester.tap(find.widgetWithText(FilledButton, 'Resgatar cortesia'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-        await tester.pump();
-        expect(find.text('Resgate realizado com sucesso'), findsOneWidget);
-      }
-      await resgatar('Pessoa Um', '12345678909');
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await resgatar('Pessoa Dois', '52998224725');
-      final envios = requests.where((r) => r.url.path == '/reservas-ingressos/resgate-cortesia').toList();
-      expect(envios, hasLength(2));
-      expect(jsonDecode(envios[0].body)['participante']['cpf'], '12345678909');
-      expect(jsonDecode(envios[1].body)['participante']['cpf'], '52998224725');
-      expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-    }, cortesia: true);
   });
 
   for (final origem in [
