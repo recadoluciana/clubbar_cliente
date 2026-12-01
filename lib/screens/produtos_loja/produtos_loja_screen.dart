@@ -905,18 +905,41 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
     final imagem = produto.urlfotoproduto ?? '';
     final campanhasComPrazo = _campanhasComPrazo[produto.produtoId] ?? const [];
-    String prazoCampanha(Map<String, dynamic> campanha) {
+    String prazoCampanha(Map<String, dynamic> campanha, {bool identificar = true}) {
       final fim = HorarioBrasil.deTextoBrasil(campanha['dthrfim'])!;
       String dois(int valor) => valor.toString().padLeft(2, '0');
       final data = '${dois(fim.day)}/${dois(fim.month)}/${fim.year}';
       final hora = '${dois(fim.hour)}:${dois(fim.minute)}';
       final nome = '${campanha['nmcampanha'] ?? ''}'.trim();
-      final identificacao = campanhasComPrazo.length > 1 && nome.isNotEmpty
+      final identificacao = identificar && campanhasComPrazo.length > 1 && nome.isNotEmpty
           ? ' • $nome'
           : '';
       return 'Promoção válida até $data às $hora$identificacao';
     }
 
+
+    bool exibePrazo(Map<String, dynamic>? campanha) =>
+        campanha != null &&
+        campanha['mostrar_fim_cardapio'] == true &&
+        HorarioBrasil.deTextoBrasil(campanha['dthrfim']) != null;
+    final prazosGerais = campanhasComPrazo.where((campanha) =>
+        !(temPacote && campanha['campanha_id'] == campanhaPacote?['campanha_id']) &&
+        !(ehCortesia && campanha['campanha_id'] == campanhaCortesia?['campanha_id'])).toList();
+    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (exibePrazo(campanha)) ...[
+          Text(
+            prazoCampanha(campanha!, identificar: false),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
+          ),
+          const SizedBox(height: 4),
+        ],
+        botao,
+      ],
+    );
 
     Widget informacoesCortesia() => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1136,13 +1159,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ],
               ),
             ),
-            if (campanhasComPrazo.isNotEmpty)
+            if (prazosGerais.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final campanha in campanhasComPrazo)
+                    for (final campanha in prazosGerais)
                       Text(
                         prazoCampanha(campanha),
                         style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
@@ -1154,10 +1177,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (temPacote)
                       Expanded(
-                        child: _opcoesDeCompra(
+                        child: acaoComPrazo(campanhaPacote, _opcoesDeCompra(
                           produto: produto,
                           campanhaPacote: campanhaPacote,
                           campanhaPercentual: campanhaPercentual,
@@ -1165,12 +1189,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           valorPacote: valorPacote,
                           temPacote: temPacote,
                           temPromocaoPercentual: temPromocaoPercentual,
-                        ),
+                        )),
                       ),
                     if (temPacote && ehCortesia) const SizedBox(width: 8),
                     if (ehCortesia)
                       Expanded(
-                        child: _acoesDoProduto(
+                        child: acaoComPrazo(campanhaCortesia, _acoesDoProduto(
                           produto: produto,
                           campanhaPacote: campanhaPacote,
                           campanhaPercentual: campanhaPercentual,
@@ -1182,7 +1206,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           cortesiaDisponivel: cortesiaDisponivel,
                           resgatandoCortesia: resgatandoCortesia,
                           campanhaCortesia: campanhaCortesia,
-                        ),
+                        )),
                       ),
                   ],
                 ),
