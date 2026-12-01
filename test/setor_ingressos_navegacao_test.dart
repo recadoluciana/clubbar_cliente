@@ -1112,7 +1112,7 @@ void main() {
 
   testWidgets('cortesia com preço incorreto abre resgate sem sacola', (tester) async {
     await executar(tester, (requests) async {
-      expect(find.text('Limite de 1 ingresso por pessoa/CPF'), findsOneWidget);
+      expect(find.text('Limite de 1 ingresso por pessoa/CPF.'), findsOneWidget);
       expect(find.textContaining('ingressos restantes'), findsNothing);
       expect(find.text('Subtotal'), findsNothing);
       expect(find.text('Resgatar'), findsOneWidget);

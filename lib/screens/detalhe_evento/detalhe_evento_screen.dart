@@ -994,7 +994,7 @@ class _ModalidadesIngressoScreenState
                     children: [
                       if (ehCortesia)
                         const Text(
-                          'Limite de 1 ingresso por pessoa/CPF',
+                          'Limite de 1 ingresso por pessoa/CPF.',
                           style: TextStyle(fontSize: 11, color: Colors.black),
                         ),
                       if (ehCortesia && _erroConsultaCortesia)
