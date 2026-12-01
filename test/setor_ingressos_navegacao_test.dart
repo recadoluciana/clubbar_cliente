@@ -1052,7 +1052,8 @@ void main() {
 
   testWidgets('cortesia já resgatada desabilita o botão', (tester) async {
     await executar(tester, (requests) async {
-      expect(find.text('Cortesia já resgatada'), findsOneWidget);
+      expect(find.text('Você já resgatou esta cortesia.'), findsOneWidget);
+      expect(find.text('Cortesia já resgatada'), findsNothing);
       final botao = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar'));
       expect(botao.onPressed, isNull);
       expect(requests.where((r) => r.url.path.endsWith('/cortesia/status')), hasLength(1));
