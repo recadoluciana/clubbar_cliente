@@ -153,11 +153,7 @@ void main() {
       tester.widget<Text>(find.text('Meia-entrada')).style?.color,
       Colors.blue.shade700,
     );
-    final presentear = tester
-        .widgetList<OutlinedButton>(
-          find.widgetWithText(OutlinedButton, 'Presentear'),
-        )
-        .toList();
+    expect(find.text('Presentear'), findsNothing);
     final qr = tester
         .widgetList<FilledButton>(
           find.widgetWithText(FilledButton, 'Exibir QR Code'),
@@ -165,17 +161,13 @@ void main() {
         .toList();
     for (var i = 0; i < 3; i++) {
       final cor = i == 1 ? Colors.blue.shade700 : Colors.green.shade700;
-      expect(presentear[i].style?.foregroundColor?.resolve({}), cor);
-      expect(
-        presentear[i].style?.side?.resolve({})?.color,
-        cor.withValues(alpha: .5),
-      );
-      expect(qr[i].style?.backgroundColor?.resolve({}), cor);
+      expect(qr[i].style?.backgroundColor?.resolve({}),
+          i == 1 ? Colors.blue.shade400 : cor);
     }
   });
 
   testWidgets(
-    'transferência fica ao lado do participante e presente à esquerda',
+    'alteração de participante fica ao lado do QR',
     (tester) async {
       tester.view.physicalSize = const Size(390, 1000);
       tester.view.devicePixelRatio = 1;
@@ -211,14 +203,12 @@ void main() {
       await tester.pumpAndSettle();
       final nome = find.text('Ana Beatriz de Oliveira Silva');
       final cpf = find.text('CPF: 123.456.789-09');
-      final acao = find.byTooltip('Transferir participante');
+      final acao = find.byTooltip('Alterar participante');
       expect(nome, findsOneWidget);
       expect(cpf, findsOneWidget);
       expect(acao, findsOneWidget);
-      expect(tester.getRect(acao).left, greaterThan(tester.getRect(cpf).right));
-      expect(tester.getRect(acao).top, lessThan(tester.getRect(cpf).bottom));
       expect(
-        tester.getTopLeft(find.text('Presentear')).dx,
+        tester.getTopLeft(acao).dx,
         lessThan(tester.getTopLeft(find.text('Exibir QR Code')).dx),
       );
       expect(tester.takeException(), isNull);
@@ -258,18 +248,14 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Ver ingressos'));
-    await tester.pumpAndSettle();
-    expect(find.text('Festival'), findsOneWidget);
-    expect(find.text('Meia-entrada • Estudante'), findsOneWidget);
     expect(find.text('Local'), findsOneWidget);
     expect(find.text('Rua do evento, 123'), findsOneWidget);
     expect(find.text('Horário evento'), findsOneWidget);
     expect(find.text('13/12/2026 13:00'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Horário evento')).dy,
-      lessThan(tester.getTopLeft(find.text('Local')).dy),
-    );
+    await tester.tap(find.text('Ver ingressos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Festival'), findsOneWidget);
+    expect(find.text('Meia-entrada • Estudante'), findsOneWidget);
     for (final texto in [
       'Lote 1',
       'Pista',
@@ -281,8 +267,8 @@ void main() {
       expect(find.text(texto), findsNothing);
     }
     expect(find.text('Exibir QR Code'), findsOneWidget);
-    expect(find.text('06/11/2026 15:57'), findsOneWidget);
-    expect(find.text('Presentear'), findsOneWidget);
+    expect(find.text('Comprado em 06/11/2026 15:57'), findsOneWidget);
+    expect(find.text('Presentear'), findsNothing);
   });
 
   testWidgets(
@@ -306,7 +292,8 @@ void main() {
       await tester.tap(find.text('Ver ingressos'));
       await tester.pumpAndSettle();
       expect(find.text('Cortesia'), findsOneWidget);
-      expect(find.text('Não informado'), findsNWidgets(3));
+      expect(find.text('Participante não informado'), findsOneWidget);
+      expect(find.text('Setor: Não informado'), findsOneWidget);
     },
   );
 }

@@ -57,16 +57,13 @@ void main() {
       expect(find.text('Ana Beatriz'), findsOneWidget);
       expect(find.text('CPF: 123.456.789-09'), findsOneWidget);
       expect(find.text('Valor pago'), findsNothing);
-      expect(find.byTooltip('Transferir participante'), findsOneWidget);
-      expect(find.text('Presentear'), findsOneWidget);
+      expect(find.byTooltip('Alterar participante'), findsOneWidget);
+      expect(find.text('Presentear'), findsNothing);
       expect(find.text('Exibir QR Code'), findsOneWidget);
-      final transferir = tester.getCenter(find.byTooltip('Transferir participante'));
-      final presentear = tester.getCenter(find.ancestor(of: find.text('Presentear'), matching: find.byType(OutlinedButton)).first);
+      final transferir = tester.getCenter(find.byTooltip('Alterar participante'));
       final qr = tester.getCenter(find.ancestor(of: find.text('Exibir QR Code'), matching: find.byType(FilledButton)).first);
-      expect(transferir.dy, closeTo(presentear.dy, 2));
-      expect(presentear.dy, closeTo(qr.dy, 2));
-      expect(transferir.dx, lessThan(presentear.dx));
-      expect(presentear.dx, lessThan(qr.dx));
+      expect(transferir.dy, closeTo(qr.dy, 2));
+      expect(transferir.dx, lessThan(qr.dx));
       expect(tester.takeException(), isNull);
 
       await tester.ensureVisible(find.text('Exibir QR Code'));

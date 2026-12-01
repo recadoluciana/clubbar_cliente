@@ -169,29 +169,29 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
         (item['nmevento'] ?? item['nmproduto'] ?? 'Ingresso Clubbar')
             .toString();
     final dataEvento = (item['dtinicioevento_fmt'] ?? '').toString();
-    final imagem = await PresenteImageGenerator.gerar(
-      tipo: 'I',
-      nomeItem: nomeEvento,
-      nomeLoja: widget.nomeLoja,
-      nomeRemetente: widget.nomeCliente,
-      imagemUrl: _buildImageUrl((item['urlfotoproduto'] ?? '').toString()),
-      dadosQr: 'CLUBBAR-INGRESSO:$token',
-      validade: dataEvento,
-      nomeParticipante: (item['nmparticipante'] ?? '').toString(),
-      cpfParticipante: _formatarCpf((item['cpfparticipante'] ?? '').toString()),
-    );
-    if (!mounted) return;
-    if (imagem == null) {
-      AppSnackBar.erro(context, 'Não foi possível gerar o ingresso.');
-      return;
-    }
-    final texto =
-        'Você recebeu um ingresso pelo Clubbar!\n\n'
-        '$nomeEvento\n'
-        'Data e hora: $dataEvento\n'
-        'Recebido de: ${widget.nomeCliente}\n\n'
-        'Apresente o QR Code na entrada junto com seu documento de identificação.';
     try {
+      final imagem = await PresenteImageGenerator.gerar(
+        tipo: 'I',
+        nomeItem: nomeEvento,
+        nomeLoja: widget.nomeLoja,
+        nomeRemetente: widget.nomeCliente,
+        imagemUrl: _buildImageUrl((item['urlfotoproduto'] ?? '').toString()),
+        dadosQr: 'CLUBBAR-INGRESSO:$token',
+        validade: dataEvento,
+        nomeParticipante: (item['nmparticipante'] ?? '').toString(),
+        cpfParticipante: _formatarCpf((item['cpfparticipante'] ?? '').toString()),
+      );
+      if (!mounted) return;
+      if (imagem == null) {
+        AppSnackBar.erro(context, 'Não foi possível gerar o ingresso.');
+        return;
+      }
+      final texto =
+          'Você recebeu um ingresso pelo Clubbar!\n\n'
+          '$nomeEvento\n'
+          'Data e hora: $dataEvento\n'
+          'Recebido de: ${widget.nomeCliente}\n\n'
+          'Apresente o QR Code na entrada junto com seu documento de identificação.';
       final caixa = context.findRenderObject() as RenderBox?;
       final origem = caixa != null && caixa.hasSize
           ? caixa.localToGlobal(Offset.zero) & caixa.size
@@ -246,25 +246,24 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
       return;
     }
 
+    String? impedimentoAlteracao;
     try {
       await apiService.validarAlteracaoParticipanteItVenda(
         itvendaId: itvendaId,
       );
     } catch (e) {
-      if (mounted) {
-        AppSnackBar.erro(context, e.toString().replaceFirst('Exception: ', ''));
-      }
-      return;
+      impedimentoAlteracao = e.toString().replaceFirst('Exception: ', '');
     }
 
     if (!mounted) return;
 
-    final nomeController = TextEditingController();
-    final cpfController = TextEditingController();
+    var nomeDigitado = '';
+    var cpfDigitado = '';
 
     final tipoPreco = (item['tipopreco'] ?? '').toString().toUpperCase();
     final ehMeiaEntrada = tipoPreco.startsWith('MEIA');
     bool confirmouMeiaEntrada = false;
+    bool compartilharAposAlterar = false;
 
     final resultado = await showDialog<Map<String, dynamic>>(
       context: context,
@@ -272,17 +271,22 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
-            title: const Text('Transferir ingresso'),
+            title: const Text('Alterar participante'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'A transferência é gratuita e ficará registrada no histórico do ingresso.',
+                    'A alteração é gratuita e ficará registrada no histórico do ingresso.',
                   ),
+                  if (impedimentoAlteracao != null) ...[
+                    const SizedBox(height: 12),
+                    Text(impedimentoAlteracao, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
+                  ],
                   const SizedBox(height: 14),
                   TextField(
-                    controller: nomeController,
+                    onChanged: (valor) => nomeDigitado = valor,
+                    enabled: impedimentoAlteracao == null,
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(
                       labelText: 'Nome do novo participante',
@@ -291,7 +295,8 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    controller: cpfController,
+                    onChanged: (valor) => cpfDigitado = valor,
+                    enabled: impedimentoAlteracao == null,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
                       labelText: 'CPF do novo participante',
@@ -322,6 +327,14 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                       controlAffinity: ListTileControlAffinity.leading,
                     ),
                   ],
+                  if (impedimentoAlteracao == null)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: compartilharAposAlterar,
+                      onChanged: (valor) => setDialogState(() => compartilharAposAlterar = valor ?? false),
+                      title: const Text('Compartilhar ingresso após alterar participante'),
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
                 ],
               ),
             ),
@@ -332,9 +345,9 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                 child: const Text('Cancelar'),
               ),
               ElevatedButton(
-                onPressed: () {
-                  final nome = nomeController.text.trim();
-                  final cpf = cpfController.text.replaceAll(
+                onPressed: impedimentoAlteracao != null ? null : () {
+                  final nome = nomeDigitado.trim();
+                  final cpf = cpfDigitado.replaceAll(
                     RegExp(r'[^0-9]'),
                     '',
                   );
@@ -366,24 +379,32 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                     'nome': nome,
                     'cpf': cpf,
                     'confirmar_meia_entrada': confirmouMeiaEntrada,
+                    'compartilhar': compartilharAposAlterar,
                   });
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green,
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('Transferir'),
+                child: const Text('Alterar participante'),
               ),
+              if (impedimentoAlteracao != null)
+                TextButton.icon(
+                  onPressed: () => Navigator.pop(dialogContext, {'compartilhar_atual': true}),
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Compartilhar ingresso atual'),
+                ),
             ],
           ),
         );
       },
     );
 
-    nomeController.dispose();
-    cpfController.dispose();
-
     if (resultado == null) return;
+    if (resultado['compartilhar_atual'] == true) {
+      if (mounted) await _compartilharIngresso(item);
+      return;
+    }
 
     try {
       await apiService.alterarParticipanteItVenda(
@@ -410,7 +431,10 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
       item['cpfparticipante'] = resultado['cpf'];
       _itens.value = List.of(itensTela);
 
-      AppSnackBar.sucesso(context, 'Ingresso transferido com sucesso.');
+      AppSnackBar.sucesso(context, 'Participante alterado com sucesso.');
+      if (resultado['compartilhar'] == true) {
+        await _compartilharIngresso(item);
+      }
     } catch (e) {
       if (!mounted) return;
 
@@ -1029,7 +1053,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                   children: [
                     Expanded(
                       child: Tooltip(
-                        message: 'Transferir participante',
+                        message: 'Alterar participante',
                         child: OutlinedButton(
                           onPressed: () => _abrirDialogAlterarParticipante(item),
                           style: OutlinedButton.styleFrom(
@@ -1044,32 +1068,10 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                             children: [
                               Icon(Icons.swap_horiz_rounded, size: 18),
                               SizedBox(height: 2),
-                              Text('Transferir\nparticipante', textAlign: TextAlign.center,
+                              Text('Alterar\nparticipante', textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 10, height: 1.1)),
                             ],
                           ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _compartilharIngresso(item),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.black,
-                          side: const BorderSide(color: Colors.black),
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                          minimumSize: const Size(0, 60),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        child: const Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.card_giftcard_outlined, size: 18),
-                            SizedBox(height: 2),
-                            Text('Presentear', textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 10)),
-                          ],
                         ),
                       ),
                     ),
