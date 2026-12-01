@@ -27,7 +27,7 @@ void main() {
     expect(tester.widget<OutlinedButton>(find.descendant(
       of: find.byTooltip('Alterar participante'), matching: find.byType(OutlinedButton),
     )).onPressed, isNull);
-    expect(find.text('Somente uma alteração\npor ingresso.'), findsOneWidget);
+    expect(find.text('Permitida apenas uma alteração de participante.'), findsOneWidget);
     await tester.tap(find.byTooltip('Compartilhar ingresso'));
     await tester.pumpAndSettle();
     expect(find.text('QR Code do ingresso não disponível.'), findsOneWidget);
