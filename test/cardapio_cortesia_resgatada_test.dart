@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
 import 'package:clubbar_cliente/utils/value_formatters.dart';
+import 'package:clubbar_cliente/widgets/confetes_celebracao.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -56,9 +57,7 @@ void main() {
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
         expect(find.text('Cortesias disponíveis'), findsNothing);
-        if (disponivel && restantes != null) {
-          expect(find.text('$restantes cortesias restantes'), findsOneWidget);
-        }
+        expect(find.textContaining('cortesias restantes'), findsNothing);
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
         expect(tester.getTopLeft(find.text('Cortesia')).dy,
             greaterThan(tester.getTopLeft(find.text(ValueFormatters.moeda(3))).dy));
@@ -90,6 +89,19 @@ void main() {
         expect(find.text('Chá gelado'), findsOneWidget);
         expect(tester.widget<ElevatedButton>(botao).onPressed, disponivel ? isNotNull : isNull);
         expect(requisicoes.where((path) => path.endsWith('/resgatar')), isEmpty);
+        if (disponivel && restantes == null) {
+          await tester.tap(botao);
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(ElevatedButton, 'Resgatar'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.text('Cortesia resgatada!'), findsOneWidget);
+          expect(find.byType(ConfetesCelebracao), findsOneWidget);
+          expect(find.text('Ver na carteira'), findsOneWidget);
+          await tester.tap(find.text('Continuar no cardápio'));
+          await tester.pumpAndSettle();
+          expect(find.byType(ConfetesCelebracao), findsNothing);
+        }
         expect(tester.takeException(), isNull);
       }, () => client);
     });
