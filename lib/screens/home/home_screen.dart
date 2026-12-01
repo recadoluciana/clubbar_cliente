@@ -54,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   List<Evento> eventos = [];
   List<Evento> eventosCarrossel = [];
   List<Evento> eventosComCortesias = [];
+  List<Loja> lojasComCortesias = [];
   List<Loja> lojas = [];
   List<Produto> produtosMaisVendidos = [];
   List<Map<String, dynamic>> campanhasParticipantes = [];
@@ -117,6 +118,26 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       } catch (_) {
         eventosComCortesias = [];
       }
+
+      final clienteId = logado ? await authStorage.obterClienteId() : null;
+      final lojasDisponiveis = <Loja>[];
+      for (var inicio = 0; inicio < lojas.length; inicio += 8) {
+        final lote = lojas.skip(inicio).take(8);
+        final resultados = await Future.wait(lote.map((loja) async {
+          try {
+            final ofertas = await apiService.beneficiosProdutosAtivos(
+              lojaId: loja.id,
+              clienteId: clienteId,
+            );
+            return ofertas.any((oferta) => oferta['tipo'] == 'CORTESIA' &&
+                oferta['disponivel_para_cliente'] != false) ? loja : null;
+          } catch (_) {
+            return null;
+          }
+        }));
+        lojasDisponiveis.addAll(resultados.whereType<Loja>());
+      }
+      lojasComCortesias = lojasDisponiveis;
 
       try {
         produtosMaisVendidos = await produtosFuture;
@@ -991,7 +1012,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _indicadorCortesias() {
-    final quantidade = eventosComCortesias.length;
     return FadeTransition(
       opacity: _opacidadeCortesias,
       child: Padding(
@@ -1002,7 +1022,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => MainNavigationController.abrirTela(
-              CortesiasDisponiveisScreen(eventos: eventosComCortesias),
+              CortesiasDisponiveisScreen(eventos: eventosComCortesias, lojas: lojasComCortesias),
             ),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1018,23 +1038,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     size: 25,
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Cortesias disponíveis',
-                          style: TextStyle(
-                            color: Color(0xFF168B3A),
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          '$quantidade ${quantidade == 1 ? 'evento possui' : 'eventos possuem'} convite gratuito. Clique aqui.',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ],
+                  const Expanded(
+                    child: Text(
+                      'Cortesias disponíveis',
+                      style: TextStyle(
+                        color: Color(0xFF168B3A),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                   const Icon(
@@ -1091,7 +1102,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 children: [
                   _campoBusca(),
                   if (termoBusca.trim().isEmpty &&
-                      eventosComCortesias.isNotEmpty)
+                      (eventosComCortesias.isNotEmpty || lojasComCortesias.isNotEmpty))
                     _indicadorCortesias(),
                   const SizedBox(height: 15),
 
