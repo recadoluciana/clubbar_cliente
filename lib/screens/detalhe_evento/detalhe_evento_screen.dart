@@ -994,7 +994,7 @@ class _ModalidadesIngressoScreenState
                     children: [
                       if (ehCortesia)
                         const Text(
-                          'Limite de 1 ingresso por CPF',
+                          'Limite de 1 ingresso por pessoa/CPF',
                           style: TextStyle(fontSize: 11, color: Colors.black),
                         ),
                       if (ehCortesia && _erroConsultaCortesia)
@@ -1017,7 +1017,7 @@ class _ModalidadesIngressoScreenState
                           ),
                         ),
                       ),
-                      if (textoSituacao == 'Disponível')
+                      if (!ehCortesia && textoSituacao == 'Disponível')
                         Text(
                           '$disponivelModalidade ${disponivelModalidade == 1 ? 'ingresso restante' : 'ingressos restantes'}',
                           style: const TextStyle(fontSize: 11, color: Colors.black54),
