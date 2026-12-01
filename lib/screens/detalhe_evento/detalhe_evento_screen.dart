@@ -993,13 +993,24 @@ class _ModalidadesIngressoScreenState
                     runSpacing: 4,
                     children: [
                       if (ehCortesia)
-                        const Text(
-                          'Limite de 1 ingresso por pessoa/CPF.',
-                          style: TextStyle(fontSize: 11, color: Colors.black),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'Limite de 1 ingresso por pessoa/CPF.',
+                              style: TextStyle(fontSize: 11, color: Colors.black),
+                            ),
+                            if (_cortesiaResgatada)
+                              Text(
+                                'Você já resgatou esta cortesia.',
+                                style: TextStyle(fontSize: 11, color: Colors.red.shade700),
+                              ),
+                          ],
                         ),
                       if (ehCortesia && _erroConsultaCortesia)
                         Text('Não foi possível verificar. Toque em Atualizar.', style: TextStyle(fontSize: 11, color: Colors.red.shade700)),
-                      Container(
+                      if (!(ehCortesia && _cortesiaResgatada)) Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 3,
