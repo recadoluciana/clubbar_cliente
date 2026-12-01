@@ -136,44 +136,23 @@ class PresenteImageGenerator {
     paint.color = Colors.black;
     canvas.drawRect(areaCabecalho, paint);
 
-    final bytes = await rootBundle.load('assets/images/corujao.png');
+    final bytes = await rootBundle.load('assets/images/clubbar_topbar.png');
     final codec = await ui.instantiateImageCodec(
       bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
     );
-    final coruja = (await codec.getNextFrame()).image;
-    final texto = TextPainter(
-      text: const TextSpan(
-        text: 'CLUBBAR',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 56,
-          fontWeight: FontWeight.w900,
-          height: 1,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    const tamanhoCoruja = 76.0;
-    const espacamento = 14.0;
-    final inicio =
-        (areaCabecalho.width - tamanhoCoruja - espacamento - texto.width) / 2;
+    final logo = (await codec.getNextFrame()).image;
+    const alturaLogo = 86.0;
+    final larguraLogo = alturaLogo * logo.width / logo.height;
     canvas.drawImageRect(
-      coruja,
-      Rect.fromLTWH(0, 0, coruja.width.toDouble(), coruja.height.toDouble()),
+      logo,
+      Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble()),
       Rect.fromLTWH(
-        inicio,
-        (areaCabecalho.height - tamanhoCoruja) / 2,
-        tamanhoCoruja,
-        tamanhoCoruja,
+        (areaCabecalho.width - larguraLogo) / 2,
+        (areaCabecalho.height - alturaLogo) / 2,
+        larguraLogo,
+        alturaLogo,
       ),
       Paint()..filterQuality = FilterQuality.high,
-    );
-    texto.paint(
-      canvas,
-      Offset(
-        inicio + tamanhoCoruja + espacamento,
-        (areaCabecalho.height - texto.height) / 2,
-      ),
     );
     codec.dispose();
   }
