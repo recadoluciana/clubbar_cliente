@@ -853,6 +853,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
     final ultimaAlteracao = historicoParticipantes.isEmpty
         ? null
         : historicoParticipantes.last;
+    final participanteJaAlterado = historicoParticipantes.isNotEmpty;
     final nomeAnterior = (ultimaAlteracao?['nmparticipanteanterior'] ?? '')
         .toString()
         .trim();
@@ -972,6 +973,13 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                     : 'CPF: $cpfParticipante',
                                 style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
                               ),
+                              if (participanteJaAlterado) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Participante já alterado',
+                                  style: TextStyle(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w700),
+                                ),
+                              ],
                               if (nomeAnterior.isNotEmpty &&
                                   nomeNovo.isNotEmpty) ...[
                                 const SizedBox(height: 6),
@@ -1055,7 +1063,9 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                       child: Tooltip(
                         message: 'Alterar participante',
                         child: OutlinedButton(
-                          onPressed: () => _abrirDialogAlterarParticipante(item),
+                          onPressed: participanteJaAlterado
+                              ? null
+                              : () => _abrirDialogAlterarParticipante(item),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.black,
                             side: const BorderSide(color: Colors.black),
@@ -1070,6 +1080,34 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                               SizedBox(height: 2),
                               Text('Alterar\nparticipante', textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 10, height: 1.1)),
+                              SizedBox(height: 3),
+                              Text('Somente uma alteração\npor ingresso.', textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 8, height: 1.1)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Tooltip(
+                        message: 'Compartilhar ingresso',
+                        child: OutlinedButton(
+                          onPressed: () => _compartilharIngresso(item),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.black,
+                            side: const BorderSide(color: Colors.black),
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                            minimumSize: const Size(0, 60),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          child: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.share_outlined, size: 18),
+                              SizedBox(height: 2),
+                              Text('Compartilhar', textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 10)),
                             ],
                           ),
                         ),
