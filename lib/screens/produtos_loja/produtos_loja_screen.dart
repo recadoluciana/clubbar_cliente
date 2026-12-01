@@ -51,7 +51,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final Map<int, Map<String, dynamic>> _cortesiasPorProduto = {};
   final Map<int, Map<String, dynamic>> _pacotesPorProduto = {};
   final Map<int, int> _campanhasRoleta = {};
-  final Map<int, List<Map<String, dynamic>>> _campanhasComPrazo = {};
+  final Map<int, Map<String, dynamic>> _ofertasRoletaPorProduto = {};
   final Map<int, ResultadoGiro> _resultadosRoleta = {};
 
   final TextEditingController _buscaController = TextEditingController();
@@ -151,7 +151,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       _cortesiasPorProduto.clear();
       _pacotesPorProduto.clear();
       _campanhasRoleta.clear();
-      _campanhasComPrazo.clear();
+      _ofertasRoletaPorProduto.clear();
       _resultadosRoleta.clear();
       final ofertas = await apiService.beneficiosProdutosAtivos(
         lojaId: widget.loja.id,
@@ -160,10 +160,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       for (final oferta in ofertas) {
         final produtoId = int.tryParse('${oferta['produto_id']}');
         if (produtoId == null) continue;
-        if (oferta['mostrar_fim_cardapio'] == true &&
-            HorarioBrasil.deTextoBrasil(oferta['dthrfim']) != null) {
-          _campanhasComPrazo.putIfAbsent(produtoId, () => []).add(oferta);
-        }
         if (oferta['tipo'] == 'PERCENTUAL') {
           _promocoesPercentuaisPorProduto[produtoId] = oferta;
         } else if (oferta['tipo'] == 'CORTESIA') {
@@ -171,6 +167,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         } else if (oferta['tipo'] == 'PACOTE') {
           _pacotesPorProduto[produtoId] = oferta;
         } else if (oferta['tipo'] == 'ROLETA') {
+          _ofertasRoletaPorProduto[produtoId] = oferta;
           final campanhaId = int.tryParse('${oferta['campanha_id']}');
           if (campanhaId != null) _campanhasRoleta[produtoId] = campanhaId;
           final resultado = oferta['resultado_roleta'];
@@ -904,40 +901,30 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         : '${ValueFormatters.moeda(produto.vrdesconto)} OFF';
 
     final imagem = produto.urlfotoproduto ?? '';
-    final campanhasComPrazo = _campanhasComPrazo[produto.produtoId] ?? const [];
-    String prazoCampanha(Map<String, dynamic> campanha, {bool identificar = true}) {
+    String prazoCampanha(Map<String, dynamic> campanha) {
       final fim = HorarioBrasil.deTextoBrasil(campanha['dthrfim'])!;
       String dois(int valor) => valor.toString().padLeft(2, '0');
-      final data = '${dois(fim.day)}/${dois(fim.month)}/${fim.year}';
-      final hora = '${dois(fim.hour)}:${dois(fim.minute)}';
-      final nome = '${campanha['nmcampanha'] ?? ''}'.trim();
-      final identificacao = identificar && campanhasComPrazo.length > 1 && nome.isNotEmpty
-          ? ' • $nome'
-          : '';
-      return 'Promoção válida até $data às $hora$identificacao';
+      return 'Válida até ${dois(fim.day)}/${dois(fim.month)}/${fim.year} '
+          'às ${dois(fim.hour)}:${dois(fim.minute)}';
     }
-
 
     bool exibePrazo(Map<String, dynamic>? campanha) =>
         campanha != null &&
         campanha['mostrar_fim_cardapio'] == true &&
         HorarioBrasil.deTextoBrasil(campanha['dthrfim']) != null;
-    final prazosGerais = campanhasComPrazo.where((campanha) =>
-        !(temPacote && campanha['campanha_id'] == campanhaPacote?['campanha_id']) &&
-        !(ehCortesia && campanha['campanha_id'] == campanhaCortesia?['campanha_id'])).toList();
+
     Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao) => Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        botao,
         if (exibePrazo(campanha)) ...[
+          const SizedBox(height: 4),
           Text(
-            prazoCampanha(campanha!, identificar: false),
+            prazoCampanha(campanha!),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
           ),
-          const SizedBox(height: 4),
         ],
-        botao,
       ],
     );
 
@@ -1078,8 +1065,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       if (precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null) ...[
                         const SizedBox(width: 8),
                         SizedBox(
-                          height: 32,
-                          child: OutlinedButton.icon(
+                          width: 112,
+                          child: acaoComPrazo(
+                            _ofertasRoletaPorProduto[produto.produtoId],
+                            SizedBox(
+                              height: 32,
+                              child: OutlinedButton.icon(
                             onPressed: vendasHabilitadas && !resgatandoCortesia
                                 ? () => _abrirRoleta(produto, campanhaRoletaId)
                                 : null,
@@ -1095,6 +1086,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                     ? 'Sem desconto'
                                     : '${_resultadosRoleta[produto.produtoId]!.percentual}% OFF',
                               style: const TextStyle(fontSize: 12)),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -1146,10 +1139,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           children: [
                             _controleQuantidadeProduto(produto, compacto: true),
                             const SizedBox(height: 4),
-                            _botaoAdicionarProduto(
-                              produto,
-                              promocao: temPromocaoPercentual,
-                              campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
+                            SizedBox(
+                              width: exibePrazo(campanhaPercentual) ? 112 : null,
+                              child: acaoComPrazo(
+                                temPromocaoPercentual ? campanhaPercentual : null,
+                                _botaoAdicionarProduto(
+                                  produto,
+                                  promocao: temPromocaoPercentual,
+                                  campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -1159,25 +1158,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ],
               ),
             ),
-            if (prazosGerais.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final campanha in prazosGerais)
-                      Text(
-                        prazoCampanha(campanha),
-                        style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
-                      ),
-                  ],
-                ),
-              ),
             if (temPacote || ehCortesia)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (temPacote)
                       Expanded(
