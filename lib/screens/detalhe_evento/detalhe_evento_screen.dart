@@ -620,10 +620,13 @@ class _ModalidadesIngressoScreenState
               padding: const EdgeInsets.all(16),
               children: [
                 Row(children: [
-                  Expanded(child: Text(
-                    widget.somenteCortesia ? 'Informe os dados do participante para resgatar.' : 'Máximo de 5 ingressos por compra, considerando todos os setores.',
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
-                  )),
+                  if (widget.somenteCortesia)
+                    const Spacer()
+                  else
+                    const Expanded(child: Text(
+                      'Máximo de 5 ingressos por compra, considerando todos os setores.',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    )),
                   TextButton.icon(
                     onPressed: () async { await widget.onAtualizar(); if (widget.opcoes.any(_ehCortesia)) await _consultarCortesia(); if (mounted) setState(() {}); },
                     icon: const Icon(Icons.refresh, size: 18), label: const Text('Atualizar'),
