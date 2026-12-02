@@ -101,7 +101,9 @@ void main() {
         expect(find.text('Voltar ao cardápio'), ingresso ? findsNothing : findsOneWidget);
         expect(find.text('Sim, ver cardápio'), ingresso ? findsOneWidget : findsNothing);
         expect(find.text('Não, voltar à loja'), ingresso ? findsOneWidget : findsNothing);
-        expect(find.text('Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja?'), findsOneWidget);
+        expect(find.text(ingresso
+            ? 'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja/evento?'
+            : 'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja?'), findsOneWidget);
         final opcao = find.text(!ingresso ? 'Voltar ao cardápio' : verCardapio ? 'Sim, ver cardápio' : 'Não, voltar à loja');
         await tester.ensureVisible(opcao);
         await tester.pump();
