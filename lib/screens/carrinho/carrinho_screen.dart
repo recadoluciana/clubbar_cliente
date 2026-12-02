@@ -580,7 +580,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         tela: PagamentoSucessoScreen(
           tituloSucesso: 'Cortesia resgatada com sucesso',
           resgateCortesia: true,
-          descricaoSucesso: 'Acompanhe seus produtos pela sua carteira.',
+          descricaoSucesso: 'Produto(s) disponível(is) em sua carteira.',
           lojaDestino: widget.loja,
         ),
       );

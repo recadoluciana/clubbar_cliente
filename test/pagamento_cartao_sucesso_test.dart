@@ -59,7 +59,7 @@ void main() {
         if (aprovado) {
           expect(consultas, 1);
           expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
-          expect(find.text('Pagamento realizado com sucesso'), findsOneWidget);
+          expect(find.text('Compra realizada com sucesso!'), findsOneWidget);
           expect(tester.widget<PagamentoSucessoScreen>(find.byType(PagamentoSucessoScreen)).cashbackGerado, 0.24);
         } else {
           expect(consultas, 0);
