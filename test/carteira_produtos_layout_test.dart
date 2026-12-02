@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Enviar como presente'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Exibir QR Code'));
+    await tester.tap(find.text('QR Code'));
     await tester.pumpAndSettle();
     expect(find.text('Unidade 1'), findsOneWidget);
     expect(find.text('Unidade 2'), findsOneWidget);
@@ -133,7 +133,7 @@ void main() {
     expect(find.text('Apresente o QR Code para o atendente'), findsOneWidget);
     expect(find.text('Válida até 07/02/2027'), findsOneWidget);
     expect(find.text('Válida até 08/02/2027'), findsOneWidget);
-    expect(find.text('Exibir QR Code'), findsNWidgets(2));
+    expect(find.text('QR Code'), findsNWidgets(2));
     expect(find.text('Presentear'), findsNWidgets(2));
     for (var i = 0; i < 2; i++) {
       final cor = i == 0 ? Colors.blue.shade700 : Colors.green.shade700;
@@ -149,7 +149,7 @@ void main() {
           );
       expect((card.shape as RoundedRectangleBorder).side.color, cor);
       final presentear = find.widgetWithText(TextButton, 'Presentear').at(i);
-      final qr = find.widgetWithText(ElevatedButton, 'Exibir QR Code').at(i);
+      final qr = find.widgetWithText(TextButton, 'QR Code').at(i);
       expect(
         tester
             .widget<TextButton>(presentear)
@@ -159,9 +159,14 @@ void main() {
         cor,
       );
       expect(
-        tester.widget<ElevatedButton>(qr).style?.backgroundColor?.resolve({}),
-        Colors.amber,
+        tester.widget<TextButton>(qr).style?.foregroundColor?.resolve({}),
+        Colors.black,
       );
+      expect(tester.widget<TextButton>(qr).style?.backgroundColor?.resolve({}), isNull);
+      expect(tester.widget<Text>(find.text('QR Code').at(i)).style?.fontSize,
+          tester.widget<Text>(find.text('Presentear').at(i)).style?.fontSize);
+      expect(tester.widget<Text>(find.text('QR Code').at(i)).style?.fontWeight,
+          FontWeight.w700);
       expect(
         tester.getTopLeft(presentear).dx,
         lessThan(tester.getTopLeft(qr).dx),
