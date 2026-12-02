@@ -71,7 +71,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
       final nome = '${item['nmpreco'] ?? item['nmprecoingresso'] ?? ''}'.trim().toUpperCase();
       final partes = '${item['tipo_ingresso'] ?? ''}'.split(RegExp(r'\s*[•·]\s*'));
       if (tipo == 'CORTESIA' || nome == 'CORTESIA' ||
-          partes.any((parte) => parte.trim().toUpperCase() == 'CORTESIA')) return true;
+          partes.any((parte) => parte.trim().toUpperCase() == 'CORTESIA')) {
+        return true;
+      }
       if (tipo.isNotEmpty || nome.isNotEmpty) return false;
     }
     final valor = double.tryParse('${item['vrunititvenda'] ?? ''}'.trim().replaceAll(',', '.'));

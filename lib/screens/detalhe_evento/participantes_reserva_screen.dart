@@ -72,7 +72,6 @@ class _ParticipantesReservaScreenState
   bool _reservaFinalizada = false;
   bool _reservaCancelada = false;
   bool _verificandoExpiracao = false;
-  bool _checkoutIniciado = false;
 
   @override
   void initState() {
@@ -126,7 +125,9 @@ class _ParticipantesReservaScreenState
     // O servidor envia segundos inteiros. Ignora até dois segundos de diferença
     // de arredondamento para não perder tempo a cada ida e volta.
     if (!permitirProrrogacao &&
-        !prazo.isBefore(expiraEm.subtract(const Duration(seconds: 2)))) return;
+        !prazo.isBefore(expiraEm.subtract(const Duration(seconds: 2)))) {
+      return;
+    }
     expiraEm = prazo;
     widget.onPrazoAlterado?.call(prazo);
   }
@@ -303,7 +304,6 @@ class _ParticipantesReservaScreenState
       final ingressos = _itensFinanceiros(reserva, 'valor_unitario');
       final taxas = _itensFinanceiros(reserva, 'valor_taxa_unitaria');
       timer?.cancel();
-      _checkoutIniciado = true;
       final reservaEncerrada = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           settings: const RouteSettings(name: 'pagamento-ingressos'),

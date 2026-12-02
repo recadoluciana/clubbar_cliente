@@ -23,7 +23,6 @@ import '../../widgets/prazo_expirado_dialog.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../config/app_config.dart';
-import '../../core/theme/app_colors.dart';
 import '../../utils/value_formatters.dart';
 import '../../utils/taxa_ingresso.dart';
 import '../../utils/app_snackbar.dart';
@@ -418,7 +417,6 @@ class _ModalidadesIngressoScreen extends StatefulWidget {
   final Future<void> Function(EventoLote lote, int quantidade) onSelecionar;
   final Future<void> Function() onComprarSelecionados;
   final VoidCallback onEntenderTaxa;
-  final Map<String, dynamic>? compraEvento;
   final int Function() segundosReserva;
   final void Function(BuildContext) verificarExpiracao;
   final Future<void> Function() onAtualizar;
@@ -442,7 +440,6 @@ class _ModalidadesIngressoScreen extends StatefulWidget {
     required this.onSelecionar,
     required this.onComprarSelecionados,
     required this.onEntenderTaxa,
-    this.compraEvento,
     required this.segundosReserva,
     required this.verificarExpiracao,
     required this.onAtualizar,
@@ -461,10 +458,6 @@ class _ModalidadesIngressoScreenState
   bool _consultandoCortesia = false;
   bool _cortesiaResgatada = false;
   bool _erroConsultaCortesia = false;
-  int _itensNaSacola = 0;
-  double _totalSacola = 0;
-  final List<String> _detalhesSacola = [];
-  bool _sacolaExpandida = false;
   Timer? _timerTopbar;
 
   @override
@@ -479,18 +472,6 @@ class _ModalidadesIngressoScreenState
         }
       }
     });
-    final compra = widget.compraEvento;
-    _itensNaSacola = int.tryParse('${compra?['quantidade'] ?? 0}') ?? 0;
-    _totalSacola = double.tryParse('${compra?['valor_total'] ?? 0}') ?? 0;
-    final itens = compra?['itens'];
-    if (itens is List) {
-      _detalhesSacola.addAll(
-        itens.whereType<Map>().map(
-          (item) =>
-              '${item['quantidade'] ?? 1} x ${item['nome_modalidade'] ?? 'Ingresso'} · ${item['nome_setor'] ?? 'Setor'}',
-        ),
-      );
-    }
   }
 
   Future<void> _consultarCortesia() async {
@@ -726,78 +707,6 @@ class _ModalidadesIngressoScreenState
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _rodapeModalidades() {
-    return SafeArea(
-      top: false,
-      child: Material(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        elevation: 8,
-        child: InkWell(
-          onTap: () => setState(() => _sacolaExpandida = !_sacolaExpandida),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.shopping_bag_outlined, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '$_itensNaSacola ${_itensNaSacola == 1 ? 'item' : 'itens'} na sacola · ${ValueFormatters.moeda(_totalSacola)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    Icon(
-                      _sacolaExpandida ? Icons.expand_more : Icons.expand_less,
-                    ),
-                  ],
-                ),
-                if (_sacolaExpandida) ...[
-                  const Divider(height: 12),
-                  for (final detalhe in _detalhesSacola)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(
-                          detalhe,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: SizedBox(
-                      width: 132,
-                      height: 36,
-                      child: FilledButton(
-                        onPressed: _itensNaSacola == 0
-                            ? null
-                            : () => Navigator.of(context).pop(),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text('Continuar'),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1149,7 +1058,6 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
   final Map<int, int> _quantidadesModalidades = {};
   Map<String, dynamic>? _compraEvento;
   final Map<String, Map<String, dynamic>> _participantesDaSacola = {};
-  bool _sacolaExpandida = false;
   bool _removendoItemSacola = false;
   bool _confirmandoSaida = false;
   Timer? _timerReservaSacola;
@@ -1253,7 +1161,9 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     final compra = _compraEvento;
     if (compra == null || _segundosReservaSacola > 0 || _verificandoExpiracaoSelecao ||
         (ModalRoute.of(tela)?.isCurrent != true) ||
-        (_proximaVerificacaoExpiracao != null && DateTime.now().isBefore(_proximaVerificacaoExpiracao!))) return;
+        (_proximaVerificacaoExpiracao != null && DateTime.now().isBefore(_proximaVerificacaoExpiracao!))) {
+      return;
+    }
     final reservaId = int.tryParse('${compra['reserva_ingresso_id']}');
     if (reservaId == null) return;
     _verificandoExpiracaoSelecao = true;
@@ -1262,7 +1172,9 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
       if (clienteId == null) throw StateError('Cliente não identificado');
       final atual = await apiService.consultarReserva(reservaId: reservaId, clienteId: clienteId);
       if (!mounted || !tela.mounted || ModalRoute.of(tela)?.isCurrent != true ||
-          _compraEvento?['compra_evento_id'] != compra['compra_evento_id']) return;
+          _compraEvento?['compra_evento_id'] != compra['compra_evento_id']) {
+        return;
+      }
       final situacao = '${atual['status'] ?? ''}'.toUpperCase();
       final pagamento = '${atual['status_pagamento'] ?? ''}'.toUpperCase();
       final segundos = int.tryParse('${atual['segundos_restantes']}');
@@ -1677,7 +1589,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                 StatefulBuilder(
                   builder: (context, setFotoState) {
                     void irPara(int indice) {
-                      final proxima = indice.clamp(0, fotos.length - 1) as int;
+                      final proxima = indice.clamp(0, fotos.length - 1);
                       fotoController.animateToPage(
                         proxima,
                         duration: const Duration(milliseconds: 260),
@@ -1944,10 +1856,12 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                     }
                     if (dialogContext.mounted) Navigator.of(dialogContext).pop(true);
                   } catch (e) {
-                    if (dialogContext.mounted) atualizarDialogo(() {
-                      erro = apiService.mensagemErroAmigavel(e);
-                      enviando = false;
-                    });
+                    if (dialogContext.mounted) {
+                      atualizarDialogo(() {
+                        erro = apiService.mensagemErroAmigavel(e);
+                        enviando = false;
+                      });
+                    }
                   }
                 },
                 child: Text(enviando ? 'Resgatando...' : 'Resgatar cortesia'),
@@ -2255,8 +2169,10 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
       if (!mounted) return;
       if (apiService.erroDeSessao(e)) {
         await authStorage.limparToken();
-        if (mounted) await direcionarParaLogin(Navigator.of(context, rootNavigator: true).context,
-          mensagem: 'Sua sessão terminou. Entre novamente para comprar seu ingresso.');
+        if (mounted) {
+          await direcionarParaLogin(Navigator.of(context, rootNavigator: true).context,
+            mensagem: 'Sua sessão terminou. Entre novamente para comprar seu ingresso.');
+        }
       } else {
         AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
         await atualizarLotes(mostrarConfirmacao: false);
@@ -2443,7 +2359,6 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     if (!mounted) return;
     setState(() {
       if (itens.isEmpty) {
-        _sacolaExpandida = false;
         _timerReservaSacola?.cancel();
         _timerReservaSacola = null;
         _segundosReservaSacola = 0;
@@ -2486,7 +2401,6 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
               'valor_total': valor,
             };
       if (itens.isEmpty) {
-        _sacolaExpandida = false;
         _timerReservaSacola?.cancel();
         _timerReservaSacola = null;
         _segundosReservaSacola = 0;
@@ -2531,115 +2445,6 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     );
   }
 
-  Widget _sacolaCompraEvento({VoidCallback? atualizarModalidades}) {
-    final compra = _compraEvento ?? const <String, dynamic>{};
-    final total = double.tryParse('${compra['valor_total'] ?? 0}') ?? 0;
-    final itens = (compra['itens'] is List)
-        ? (compra['itens'] as List).whereType<Map>().toList()
-        : const <Map>[];
-    final quantidadeInformada =
-        int.tryParse('${compra['quantidade'] ?? 0}') ?? 0;
-    final quantidadeDosItens = itens.fold<int>(
-      0,
-      (soma, item) => soma + (int.tryParse('${item['quantidade'] ?? 1}') ?? 1),
-    );
-    final quantidade = quantidadeDosItens > quantidadeInformada
-        ? quantidadeDosItens
-        : quantidadeInformada;
-    return SafeArea(
-      top: false,
-      child: Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFE3A8),
-          border: Border(top: BorderSide(color: Colors.grey.shade300)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Container(
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.amareloCerveja,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: itens.isEmpty || processandoCompra
-                      ? null
-                      : () async {
-                          Navigator.of(context).pop();
-                          atualizarModalidades?.call();
-                        },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.confirmation_num_outlined, size: 21),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            '$quantidade ${quantidade == 1 ? 'ingresso' : 'ingressos'} · ${ValueFormatters.moeda(total)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Icon(Icons.chevron_right, size: 22),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            SizedBox(
-              height: 38,
-              child: FilledButton(
-                onPressed: itens.isEmpty || processandoCompra
-                    ? null
-                    : () async {
-                        Navigator.of(context).pop();
-                        atualizarModalidades?.call();
-                      },
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.amareloCerveja,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'Continuar',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<BeneficioIngresso> _beneficiosValidosDaReserva(
-    Map<String, dynamic> reserva,
-    List<BeneficioIngresso> beneficiosDoLote,
-  ) {
-    final dados = reserva['beneficios_validos'];
-    if (dados is! List) return beneficiosDoLote;
-
-    return dados
-        .whereType<Map>()
-        .map(
-          (item) => BeneficioIngresso.fromJson(Map<String, dynamic>.from(item)),
-        )
-        .where((beneficio) => beneficio.id > 0)
-        .toList(growable: false);
-  }
-
   String _nomeModalidade(EventoLote lote) {
     return lote.nomeModalidade.trim().isEmpty
         ? 'Ingresso'
@@ -2679,7 +2484,6 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
             onSelecionar: _selecionarQuantidade,
             onComprarSelecionados: _comprarSelecionados,
             onEntenderTaxa: _abrirExplicacaoTaxas,
-            compraEvento: _compraEvento,
             segundosReserva: () => _segundosReservaSacola,
             verificarExpiracao: (tela) => unawaited(_verificarExpiracaoNaSelecao(tela)),
             onAtualizar: atualizarLotes,
@@ -2811,14 +2615,6 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
   }
 
   void _abrirExplicacaoTaxas() => mostrarExplicacaoTaxas(context);
-
-  ButtonStyle _estiloLinksEvento() => TextButton.styleFrom(
-    foregroundColor: Theme.of(context).colorScheme.primary,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    minimumSize: Size.zero,
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
-  );
 
   Future<void> _abrirContato(Uri uri) async {
     final abriu = await launchUrl(uri, mode: LaunchMode.externalApplication);

@@ -65,10 +65,12 @@ class _CortesiasResgatadasScreenState extends State<CortesiasResgatadasScreen> {
     appBar: const ClubbarAppBar(titulo: 'Cortesias resgatadas', mostrarVoltar: true, mostrarSessao: false),
     body: FutureBuilder<List<Map<String, dynamic>>>(future: _dados, builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-      if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      if (snapshot.hasError) {
+        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('Não foi possível carregar suas cortesias.'),
         TextButton(onPressed: () => setState(() => _dados = _carregar()), child: const Text('Tentar novamente')),
-      ]));
+        ]));
+      }
       final registros = [for (final compra in snapshot.data ?? <Map<String, dynamic>>[])
         for (final item in (compra['itens'] as List? ?? []).whereType<Map>())
           if (item['eh_cortesia'] == true) (compra: compra, item: Map<String, dynamic>.from(item))];
