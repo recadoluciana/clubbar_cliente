@@ -227,6 +227,9 @@ void main() {
     expect(find.text('Pagamento iniciado'), findsOneWidget);
     expect(find.text('Aguardando pagamento'), findsOneWidget);
     expect(find.textContaining('QR Code Pix expira em'), findsOneWidget);
+    expect(find.textContaining('Pague o Pix dentro do prazo exibido'), findsNothing);
+    expect(find.text('Os ingressos serão confirmados após a aprovação do pagamento.'), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, lessThan(0.1));
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('informa a limitação do sandbox e mantém o Pix pendente', (
