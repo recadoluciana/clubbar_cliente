@@ -454,14 +454,26 @@ void main() {
   testWidgets('cabeçalho do setor mostra data entre evento e setor', (tester) async {
     await executar(tester, (_) async {
       final nome = find.text('Festival');
-      final data = find.text('Data: domingo, 13/12/2099 às 13h00');
+      final data = find.text('domingo, 13/12/2099 às 13h00');
       final setor = find.text('Setor: Pista');
       expect(nome, findsOneWidget);
       expect(data, findsOneWidget);
       expect(setor, findsOneWidget);
+      expect(tester.widget<Text>(data).style?.color, Colors.blue.shade700);
+      expect(tester.widget<Text>(setor).style?.color, Colors.black);
+      expect(tester.widget<Text>(setor).textAlign, TextAlign.right);
       expect(tester.getCenter(nome).dy, lessThan(tester.getCenter(data).dy));
       expect(tester.getCenter(data).dy, lessThan(tester.getCenter(setor).dy));
     });
+  });
+
+  testWidgets('compra em evento com setor único mostra data azul sem setor', (tester) async {
+    await executar(tester, (_) async {
+      final data = find.text('domingo, 13/12/2099 às 13h00');
+      expect(data, findsOneWidget);
+      expect(tester.widget<Text>(data).style?.color, Colors.blue.shade700);
+      expect(find.text('Setor: Pista'), findsNothing);
+    }, setorUnico: true);
   });
 
   testWidgets('cortesia em evento com setor único mostra data azul sem setor', (tester) async {
