@@ -714,7 +714,7 @@ void main() {
       expect(find.text('Total a pagar'), findsOneWidget);
       expect(find.text('R\$ 10,20'), findsOneWidget);
       expect(find.text('Entenda as taxas'), findsOneWidget);
-      await tester.tap(find.text('Pagamento PIX'));
+      await tester.tap(find.text('Pix'));
       await tester.pumpAndSettle();
       expect(find.text('Confirme o valor'), findsNothing);
       final envio = requests.where((r) => r.method == 'POST' && r.url.path == '/reservas-ingressos/30/mercado-pago').single;
@@ -730,7 +730,7 @@ void main() {
       await tester.enterText(find.widgetWithText(TextField, 'CPF'), '12345678909');
       await tester.tap(find.text('Continuar para pagamento'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Pagamento PIX'));
+      await tester.tap(find.text('Pix'));
       await tester.pumpAndSettle();
       expect(find.byType(PixPagamentoScreen), findsOneWidget);
       await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 3)));
@@ -750,7 +750,7 @@ void main() {
       await tester.tap(find.text('Continuar para pagamento'));
       await tester.pumpAndSettle();
       expect(find.text('R\$ 10,20'), findsOneWidget);
-      await tester.tapAt(tester.getTopLeft(find.widgetWithText(ElevatedButton, 'Pagamento com cartão de crédito')) + const Offset(20, 12));
+      await tester.tapAt(tester.getTopLeft(find.widgetWithText(ElevatedButton, 'Cartão de crédito')) + const Offset(20, 12));
       await tester.pumpAndSettle();
       expect(find.text('Confirme o valor'), findsNothing);
       expect(find.byType(MercadoPagoCardScreen), findsOneWidget);
@@ -766,13 +766,13 @@ void main() {
       await tester.tap(find.text('Continuar para pagamento'));
       await tester.pumpAndSettle();
       expect(find.text('Não foi possível carregar o resumo da compra.'), findsOneWidget);
-      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Pagamento PIX')).onPressed, isNull);
+      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Pix')).onPressed, isNull);
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/30/mercado-pago'), isEmpty);
       falhou = false;
       await tester.tap(find.text('Tentar novamente'));
       await tester.pumpAndSettle();
       expect(find.text('R\$ 10,20'), findsOneWidget);
-      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Pagamento PIX')).onPressed, isNotNull);
+      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Pix')).onPressed, isNotNull);
     }, cotacaoFalhou: () => falhou);
   });
 
@@ -784,8 +784,8 @@ void main() {
       await tester.tap(find.text('Continuar para pagamento'));
       await tester.pumpAndSettle();
       expect(find.text('Pix temporariamente indisponível para ingressos neste estabelecimento.'), findsOneWidget);
-      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Pagamento PIX')).onPressed, isNull);
-      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Pagamento com cartão de crédito')).onPressed, isNotNull);
+      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Pix')).onPressed, isNull);
+      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Cartão de crédito')).onPressed, isNotNull);
     }, provedor: 'ASAAS');
   });
 
@@ -1262,7 +1262,7 @@ void main() {
             );
           }
           if (pix) {
-            await tester.tap(find.text('Pagamento PIX'));
+            await tester.tap(find.text('Pix'));
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 500));
             await tester.pump();
@@ -1464,7 +1464,7 @@ void main() {
                   .totalPagar,
               10,
             );
-            await tester.tap(find.text('Pagamento PIX'));
+            await tester.tap(find.text('Pix'));
             // O botão mantém o indicador animado enquanto aguarda a confirmação.
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 500));

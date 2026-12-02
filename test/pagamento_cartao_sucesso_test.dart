@@ -48,7 +48,7 @@ void main() {
           totalProdutos: 10,
         )));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Pagamento com cartão de crédito'));
+        await tester.tap(find.text('Cartão de crédito'));
         await tester.pumpAndSettle();
         expect(find.byType(MercadoPagoCardScreen), findsOneWidget);
         Navigator.of(tester.element(find.byType(MercadoPagoCardScreen))).pop(const MercadoPagoCardData(

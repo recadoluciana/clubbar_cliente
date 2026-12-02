@@ -2049,6 +2049,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        const Text(
+                          'Meios de pagamento',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                        const SizedBox(height: 12),
                         if (entregaSelecionada) ...[
                           SizedBox(
                             height: 56,
@@ -2098,7 +2103,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                                   )
                                 : const Icon(Icons.pix, size: 25),
                             label: const Text(
-                              'Pagamento PIX',
+                              'Pix',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
@@ -2143,7 +2148,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                                     size: 24,
                                   ),
                             label: const Text(
-                              'Pagamento com cartão de crédito',
+                              'Cartão de crédito',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,

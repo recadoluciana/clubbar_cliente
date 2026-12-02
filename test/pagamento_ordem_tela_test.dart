@@ -64,7 +64,7 @@ void main() {
         final frase = provedor == 'MERCADO_PAGO'
             ? 'Os pagamentos são processados com segurança pelo Mercado Pago.'
             : 'Os pagamentos são processados com segurança pelo Asaas.';
-        final textos = ['Resumo da compra', 'Pagamento PIX', 'Pagamento com cartão de crédito', frase, 'Política de compra de produto', 'Precisa de ajuda com seu pedido? Fale com o estabelecimento.'];
+        final textos = ['Resumo da compra', 'Meios de pagamento', 'Pix', 'Cartão de crédito', frase, 'Política de compra de produto', 'Precisa de ajuda com seu pedido? Fale com o estabelecimento.'];
         for (final texto in textos) {
           expect(find.text(texto), findsOneWidget);
         }
