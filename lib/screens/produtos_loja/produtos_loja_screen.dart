@@ -758,6 +758,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
+                  backgroundColor: Colors.blue.shade700,
+                  foregroundColor: Colors.white,
                   disabledBackgroundColor: Colors.grey.shade300,
                   disabledForegroundColor: Colors.grey.shade700,
                 ),
@@ -773,8 +775,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 },
                 icon: const Icon(Icons.receipt_long_outlined),
                 label: Text(quantidade > 0
-                    ? 'Ver minha compra ($quantidade)'
-                    : 'Ver minha compra'),
+                    ? 'Minha compra ($quantidade)'
+                    : 'Minha compra'),
               ),
             ),
           );
@@ -1382,7 +1384,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       style: _estiloBotaoProduto(
         fundo: Colors.green.shade700,
         texto: Colors.white,
-        tamanhoFonte: 10,
+        tamanhoFonte: 11,
       ),
     );
 
