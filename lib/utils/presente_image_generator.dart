@@ -136,7 +136,7 @@ class PresenteImageGenerator {
     paint.color = Colors.black;
     canvas.drawRect(areaCabecalho, paint);
 
-    final bytes = await rootBundle.load('assets/images/clubbar_topbar.png');
+    final bytes = await rootBundle.load('assets/images/clubbar_compartilhar_branca.png');
     final codec = await ui.instantiateImageCodec(
       bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
     );
