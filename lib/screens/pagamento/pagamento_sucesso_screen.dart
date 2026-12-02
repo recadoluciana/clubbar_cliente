@@ -336,10 +336,12 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
 
                         if (oferecerCardapio) ...[
                           if (perguntarCardapio) ...[
-                          const Text(
-                            'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja?',
+                          Text(
+                            widget.oferecerCardapio
+                                ? 'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja/evento?'
+                                : 'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja?',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
