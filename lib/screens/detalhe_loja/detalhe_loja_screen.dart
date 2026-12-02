@@ -681,6 +681,7 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                 const SizedBox(height: 8),
 
                 _horarioAtendimento(context),
+                const SizedBox(height: 12),
 
                 SizedBox(
                   width: double.infinity,
