@@ -89,6 +89,14 @@ Future<void> _abrirPixMercadoPago(
 }
 
 void main() {
+  test('barra muda de verde para amarelo e vermelho conforme o prazo', () {
+    const prazo = Duration(minutes: 30);
+    expect(corPrazoPix(const Duration(minutes: 20), prazo), Colors.green);
+    expect(corPrazoPix(const Duration(minutes: 5), prazo), Colors.amber);
+    expect(corPrazoPix(const Duration(minutes: 1), prazo), Colors.red);
+    expect(corPrazoPix(const Duration(minutes: 4), const Duration(minutes: 5)), Colors.green);
+    expect(corPrazoPix(const Duration(minutes: 2), const Duration(minutes: 5)), Colors.amber);
+  });
   testWidgets('reserva expirada no Pix retorna resultado terminal', (
     tester,
   ) async {
@@ -229,7 +237,9 @@ void main() {
     expect(find.textContaining('QR Code Pix expira em'), findsOneWidget);
     expect(find.textContaining('Pague o Pix dentro do prazo exibido'), findsNothing);
     expect(find.text('Os ingressos serão confirmados após a aprovação do pagamento.'), findsOneWidget);
-    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, lessThan(0.1));
+    final barra = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+    expect(barra.value, greaterThan(0.9));
+    expect(barra.valueColor?.value, Colors.green);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('informa a limitação do sandbox e mantém o Pix pendente', (
