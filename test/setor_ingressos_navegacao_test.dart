@@ -114,6 +114,7 @@ void main() {
     bool cortesiaApenasPrimeiroSetor = false,
     bool cortesiaEsgotada = false,
     bool somenteDetalhes = false,
+    bool detalhesComDescricao = false,
     String? horarioCortesia,
     void Function()? verificarSetores,
     void Function()? verificarDetalhes,
@@ -176,6 +177,12 @@ void main() {
           'nmloja': 'Casa',
           'dtinicioevento': '2099-12-13T13:00:00',
           'statusevento': 'ATIVO',
+          if (detalhesComDescricao) ...{
+            'dsdescevento': 'Descrição do festival',
+            'classificacaoetaria': '18 anos',
+            'email_evento': 'organizador@example.com',
+            'whatsapp_evento': '11999999999',
+          },
         };
       } else if (path == '/eventos/10/lotes') {
         resposta = [
@@ -345,6 +352,18 @@ void main() {
     await tester.tap(find.text('Comprar ingressos (1)'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('descrição precede classificação, política e contatos', (tester) async {
+    await executar(tester, (_) async {}, somenteDetalhes: true,
+      detalhesComDescricao: true, verificarDetalhes: () {
+        final descricao = tester.getTopLeft(find.text('Descrição do festival')).dy;
+        expect(tester.getTopLeft(find.text('Classificação etária: 18 anos')).dy, greaterThan(descricao));
+        expect(tester.getTopLeft(find.text('Política de compra')).dy, greaterThan(descricao));
+        expect(tester.getTopLeft(find.text('Fale com o organizador')).dy, greaterThan(descricao));
+        expect(find.text('E-mail'), findsOneWidget);
+        expect(find.text('WhatsApp'), findsOneWidget);
+      });
+  });
 
   for (final setorUnico in [true, false]) {
     testWidgets('detalhes limpos e seleção adaptada: setor único $setorUnico', (tester) async {

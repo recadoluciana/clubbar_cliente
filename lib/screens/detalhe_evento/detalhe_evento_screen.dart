@@ -334,7 +334,7 @@ class _TelaSelecaoIngressosState extends State<_TelaSelecaoIngressos> {
                         style: TextStyle(color: Colors.grey, fontSize: 12)),
                     ],
                   )),
-                  TextButton.icon(
+                TextButton.icon(
                     onPressed: () async { await widget.onAtualizar(); if (mounted) setState(() {}); },
                     icon: const Icon(Icons.refresh, size: 18), label: const Text('Atualizar'),
                   ),
@@ -1389,10 +1389,10 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
           ),
           content: const Text('Escolha como deseja enviar o convite.'),
           actions: [
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: TextButton.icon(
+                  TextButton.icon(
                     onPressed: () async {
                       try {
                         await Clipboard.setData(ClipboardData(text: convite));
@@ -1412,47 +1412,33 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                       }
                     },
                     icon: const Icon(Icons.copy),
-                    label: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Copiar convite', maxLines: 1),
+                    label: const Text(
+                      'Copiar convite',
+                      style: TextStyle(fontSize: 14),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton.icon(
+                const SizedBox(height: 8),
+                FilledButton.icon(
                     onPressed: () async {
-                      final uri = Uri.https('wa.me', '/', {'text': convite});
                       try {
-                        final abriu = await launchUrl(
-                          uri,
-                          mode: LaunchMode.externalApplication,
-                        );
+                        await Share.share(convite, subject: ev.titulo);
                         if (!dialogContext.mounted || !mounted) return;
-                        if (abriu) {
-                          Navigator.pop(dialogContext);
-                        } else {
-                          AppSnackBar.erro(
-                            context,
-                            'Não foi possível abrir o WhatsApp. Você pode copiar o convite.',
-                          );
-                        }
+                        Navigator.pop(dialogContext);
                       } catch (_) {
                         if (mounted) {
                           AppSnackBar.erro(
                             context,
-                            'Não foi possível abrir o WhatsApp. Você pode copiar o convite.',
+                            'Não foi possível compartilhar. Você pode copiar o convite.',
                           );
                         }
                       }
                     },
-                    icon: const Icon(Icons.send),
-                    label: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Compartilhar WhatsApp', maxLines: 1),
+                    icon: const Icon(Icons.ios_share_rounded),
+                    label: const Text(
+                      'Compartilhar',
+                      style: TextStyle(fontSize: 14),
                     ),
                   ),
-                ),
               ],
             ),
           ],
@@ -3080,48 +3066,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ),
                             ],
                           ),
-                          if (ev.classificacaoEtaria.trim().isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _informacaoDoEvento(
-                                    icone: Icons.verified_user_outlined,
-                                    texto:
-                                        'Classificação etária: ${ev.classificacaoEtaria}',
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () => Navigator.of(
-                                    context,
-                                    rootNavigator: true,
-                                  ).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const PoliticaCompraScreen(
-                                            tipo: 'INGRESSO',
-                                          ),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.policy_outlined,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Política de compra'),
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    textStyle: const TextStyle(fontSize: 11),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          _faixaSituacaoEContato(ev),
+
                           const SizedBox(height: 10),
                           Container(
                             width: double.infinity,
@@ -3399,6 +3344,48 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ),
                             ),
                           ],
+                          const SizedBox(height: 8),
+                          Row(
+                              children: [
+                                Expanded(
+                                  child: ev.classificacaoEtaria.trim().isEmpty
+                                      ? const SizedBox.shrink()
+                                      : _informacaoDoEvento(
+                                    icone: Icons.verified_user_outlined,
+                                    texto:
+                                        'Classificação etária: ${ev.classificacaoEtaria}',
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () => Navigator.of(
+                                    context,
+                                    rootNavigator: true,
+                                  ).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const PoliticaCompraScreen(
+                                            tipo: 'INGRESSO',
+                                          ),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.policy_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Política de compra'),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    textStyle: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          _faixaSituacaoEContato(ev),
                         ],
                       ),
                     ),
