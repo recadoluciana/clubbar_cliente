@@ -708,7 +708,7 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                           Expanded(
                             child: SizedBox(
                               height: 38,
-                              child: ElevatedButton.icon(
+                              child: TextButton.icon(
                                 onPressed: () =>
                                     _escolherUnidade(itens, presentear: false),
                                 icon: const Icon(
@@ -716,21 +716,16 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                                   size: 18,
                                 ),
                                 label: const Text(
-                                  'Exibir QR Code',
+                                  'QR Code',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.amber,
+                                style: TextButton.styleFrom(
                                   foregroundColor: Colors.black,
-                                  elevation: 0,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
                                   ),
                                 ),
                               ),
