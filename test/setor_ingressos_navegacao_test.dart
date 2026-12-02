@@ -485,13 +485,14 @@ void main() {
     }, cortesia: true, setorUnico: true);
   });
 
-  testWidgets('cortesia mostra setor à direita quando o evento tem outros setores', (tester) async {
+  testWidgets('cortesia mostra setor à esquerda quando o evento tem outros setores', (tester) async {
     await executar(tester, (_) async {
       final setor = find.text('Setor: Pista');
       expect(setor, findsOneWidget);
       final texto = tester.widget<Text>(setor);
       expect(texto.style?.color, Colors.black);
-      expect(texto.textAlign, TextAlign.right);
+      expect(texto.textAlign, TextAlign.left);
+      expect(tester.getTopLeft(setor).dx, closeTo(tester.getTopLeft(find.text('domingo, 13/12/2099 às 13h00')).dx, 1));
     }, cortesia: true, cortesiaApenasPrimeiroSetor: true);
   });
 

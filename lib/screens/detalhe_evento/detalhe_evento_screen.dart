@@ -594,8 +594,8 @@ class _ModalidadesIngressoScreenState
                 if (nomeSetor.isNotEmpty && widget.eventoTemVariosSetores) ...[
                   const SizedBox(height: 4),
                   Align(
-                    alignment: Alignment.centerRight,
-                    child: Text('Setor: $nomeSetor', textAlign: TextAlign.right,
+                    alignment: widget.somenteCortesia ? Alignment.centerLeft : Alignment.centerRight,
+                    child: Text('Setor: $nomeSetor', textAlign: widget.somenteCortesia ? TextAlign.left : TextAlign.right,
                       style: const TextStyle(color: Colors.black, fontSize: 14)),
                   ),
                 ],
