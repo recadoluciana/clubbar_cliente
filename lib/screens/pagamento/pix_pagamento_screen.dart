@@ -289,8 +289,8 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
 
   double get _progressoExpiracao {
     final total = _duracaoValidade.inMilliseconds;
-    if (total <= 0) return 0;
-    return (_tempoRestante.inMilliseconds / total).clamp(0.0, 1.0);
+    if (total <= 0) return 1;
+    return (1 - _tempoRestante.inMilliseconds / total).clamp(0.0, 1.0);
   }
 
   String get _tempoRestanteFormatado {
@@ -428,8 +428,8 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
         const SizedBox(height: 8),
         Text(
           _compraDeIngresso
-              ? 'Pague o Pix dentro do prazo exibido. Os ingressos serão confirmados após a aprovação do pagamento.'
-              : 'Pague o Pix dentro do prazo exibido. A compra será confirmada após a aprovação do pagamento.',
+              ? 'Os ingressos serão confirmados após a aprovação do pagamento.'
+              : 'A compra será confirmada após a aprovação do pagamento.',
         ),
 
         if (_verificandoAposExpiracao) ...[
