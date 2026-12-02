@@ -622,7 +622,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
         url,
         width: tamanho,
         height: tamanho,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         errorBuilder: (_, _, _) {
           return Container(
             width: tamanho,
