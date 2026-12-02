@@ -2861,16 +2861,20 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ),
                               const SizedBox(width: 8),
                               Builder(
-                                builder: (botaoContext) => IconButton(
-                                  tooltip: 'Compartilhar',
-                                  onPressed: () => compartilharEvento(botaoContext),
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: Colors.blue.shade700,
-                                    side: BorderSide(color: Colors.grey.shade300),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                builder: (botaoContext) => Tooltip(
+                                  message: 'Compartilhar',
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => compartilharEvento(botaoContext),
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: Colors.blue.shade700,
+                                      side: BorderSide(color: Colors.grey.shade300),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    ),
+                                    icon: const Icon(Icons.ios_share, size: 20),
+                                    label: const Text('Compartilhar'),
                                   ),
-                                  icon: const Icon(Icons.ios_share, size: 20),
                                 ),
                               ),
                             ],
