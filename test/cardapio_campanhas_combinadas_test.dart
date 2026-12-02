@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
+import 'package:clubbar_cliente/screens/carrinho/carrinho_screen.dart';
 import 'package:clubbar_cliente/utils/value_formatters.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +51,10 @@ void main() {
       } else if (path == '/entregas/pendentes') {
         resposta = [];
       } else if (path == '/carrinho/itens') {
-        resposta = {'itens': []};
+        resposta = {'carrinho_id': 5, 'itens': envios.map((e) => {
+          'produto_id': 10, 'nmproduto': 'Chá gelado', 'qt': e['qt'],
+          'vrprecofinal': 3, 'vrprecoprod': 3,
+        }).toList()};
       } else if (path == '/carrinho/qtde_itens_geral') {
         resposta = {'qt_total': 0};
       }
@@ -111,6 +115,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 45);
       expect(envios.last['qt'], 1);
+      expect(find.text('Ver minha compra (3)'), findsOneWidget);
+      await tester.tap(find.text('Ver minha compra (3)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CarrinhoScreen), findsOneWidget);
+      expect(find.text('Finalizar pagamento'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }, () => client);
   });

@@ -181,7 +181,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ? 1
         : currentIndex;
     final homeSelecionada = abaSelecionada == 0;
-    final carrinhoSelecionado = abaSelecionada == 1;
     final carteiraSelecionada = abaSelecionada == 2;
 
     return Container(
@@ -209,25 +208,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ),
                 texto: 'Home',
                 estaSelecionado: homeSelecionada,
-              ),
-
-              _itemBarraNavegacao(
-                index: 1,
-                icone: _iconeCarrinhoComBadge(
-                  selecionado: carrinhoSelecionado,
-                  usarQuantidadeDaLoja: exibirQuantidadeDaLoja,
-                ),
-                texto: 'Minha compra',
-                estaSelecionado: carrinhoSelecionado,
-                onTap: telaInterna is DetalheLojaScreen
-                    ? () => _abrirCarrinhoDaLoja(telaInterna.loja)
-                    : telaInterna is AgendaEventosScreen
-                    ? () => _abrirCarrinhoDaLoja(telaInterna.loja)
-                    : telaInterna is ProdutosLojaScreen
-                    ? () => _abrirCarrinhoDaLoja(telaInterna.loja)
-                    : telaInterna is DetalheEventoScreen
-                    ? () => _abrirCarrinhoDaLoja(telaInterna.loja)
-                    : null,
               ),
 
               _itemBarraNavegacao(
@@ -295,20 +275,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         onVoltarDaLoja: () =>
             MainNavigationController.abrirTela(DetalheLojaScreen(loja: loja)),
       ),
-    );
-  }
-
-  Future<void> _abrirCarrinhoDaLoja(Loja loja) async {
-    final logado = await _estaLogado();
-    if (!mounted) return;
-
-    if (!logado) {
-      AppSnackBar.aviso(context, 'Faça login para acessar sua compra');
-      return;
-    }
-
-    MainNavigationController.abrirTela(
-      CarrinhoScreen(loja: loja, abertaNaNavegacaoPrincipal: true),
     );
   }
 
@@ -592,39 +558,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     CarteiraBadgeNotifier.refresh.removeListener(carregarBadgeCarteira);
     DeepLinkService.instance.dispose();
     super.dispose();
-  }
-
-  Widget _iconeCarrinhoComBadge({
-    required bool selecionado,
-    bool usarQuantidadeDaLoja = false,
-  }) {
-    return ValueListenableBuilder<int>(
-      valueListenable: usarQuantidadeDaLoja
-          ? CartBadgeNotifier.itensDaLojaSelecionada
-          : CartBadgeNotifier.totalItens,
-      builder: (context, totalItensCarrinho, _) {
-        final icone = Icon(
-          selecionado ? Icons.receipt_long : Icons.receipt_long_outlined,
-        );
-
-        if (totalItensCarrinho <= 0) {
-          return icone;
-        }
-
-        return Badge(
-          backgroundColor: Colors.blue.shade600,
-          label: Text(
-            totalItensCarrinho > 99 ? '99+' : '$totalItensCarrinho',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          child: icone,
-        );
-      },
-    );
   }
 
   Widget _iconeCarteiraComBadge({

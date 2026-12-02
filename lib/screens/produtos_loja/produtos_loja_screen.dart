@@ -18,6 +18,7 @@ import 'produto_compartilhado_screen.dart';
 import 'roleta_produto_dialog.dart';
 import '../../utils/categoria_icon_utils.dart';
 import '../../widgets/clubbar_contact_links.dart';
+import '../carrinho/carrinho_screen.dart';
 
 class ProdutosLojaScreen extends StatefulWidget {
   final Loja loja;
@@ -779,6 +780,33 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           }
 
           MainNavigationController.fecharTelaInterna();
+        },
+      ),
+
+      bottomNavigationBar: ValueListenableBuilder<int>(
+        valueListenable: CartBadgeNotifier.itensDaLojaSelecionada,
+        builder: (context, quantidade, _) {
+          if (quantidade <= 0) return const SizedBox.shrink();
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: FilledButton.icon(
+                onPressed: () async {
+                  final interna = MainNavigationController.telaInterna.value is ProdutosLojaScreen;
+                  final compra = CarrinhoScreen(loja: widget.loja, abertaNaNavegacaoPrincipal: interna);
+                  if (interna) {
+                    MainNavigationController.abrirTela(compra);
+                  } else {
+                    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => compra));
+                    if (mounted) await carregarQuantidadeCarrinho();
+                  }
+                },
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: Text('Ver minha compra ($quantidade)'),
+              ),
+            ),
+          );
         },
       ),
 
