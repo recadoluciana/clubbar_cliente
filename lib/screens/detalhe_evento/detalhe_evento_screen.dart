@@ -1801,13 +1801,15 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
         builder: (dialogContext, atualizarDialogo) => PopScope(
           canPop: !enviando,
           child: AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
             title: const Text('Resgatar cortesia'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('A cortesia será resgatada para o cliente logado. Cada pessoa pode resgatar uma cortesia neste evento.'),
+                  const Text('A cortesia será resgatada para o cliente logado.'),
                   const SizedBox(height: 16),
                   Text('Nome: $nome'),
                   const SizedBox(height: 12),
