@@ -86,7 +86,7 @@ class _CortesiasResgatadasScreenState extends State<CortesiasResgatadasScreen> {
           final url = foto.startsWith('http') ? foto : '${AppConfig.apiBaseUrl}$foto';
           return Card(child: Padding(padding: const EdgeInsets.all(14), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(width: 62, height: 62,
-              child: foto.isEmpty ? Icon(ingresso ? Icons.confirmation_number_outlined : Icons.local_drink_outlined, color: Colors.green) : Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.card_giftcard_outlined)))),
+              child: foto.isEmpty ? Icon(ingresso ? Icons.confirmation_number_outlined : Icons.local_drink_outlined, color: Colors.green) : Image.network(url, fit: ingresso ? BoxFit.cover : BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.card_giftcard_outlined)))),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${item['nmproduto'] ?? 'Cortesia'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
