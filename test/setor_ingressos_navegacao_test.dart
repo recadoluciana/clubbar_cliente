@@ -18,6 +18,7 @@ import 'package:clubbar_cliente/screens/pagamento/pix_pagamento_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 import 'package:clubbar_cliente/widgets/clubbar_page_header.dart';
 import 'package:clubbar_cliente/widgets/clubbar_app_bar.dart';
+import 'package:clubbar_cliente/widgets/confetes_celebracao.dart';
 import 'package:clubbar_cliente/utils/value_formatters.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,6 +104,7 @@ void main() {
     bool cortesiaJaResgatada = false,
     bool falhaConsultaCortesia = false,
     bool perfilSemCpf = false,
+    bool perfilSemNome = false,
     String provedor = 'MERCADO_PAGO',
     String Function()? statusPagamento,
     int segundosReserva = 900,
@@ -255,7 +257,7 @@ void main() {
         if (falhaConsultaCortesia) return http.Response('{"detail":"Falha"}', 503);
         resposta = {'resgatada': cortesiaJaResgatada};
       } else if (path == '/clientes/me') {
-        resposta = {'nmcliente': 'Pessoa Teste', 'nrcpfcliente': perfilSemCpf ? null : '12345678909'};
+        resposta = {'nmcliente': perfilSemNome ? '' : 'Pessoa Teste', 'nrcpfcliente': perfilSemCpf ? null : '12345678909'};
       } else if (path == '/reservas-ingressos/30/cotacao-mercado-pago') {
         resposta = {
           'ingressos': valor,
@@ -1151,6 +1153,7 @@ void main() {
       expect(find.text('Nome: Pessoa Teste'), findsOneWidget);
       expect(find.text('CPF: 123.456.789-09'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
+      final consultasLotes = requests.where((r) => r.url.path == '/eventos/10/lotes').length;
       await tester.tap(find.widgetWithText(FilledButton, 'Resgatar cortesia'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
@@ -1161,6 +1164,9 @@ void main() {
       expect(corpo['participante']['cpf'], '12345678909');
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
       expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
+      expect(find.byType(ConfetesCelebracao), findsOneWidget);
+      expect(find.text('Ingresso disponível em sua carteira.'), findsOneWidget);
+      expect(requests.where((r) => r.url.path == '/eventos/10/lotes'), hasLength(consultasLotes));
     }, cortesia: true);
   });
 
@@ -1170,8 +1176,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Complete seu cadastro'), findsOneWidget);
       expect(find.text('Atualizar dados'), findsOneWidget);
+      expect(find.text('Para resgatar a cortesia, informe seu CPF válido nos dados pessoais.'), findsOneWidget);
+      final cancelar = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cancelar'));
+      final atualizar = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Atualizar dados'));
+      expect(cancelar.style!.foregroundColor!.resolve({}), Colors.red);
+      expect(atualizar.style!.backgroundColor!.resolve({}), Colors.green.shade700);
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/resgate-cortesia'), isEmpty);
     }, cortesia: true, perfilSemCpf: true);
+  });
+
+  testWidgets('cortesia pede somente o nome quando CPF já é válido', (tester) async {
+    await executar(tester, (_) async {
+      await tester.tap(find.text('Resgatar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Para resgatar a cortesia, informe seu nome completo nos dados pessoais.'), findsOneWidget);
+    }, cortesia: true, perfilSemNome: true);
+  });
+
+  testWidgets('cortesia pede nome e CPF quando ambos estão ausentes', (tester) async {
+    await executar(tester, (_) async {
+      await tester.tap(find.text('Resgatar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Para resgatar a cortesia, informe seu nome e CPF válidos nos dados pessoais.'), findsOneWidget);
+    }, cortesia: true, perfilSemNome: true, perfilSemCpf: true);
   });
 
   testWidgets('cortesia com preço incorreto abre resgate sem sacola', (tester) async {
