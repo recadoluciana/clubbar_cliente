@@ -416,6 +416,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      expect(find.textContaining('Tempo para concluir a compra:'), findsOneWidget);
       await tester.tap(find.text('Setor: VIP'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Aumentar quantidade'));
@@ -467,6 +468,7 @@ void main() {
     await executar(tester, (_) async {
       expect(find.byTooltip('Conferir sacola'), findsNothing);
       expect(find.text('Comprar ingressos (0)'), findsOneWidget);
+      expect(find.textContaining('Tempo para concluir a compra:'), findsNothing);
       final botao = find.widgetWithText(FilledButton, 'Comprar ingressos (0)');
       expect(tester.widget<FilledButton>(botao).onPressed, isNull);
       await tester.tap(find.byTooltip('Aumentar quantidade'));
@@ -860,6 +862,9 @@ void main() {
       final controle = find.ancestor(of: find.byTooltip('Diminuir quantidade'), matching: find.byType(Row)).first;
       expect(find.descendant(of: controle, matching: find.text('1')), findsOneWidget);
       expect(find.text('Comprar ingressos (1)'), findsOneWidget);
+      final contador = find.textContaining('Tempo para concluir a compra:');
+      expect(contador, findsOneWidget);
+      expect(tester.getTopLeft(contador).dy, greaterThan(tester.getBottomLeft(find.text('Comprar ingressos (1)')).dy));
       await tester.tap(find.text('Comprar ingressos (1)'));
       await tester.pumpAndSettle();
       expect(find.text('Participante 1'), findsOneWidget);

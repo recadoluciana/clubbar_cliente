@@ -205,6 +205,23 @@ class _TelaSelecaoIngressos extends StatefulWidget {
   State<_TelaSelecaoIngressos> createState() => _TelaSelecaoIngressosState();
 }
 
+Widget _contadorRodapeReserva(int segundos) {
+  final minutos = (segundos ~/ 60).toString().padLeft(2, '0');
+  final segundosFormatados = (segundos % 60).toString().padLeft(2, '0');
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      const Icon(Icons.timer_outlined, color: Colors.red, size: 19),
+      const SizedBox(width: 6),
+      Flexible(child: Text(
+        'Tempo para concluir a compra: $minutos:$segundosFormatados',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+      )),
+    ],
+  );
+}
+
 class _TelaSelecaoIngressosState extends State<_TelaSelecaoIngressos> {
   Set<int>? _idsSelecionados;
   Timer? _timer;
@@ -297,7 +314,8 @@ class _TelaSelecaoIngressosState extends State<_TelaSelecaoIngressos> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: double.infinity, child: FilledButton(
             onPressed: _comprando || widget.totalSelecionado() == 0 ? null : () async {
               setState(() => _comprando = true);
               try { await widget.onComprar(); }
@@ -305,7 +323,12 @@ class _TelaSelecaoIngressosState extends State<_TelaSelecaoIngressos> {
             },
             style: FilledButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
             child: Text('Comprar ingressos (${widget.totalSelecionado()})'),
-          ),
+          )),
+          if (segundos > 0) ...[
+            const SizedBox(height: 8),
+            _contadorRodapeReserva(segundos),
+          ],
+          ]),
         ),
         ),
       ),
@@ -544,7 +567,8 @@ class _ModalidadesIngressoScreenState
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: double.infinity, child: FilledButton(
             onPressed: _processando || widget.totalSelecionado() == 0
                 ? null
                 : () async {
@@ -557,7 +581,12 @@ class _ModalidadesIngressoScreenState
                   },
             style: FilledButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
             child: Text('Comprar ingressos (${widget.totalSelecionado()})'),
-          ),
+          )),
+          if (segundosReserva > 0) ...[
+            const SizedBox(height: 8),
+            _contadorRodapeReserva(segundosReserva),
+          ],
+          ]),
         ),
         ),
       ),
