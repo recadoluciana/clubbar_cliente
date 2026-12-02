@@ -80,7 +80,8 @@ void main() {
       await tester.pumpAndSettle();
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
       final barra = find.byWidget(scaffold.bottomNavigationBar!);
-      for (final opcao in ['Home', 'Minha compra', 'Carteira', 'Cora responde']) {
+      expect(find.descendant(of: barra, matching: find.text('Minha compra')), findsNothing);
+      for (final opcao in ['Home', 'Carteira', 'Cora responde']) {
         final atalho = find.descendant(of: barra, matching: find.text(opcao));
         expect(atalho.hitTestable(), findsOneWidget);
       }
@@ -319,7 +320,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text(cortesia && verificarSetores != null ? 'Inteira adicional' : modalidade), multiplosLotesMesmoSetor ? findsNWidgets(2) : findsOneWidget);
-      for (final item in ['Home', 'Minha compra', 'Carteira', 'Cora responde']) {
+      for (final item in ['Home', 'Carteira', 'Cora responde']) {
         expect(find.text(item), findsNothing);
       }
       // O setor permanece dentro do shell; não cobre a navegação com outra rota.
@@ -1135,7 +1136,7 @@ void main() {
   ]) {
     final pix = origem.startsWith('pix');
     final provedor = origem == 'pix Asaas' ? 'ASAAS' : 'MERCADO_PAGO';
-    for (final destino in ['Home', 'Minha compra', 'Carteira', 'Cora responde']) {
+    for (final destino in ['Home', 'Carteira', 'Cora responde']) {
       testWidgets('$origem navega diretamente para $destino', (tester) async {
         await executar(tester, (_) async {
           if (origem != 'setor') {
@@ -1143,7 +1144,6 @@ void main() {
             expect(find.text('Conferir ingressos'), findsOneWidget);
             for (final item in [
               'Home',
-              'Minha compra',
               'Carteira',
               'Cora responde',
             ]) {
@@ -1163,7 +1163,6 @@ void main() {
             expect(find.byType(ParticipantesReservaScreen), findsOneWidget);
             for (final item in [
               'Home',
-              'Minha compra',
               'Carteira',
               'Cora responde',
             ]) {
@@ -1191,7 +1190,6 @@ void main() {
             expect(find.byType(EscolhaPagamentoScreen), findsOneWidget);
             for (final item in [
               'Home',
-              'Minha compra',
               'Carteira',
               'Cora responde',
             ]) {
@@ -1214,7 +1212,6 @@ void main() {
             expect(find.byType(PixPagamentoScreen), findsOneWidget);
             for (final item in [
               'Home',
-              'Minha compra',
               'Carteira',
               'Cora responde',
             ]) {
@@ -1334,7 +1331,6 @@ void main() {
           if (cortesia) {
             for (final item in [
               'Home',
-              'Minha compra',
               'Carteira',
               'Cora responde',
             ]) {
@@ -1396,7 +1392,6 @@ void main() {
           } else {
             for (final item in [
               'Home',
-              'Minha compra',
               'Carteira',
               'Cora responde',
             ]) {
@@ -1421,7 +1416,6 @@ void main() {
             expect(find.byType(PixPagamentoScreen), findsOneWidget);
             for (final item in [
               'Home',
-              'Minha compra',
               'Carteira',
               'Cora responde',
             ]) {
