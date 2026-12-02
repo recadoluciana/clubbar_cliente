@@ -419,7 +419,9 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
             borderRadius: BorderRadius.circular(24),
             side: const BorderSide(color: Colors.amber, width: 2),
           ),
-          child: Column(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .9),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
@@ -430,7 +432,7 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                   alignment: Alignment.center,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(horizontal: 52),
                       child: Text(
                         _isDelivery(item)
                             ? 'Pedido para entrega'
@@ -445,39 +447,51 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                         ),
                       ),
                     ),
+                    Positioned(
+                      right: 4,
+                      child: IconButton(
+                        tooltip: 'Fechar QR Code',
+                        onPressed: () => Navigator.pop(dialogContext),
+                        icon: const Icon(Icons.close, color: Colors.white),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (!_isDelivery(item)) ...[
+                      Semantics(
+                        label: 'Foto do produto',
+                        image: true,
+                        child: SizedBox(
+                          key: const ValueKey('foto-produto-qr'),
+                          width: 128,
+                          height: 128,
+                          child: _imagemItem(item, tamanho: 128, ajuste: BoxFit.contain),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: QrImageView(
                         key: ValueKey(qrData),
                         data: qrData,
-                        size: 200,
+                        size: 180,
                         backgroundColor: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.amber,
-                          foregroundColor: Colors.black,
-                        ),
-                        child: const Text('Voltar'),
                       ),
                     ),
                   ],
                 ),
+                ),
               ),
             ],
+          ),
           ),
         );
       },
@@ -853,7 +867,7 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
     );
   }
 
-  Widget _imagemItem(Map<String, dynamic> item, {double tamanho = 58}) {
+  Widget _imagemItem(Map<String, dynamic> item, {double tamanho = 58, BoxFit ajuste = BoxFit.cover}) {
     final url = _buildImageUrl((item['urlfotoproduto'] ?? '').toString());
 
     if (url.isEmpty) {
@@ -866,7 +880,7 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
         url,
         width: tamanho,
         height: tamanho,
-        fit: BoxFit.cover,
+        fit: ajuste,
         errorBuilder: (_, _, _) => _placeholderItem(item, tamanho: tamanho),
       ),
     );

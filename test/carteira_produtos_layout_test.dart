@@ -7,7 +7,7 @@ void main() {
   testWidgets('agrupa produtos e usa o QR da unidade escolhida', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(450, 1100);
+    tester.view.physicalSize = const Size(320, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -28,6 +28,7 @@ void main() {
         'qtitvenda': 1,
         'vrunititvenda': 3,
         'qrtokenitvenda': 'segundo',
+        'urlfotoproduto': 'https://example.com/cerveja.png',
         'dtexpiraitvenda_fmt': '10/12/2099',
       },
       {
@@ -81,7 +82,13 @@ void main() {
       tester.widget<QrImageView>(find.byType(QrImageView)).key,
       const ValueKey('CLUBBAR-PRODUTO:segundo'),
     );
-    await tester.tap(find.text('Voltar'));
+    final foto = find.byKey(const ValueKey('foto-produto-qr'));
+    expect(foto, findsOneWidget);
+    final imagem = tester.widget<Image>(find.descendant(of: foto, matching: find.byType(Image)));
+    expect(imagem.fit, BoxFit.contain);
+    expect(tester.getBottomLeft(foto).dy, lessThan(tester.getTopLeft(find.byType(QrImageView)).dy));
+    expect(find.text('Voltar'), findsNothing);
+    await tester.tap(find.byTooltip('Fechar QR Code'));
     await tester.pumpAndSettle();
     expect(find.text('1 unidade disponível'), findsOneWidget);
   });
