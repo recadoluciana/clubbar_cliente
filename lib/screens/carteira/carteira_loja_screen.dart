@@ -294,7 +294,7 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
         '\n'
         '$nomeProduto\n'
         '📍 ${widget.nomeLoja}\n\n'
-        'Apresente esse QR Code do próprio WhatsApp na entrada junto com seu documento de identificação.\n\n'
+        'Apresente esse QR Code do próprio WhatsApp na entrada.\n\n'
         'Acesse o app para novas experiências!\n'
         '${AppConfig.appWebUrl}\n\n'
         'O app Clubbar também está disponível em sua loja App Store (Apple) ou Google Play (Android).';
