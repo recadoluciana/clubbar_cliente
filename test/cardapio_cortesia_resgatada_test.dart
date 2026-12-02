@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
+import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 import 'package:clubbar_cliente/utils/value_formatters.dart';
 import 'package:clubbar_cliente/widgets/confetes_celebracao.dart';
 import 'package:flutter/services.dart';
@@ -95,12 +96,14 @@ void main() {
           await tester.tap(find.widgetWithText(ElevatedButton, 'Resgatar'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.text('Cortesia resgatada!'), findsOneWidget);
+          expect(find.text('Resgate realizado com sucesso'), findsOneWidget);
           expect(find.byType(ConfetesCelebracao), findsOneWidget);
           expect(find.text('Ver na carteira'), findsOneWidget);
-          await tester.tap(find.text('Continuar no cardápio'));
-          await tester.pumpAndSettle();
-          expect(find.byType(ConfetesCelebracao), findsNothing);
+          expect(find.text('Voltar ao cardápio'), findsOneWidget);
+          await tester.tap(find.text('Voltar ao cardápio'));
+          expect(MainNavigationController.telaInterna.value, isA<ProdutosLojaScreen>());
+          await tester.pumpWidget(const SizedBox.shrink());
+          MainNavigationController.irParaHome();
         }
         expect(tester.takeException(), isNull);
       }, () => client);
