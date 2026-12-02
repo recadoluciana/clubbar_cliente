@@ -210,7 +210,10 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
           '$nomeEvento\n'
           'Data e hora: $dataEvento\n'
           'Recebido de: ${widget.nomeCliente}\n\n'
-          'Apresente o QR Code na entrada junto com seu documento de identificação.';
+          'Apresente esse QR Code do próprio WhatsApp na entrada junto com seu documento de identificação.\n\n'
+          'Acesse o app para novas experiências!\n'
+          '${AppConfig.appWebUrl}\n\n'
+          'O app Clubbar também está disponível em sua loja App Store (Apple) ou Google Play (Android).';
       final caixa =
           (contextoOrigem ?? context).findRenderObject() as RenderBox?;
       final origem = caixa != null && caixa.hasSize
