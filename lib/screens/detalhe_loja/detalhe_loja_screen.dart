@@ -33,6 +33,8 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
   final ApiService _apiService = ApiService();
   final AuthStorage _authStorage = AuthStorage();
   late final Future<List<LojaHorario>> _horariosFuture;
+  bool? _temAgenda;
+  bool? _temCardapio;
   Timer? _relogio;
   Loja get loja => widget.loja;
 
@@ -40,6 +42,8 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
   void initState() {
     super.initState();
     _horariosFuture = _apiService.buscarHorariosLoja(loja.id);
+    _verificarAgenda();
+    _verificarCardapio();
     _relogio = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -47,6 +51,39 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
     CarteiraBadgeNotifier.atualizarItensDaLojaSelecionada(0);
     _carregarQuantidadeCarrinhoLoja();
     _carregarQuantidadeCarteiraLoja();
+  }
+
+  Future<void> _verificarAgenda() async {
+    var disponivel = true;
+    try {
+      disponivel = (await _apiService.buscarEventosPorLoja(loja.id)).isNotEmpty;
+    } catch (_) {
+      // Mantém o acesso à tela para que o cliente possa tentar novamente.
+    }
+    if (mounted) setState(() => _temAgenda = disponivel);
+  }
+
+  Future<void> _verificarCardapio() async {
+    var disponivel = true;
+    try {
+      final cardapio = await _apiService.buscarCardapioPublicado(loja.id);
+      final categorias = cardapio['categorias'];
+      disponivel =
+          categorias is List &&
+          categorias.any((categoria) {
+            if (categoria is! Map || categoria['itens'] is! List) return false;
+            return (categoria['itens'] as List).any(
+              (item) =>
+                  item is Map &&
+                  '${item['sitproduto'] ?? ''}'.toUpperCase() == 'ATIVO',
+            );
+          });
+    } catch (e) {
+      if (e.toString().toLowerCase().contains('nenhum cardápio publicado')) {
+        disponivel = false;
+      }
+    }
+    if (mounted) setState(() => _temCardapio = disponivel);
   }
 
   @override
@@ -195,7 +232,10 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                       );
                     } catch (_) {
                       if (mounted) {
-                        AppSnackBar.erro(context, 'Não foi possível copiar o convite.');
+                        AppSnackBar.erro(
+                          context,
+                          'Não foi possível copiar o convite.',
+                        );
                       }
                     }
                   },
@@ -219,11 +259,17 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                       if (abriu) {
                         Navigator.pop(dialogContext);
                       } else {
-                        AppSnackBar.erro(context, 'Não foi possível abrir o WhatsApp. Você pode copiar o convite.');
+                        AppSnackBar.erro(
+                          context,
+                          'Não foi possível abrir o WhatsApp. Você pode copiar o convite.',
+                        );
                       }
                     } catch (_) {
                       if (mounted) {
-                        AppSnackBar.erro(context, 'Não foi possível abrir o WhatsApp. Você pode copiar o convite.');
+                        AppSnackBar.erro(
+                          context,
+                          'Não foi possível abrir o WhatsApp. Você pode copiar o convite.',
+                        );
                       }
                     }
                   },
@@ -248,7 +294,10 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                   );
                 } catch (_) {
                   if (mounted) {
-                    AppSnackBar.erro(context, 'Não foi possível compartilhar esta loja.');
+                    AppSnackBar.erro(
+                      context,
+                      'Não foi possível compartilhar esta loja.',
+                    );
                   }
                 }
               },
@@ -665,37 +714,41 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                   ),
                 ),
 
-                const SizedBox(height: 15),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: _menuCard(
-                        titulo: 'Agenda',
-                        icone: Icons.confirmation_number_rounded,
-                        cor: Colors.blue,
-                        onTap: () {
-                          MainNavigationController.abrirTela(
-                            AgendaEventosScreen(loja: loja),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: _menuCard(
-                        titulo: 'Cardápio',
-                        icone: Icons.local_drink_rounded,
-                        cor: Colors.amber,
-                        onTap: () {
-                          MainNavigationController.abrirTela(
-                            ProdutosLojaScreen(loja: loja),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+                if (_temAgenda == true || _temCardapio == true) ...[
+                  const SizedBox(height: 15),
+                  Row(
+                    children: [
+                      if (_temAgenda == true)
+                        Expanded(
+                          child: _menuCard(
+                            titulo: 'Agenda',
+                            icone: Icons.confirmation_number_rounded,
+                            cor: Colors.blue,
+                            onTap: () {
+                              MainNavigationController.abrirTela(
+                                AgendaEventosScreen(loja: loja),
+                              );
+                            },
+                          ),
+                        ),
+                      if (_temAgenda == true && _temCardapio == true)
+                        const SizedBox(width: 14),
+                      if (_temCardapio == true)
+                        Expanded(
+                          child: _menuCard(
+                            titulo: 'Cardápio',
+                            icone: Icons.local_drink_rounded,
+                            cor: Colors.amber,
+                            onTap: () {
+                              MainNavigationController.abrirTela(
+                                ProdutosLojaScreen(loja: loja),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
