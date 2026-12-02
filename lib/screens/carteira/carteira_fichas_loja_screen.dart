@@ -166,28 +166,6 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                       ),
                     ),
                   ),
-                  if (!entrega)
-                    SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        iconSize: 18,
-                        tooltip: ingresso
-                            ? 'Compartilhar ingresso'
-                            : 'Presentear produto',
-                        color: cor,
-                        onPressed: () => _executar(
-                          () => ingresso
-                              ? _acoesIngresso.currentState!.compartilhar(
-                                  item,
-                                  contextoOrigem: context,
-                                )
-                              : _acoesProduto.currentState!.compartilhar(item),
-                        ),
-                        icon: const Icon(Icons.ios_share_rounded),
-                      ),
-                    ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -268,6 +246,32 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                       color: alterado ? Colors.red.shade700 : cor,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              if (!entrega)
+                Tooltip(
+                  message: ingresso ? 'Compartilhar ingresso' : 'Presentear produto',
+                  child: TextButton.icon(
+                    onPressed: () => _executar(
+                      () => ingresso
+                          ? _acoesIngresso.currentState!.compartilhar(
+                              item,
+                              contextoOrigem: context,
+                            )
+                          : _acoesProduto.currentState!.compartilhar(item),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: cor,
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      alignment: Alignment.centerLeft,
+                    ),
+                    icon: const Icon(Icons.ios_share_rounded, size: 16),
+                    label: const Text(
+                      'Compartilhar',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),

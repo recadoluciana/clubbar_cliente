@@ -89,6 +89,11 @@ void main() {
       expect(find.text('Água'), findsOneWidget);
       expect(find.text('Festival'), findsOneWidget);
       expect(find.text('Suco'), findsNothing);
+      expect(find.text('Compartilhar'), findsNWidgets(2));
+      expect(
+        tester.getTopLeft(find.byTooltip('Compartilhar ingresso')).dy,
+        greaterThan(tester.getTopLeft(find.text('Alterar participante')).dy),
+      );
       final grid = tester.widget<GridView>(find.byType(GridView));
       expect((grid.gridDelegate as SliverGridDelegateWithMaxCrossAxisExtent).childAspectRatio, lessThan(1));
       await tester.tap(find.text('Água'));
