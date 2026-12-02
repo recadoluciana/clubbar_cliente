@@ -73,7 +73,7 @@ void main() {
       expect(find.text('Home'), findsNothing);
       expect(find.text('Carteira'), findsNothing);
       expect(find.text('Cora responde'), findsNothing);
-      final compraVazia = find.widgetWithText(FilledButton, 'Ver minha compra');
+      final compraVazia = find.widgetWithText(FilledButton, 'Minha compra');
       expect(compraVazia, findsOneWidget);
       final botaoVazio = tester.widget<FilledButton>(compraVazia);
       expect(botaoVazio.onPressed, isNull);
@@ -114,8 +114,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 41);
       expect(envios.single['qt'], 1);
-      expect(find.text('Ver minha compra (1)'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Ver minha compra (1)')).onPressed, isNotNull);
+      expect(find.text('Minha compra (1)'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Minha compra (1)')).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Minha compra (1)')).style?.backgroundColor?.resolve({}), Colors.blue.shade700);
       ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('3 por ${ValueFormatters.moeda(7)}'));
@@ -129,10 +130,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 45);
       expect(envios.last['qt'], 1);
-      expect(find.text('Ver minha compra (3)'), findsOneWidget);
+      expect(find.text('Minha compra (3)'), findsOneWidget);
       ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ver minha compra (3)'));
+      await tester.tap(find.text('Minha compra (3)'));
       await tester.pumpAndSettle();
       expect(find.byType(CarrinhoScreen), findsOneWidget);
       expect(find.text('Finalizar pagamento'), findsOneWidget);
