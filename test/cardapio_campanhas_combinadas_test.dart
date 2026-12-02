@@ -73,6 +73,11 @@ void main() {
       expect(find.text('Home'), findsNothing);
       expect(find.text('Carteira'), findsNothing);
       expect(find.text('Cora responde'), findsNothing);
+      final compraVazia = find.widgetWithText(FilledButton, 'Ver minha compra');
+      expect(compraVazia, findsOneWidget);
+      final botaoVazio = tester.widget<FilledButton>(compraVazia);
+      expect(botaoVazio.onPressed, isNull);
+      expect(botaoVazio.style?.backgroundColor?.resolve({WidgetState.disabled}), Colors.grey.shade300);
       expect(find.textContaining('Válida até'), findsNWidgets(4));
       final preco = find.byWidgetPredicate((widget) => widget is Text &&
         widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(3)) == true &&
@@ -110,6 +115,7 @@ void main() {
       expect(envios.single['campanha_id'], 41);
       expect(envios.single['qt'], 1);
       expect(find.text('Ver minha compra (1)'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Ver minha compra (1)')).onPressed, isNotNull);
       ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('3 por ${ValueFormatters.moeda(7)}'));
