@@ -412,7 +412,7 @@ class _ProdutoCompartilhadoScreenState
                                 width: 164,
                                 child: Image.network(
                                   imagemUrl,
-                                  fit: BoxFit.cover,
+                                  fit: BoxFit.contain,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Container(
                                       color: Colors.grey.shade300,
