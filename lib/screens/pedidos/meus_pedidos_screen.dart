@@ -811,13 +811,13 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               spacing: 14,
               runSpacing: 3,
               children: [
+                if (lote.isNotEmpty)
+                  Text('Lote: $lote', style: const TextStyle(fontSize: 12)),
                 if (tipoIngresso.isNotEmpty)
                   Text(
                     'Tipo: $tipoIngresso',
                     style: const TextStyle(fontSize: 12),
                   ),
-                if (lote.isNotEmpty)
-                  Text('Lote: $lote', style: const TextStyle(fontSize: 12)),
               ],
             ),
             const SizedBox(height: 5),
@@ -827,8 +827,6 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                   'Taxa: ${ValueFormatters.moeda(taxa)}',
                   style: const TextStyle(fontSize: 12),
                 ),
-                const SizedBox(width: 8),
-                _badgeEntrega(item),
                 const Spacer(),
                 if (mostrarPrecoCompra(item['vrunititvenda']))
                   Text(
@@ -837,10 +835,15 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                   ),
               ],
             ),
-            if (badgeSituacao case final Widget situacao) ...[
-              const SizedBox(height: 5),
-              situacao,
-            ],
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _badgeEntrega(item),
+                if (badgeSituacao case final Widget situacao) situacao,
+              ],
+            ),
           ] else
             Wrap(
               spacing: 6,
@@ -1016,7 +1019,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                         ),
                         if (dataEvento.isNotEmpty)
                           Text(
-                            'Evento: $dataEvento',
+                            'Data do evento: $dataEvento',
                             style: TextStyle(
                               color: Colors.grey.shade700,
                               fontSize: 12,
@@ -1024,14 +1027,14 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                           ),
                         if (dataCompra.isNotEmpty)
                           Text(
-                            'Compra: $dataCompra',
+                            'Data da compra: $dataCompra',
                             style: TextStyle(
                               color: Colors.grey.shade700,
                               fontSize: 12,
                             ),
                           ),
                         Text(
-                          'Compra #$numero',
+                          'Compra ID: #$numero',
                           style: TextStyle(
                             color: Colors.grey.shade700,
                             fontSize: 12,
