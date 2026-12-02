@@ -34,7 +34,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('permite compartilhar ingresso atual quando alteração está indisponível', (tester) async {
+  testWidgets('mantém compartilhamento no cartão quando alteração está indisponível', (tester) async {
     tester.view.physicalSize = const Size(500, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -55,14 +55,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Prazo encerrado.'), findsOneWidget);
       expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Alterar participante')).onPressed, isNull);
-      await tester.tap(find.text('Compartilhar ingresso atual'));
+      expect(find.text('Compartilhar ingresso atual'), findsNothing);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Compartilhar ingresso'));
       await tester.pumpAndSettle();
       expect(find.text('QR Code do ingresso não disponível.'), findsOneWidget);
     }, () => client);
   });
 
   for (final tipo in ['INTEIRA', 'CORTESIA']) {
-    testWidgets('$tipo altera participante antes de compartilhar', (tester) async {
+    testWidgets('$tipo altera participante sem compartilhar automaticamente', (tester) async {
       tester.view.physicalSize = const Size(500, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -89,7 +92,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(find.widgetWithText(TextField, 'Nome do novo participante'), 'Pessoa Nova');
         await tester.enterText(find.widgetWithText(TextField, 'CPF do novo participante'), '52998224725');
-        await tester.tap(find.text('Compartilhar ingresso após alterar participante'));
+        expect(find.text('Compartilhar ingresso após alterar participante'), findsNothing);
         await tester.tap(find.widgetWithText(ElevatedButton, 'Alterar participante'));
         await tester.pumpAndSettle();
         expect(alteracao?['nmparticipante'], 'Pessoa Nova');
@@ -99,8 +102,8 @@ void main() {
         expect(tester.widget<OutlinedButton>(find.descendant(
           of: find.byTooltip('Alterar participante'), matching: find.byType(OutlinedButton),
         )).onPressed, isNull);
-        // Sem token, o erro confirma que o compartilhamento foi iniciado somente após salvar.
-        expect(find.text('QR Code do ingresso não disponível.'), findsOneWidget);
+        expect(find.text('QR Code do ingresso não disponível.'), findsNothing);
+        expect(find.byTooltip('Compartilhar ingresso'), findsOneWidget);
       }, () => client);
     });
   }
