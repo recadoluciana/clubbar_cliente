@@ -584,44 +584,19 @@ class _ModalidadesIngressoScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.somenteCortesia || widget.dataHoraEvento == 'Data não informada'
-                      ? widget.dataHoraEvento
-                      : 'Data: ${widget.dataHoraEvento}',
+                  widget.dataHoraEvento,
                   style: TextStyle(
-                    fontSize: widget.somenteCortesia ? 14 : 12,
-                    color: widget.somenteCortesia ? Colors.blue.shade700 : Colors.grey.shade700,
+                    fontSize: 14,
+                    color: Colors.blue.shade700,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                if (nomeSetor.isNotEmpty && (!widget.somenteCortesia || widget.eventoTemVariosSetores)) ...[
+                if (nomeSetor.isNotEmpty && widget.eventoTemVariosSetores) ...[
                   const SizedBox(height: 4),
-                  if (widget.somenteCortesia)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text('Setor: $nomeSetor', textAlign: TextAlign.right,
-                        style: const TextStyle(color: Colors.black, fontSize: 14)),
-                    )
-                  else
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.stadium_outlined,
-                        size: 16,
-                        color: Colors.blue.shade700,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'Setor: $nomeSetor',
-                          style: TextStyle(
-                            color: Colors.blue.shade800,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text('Setor: $nomeSetor', textAlign: TextAlign.right,
+                      style: const TextStyle(color: Colors.black, fontSize: 14)),
                   ),
                 ],
               ],
