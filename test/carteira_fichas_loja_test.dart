@@ -94,7 +94,8 @@ void main() {
       await tester.tap(find.text('Água'));
       await tester.pumpAndSettle();
       expect(tester.widget<QrImageView>(find.byType(QrImageView)).key, const ValueKey('CLUBBAR-PRODUTO:produto'));
-      await tester.tap(find.text('Voltar'));
+      expect(find.byKey(const ValueKey('foto-produto-qr')), findsOneWidget);
+      await tester.tap(find.byTooltip('Fechar QR Code'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Presentear produto'));
       await tester.pumpAndSettle();
