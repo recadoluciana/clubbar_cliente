@@ -22,6 +22,7 @@ class CarteiraIngressosScreen extends StatefulWidget {
   final Future<List<Map<String, dynamic>>> Function()? onAtualizar;
   final VoidCallback onVoltar;
   final bool abrirIngressoDiretamente;
+  final bool somenteAcoes;
 
   const CarteiraIngressosScreen({
     super.key,
@@ -32,11 +33,12 @@ class CarteiraIngressosScreen extends StatefulWidget {
     required this.onAtualizar,
     required this.onVoltar,
     this.abrirIngressoDiretamente = false,
+    this.somenteAcoes = false,
   });
 
   @override
   State<CarteiraIngressosScreen> createState() =>
-      _CarteiraIngressosScreenState();
+      CarteiraIngressosScreenState();
 }
 
 class _DivisoriaIngressoPainter extends CustomPainter {
@@ -66,12 +68,21 @@ class _DivisoriaIngressoPainter extends CustomPainter {
       antigo.cor != cor;
 }
 
-class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
+class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
   late final ValueNotifier<List<Map<String, dynamic>>> _itens;
   final _navigatorKey = GlobalKey<NavigatorState>();
   bool _eventoAberto = false;
   List<Map<String, dynamic>> get itensTela => _itens.value;
   final ApiService apiService = ApiService();
+
+  Future<void> abrirQr(Map<String, dynamic> item) =>
+      _abrirQrOuRetirada(context, item);
+  Future<void> compartilhar(
+    Map<String, dynamic> item, {
+    BuildContext? contextoOrigem,
+  }) => _compartilharIngresso(item, contextoOrigem: contextoOrigem);
+  Future<void> alterarParticipante(Map<String, dynamic> item) =>
+      _abrirDialogAlterarParticipante(item);
 
   static final String baseUrl = AppConfig.apiBaseUrl;
 
@@ -159,7 +170,10 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
     return ingressos;
   }
 
-  Future<void> _compartilharIngresso(Map<String, dynamic> item) async {
+  Future<void> _compartilharIngresso(
+    Map<String, dynamic> item, {
+    BuildContext? contextoOrigem,
+  }) async {
     final token = (item['qrtokenitvenda'] ?? '').toString().trim();
     final itvendaId = int.tryParse('${item['itvenda_id'] ?? 0}') ?? 0;
     if (token.isEmpty || itvendaId == 0) {
@@ -196,7 +210,8 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
           'Data e hora: $dataEvento\n'
           'Recebido de: ${widget.nomeCliente}\n\n'
           'Apresente o QR Code na entrada junto com seu documento de identificação.';
-      final caixa = context.findRenderObject() as RenderBox?;
+      final caixa =
+          (contextoOrigem ?? context).findRenderObject() as RenderBox?;
       final origem = caixa != null && caixa.hasSize
           ? caixa.localToGlobal(Offset.zero) & caixa.size
           : null;
@@ -1310,6 +1325,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.somenteAcoes) return const SizedBox.shrink();
     // A navegação entre eventos e ingressos fica dentro da carteira para
     // preservar a barra inferior e tratar o Voltar um nível por vez.
     return PopScope(
