@@ -49,6 +49,10 @@ void main() {
           : ingresso ? 'Ingresso(s) disponível(is) em sua carteira.' : 'Produto(s) disponível(is) em sua carteira.'), findsOneWidget);
       expect(find.text('Voltar à loja'), ingresso ? findsNothing : findsOneWidget);
       expect(find.text('Não, voltar à loja'), ingresso ? findsOneWidget : findsNothing);
+      if (ingresso && cortesia) {
+        expect(find.text('Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja?'), findsOneWidget);
+        expect(find.text('Sim, ver cardápio'), findsOneWidget);
+      }
       expect(find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is ConfetesPainter), findsOneWidget);
       await tester.tap(find.text('Carteira'));
       expect(MainNavigationController.abaIndex.value, 2);

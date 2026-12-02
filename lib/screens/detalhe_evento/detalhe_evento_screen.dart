@@ -1771,13 +1771,18 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     if (!mounted) return;
     final nome = (perfil['nmcliente'] ?? '').toString().trim();
     final cpf = CpfUtils.somenteNumeros((perfil['nrcpfcliente'] ?? '').toString());
-    if (nome.length < 3 || !CpfUtils.validar(cpf)) {
+    final nomeInvalido = nome.length < 3;
+    final cpfInvalido = !CpfUtils.validar(cpf);
+    if (nomeInvalido || cpfInvalido) {
+      final dadosPendentes = nomeInvalido && cpfInvalido
+          ? 'nome e CPF válidos'
+          : nomeInvalido ? 'nome completo' : 'CPF válido';
       final atualizar = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
         title: const Text('Complete seu cadastro'),
-        content: const Text('Para resgatar a cortesia, informe seu nome e CPF nos dados pessoais.'),
+        content: Text('Para resgatar a cortesia, informe seu $dadosPendentes nos dados pessoais.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Atualizar dados')),
+          TextButton(onPressed: () => Navigator.pop(c, false), style: TextButton.styleFrom(foregroundColor: Colors.red), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white), child: const Text('Atualizar dados')),
         ],
       ));
       if (atualizar == true && mounted) {
@@ -1849,10 +1854,9 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     );
     if (resgatada != true || !mounted) return;
     CarteiraBadgeNotifier.atualizar();
-    await atualizarLotes(mostrarConfirmacao: false);
-    if (!mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => PagamentoSucessoScreen(
+    PagamentoSucessoScreen.abrirResgate(
+      context,
+      tela: PagamentoSucessoScreen(
         lojaDestino: widget.loja,
         tituloAppBar: evento?.titulo ?? 'Evento',
         tituloSucesso: 'Resgate realizado com sucesso',
@@ -1860,7 +1864,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
         oferecerCardapio: true,
         resgateCortesia: true,
       ),
-    ));
+    );
   }
 
   Future<void> iniciarReserva(
