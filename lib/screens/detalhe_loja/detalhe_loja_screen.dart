@@ -456,15 +456,6 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
     return loja.nrtelloja.trim();
   }
 
-  String _resumoHorario(List<LojaHorario> horarios) {
-    if (loja.aberto24x7) {
-      return 'Aberto 24 horas, todos os dias da semana';
-    }
-    final dias = horarios.where((item) => !item.fechado).length;
-    if (dias == 0) return 'Horário de atendimento não definido';
-    return 'Horário definido para $dias ${dias == 1 ? 'dia' : 'dias'} da semana';
-  }
-
   Future<void> _mostrarHorarios(
     BuildContext context,
     List<LojaHorario> horarios,
@@ -495,6 +486,8 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                   title: Text('Aberto 24 horas'),
                   subtitle: Text('Todos os dias da semana'),
                 )
+              else if (horarios.isEmpty)
+                const Text('Horário de atendimento não definido.')
               else
                 ...horarios.map(
                   (item) => ListTile(
@@ -524,35 +517,28 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
   }
 
   Widget _horarioAtendimento(BuildContext context) {
+    if (loja.aberto24x7) {
+      return const Row(
+        children: [
+          Icon(Icons.access_time),
+          SizedBox(width: 8),
+          Expanded(child: Text('Aberto 24 horas, todos os dias da semana')),
+        ],
+      );
+    }
     return FutureBuilder<List<LojaHorario>>(
       future: _horariosFuture,
       builder: (context, snapshot) {
         final horarios = snapshot.data ?? const <LojaHorario>[];
         final carregando = snapshot.connectionState == ConnectionState.waiting;
-        final possuiInformacao =
-            loja.aberto24x7 || horarios.any((item) => !item.fechado);
-
-        return Row(
-          children: [
-            const Icon(Icons.access_time),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                carregando
-                    ? 'Carregando horários...'
-                    : _resumoHorario(horarios),
-              ),
-            ),
-            if (!carregando && possuiInformacao)
-              IconButton(
-                tooltip: 'Ver horários de atendimento',
-                onPressed: () => _mostrarHorarios(context, horarios),
-                icon: const Icon(
-                  Icons.info_outline_rounded,
-                  color: Colors.blue,
-                ),
-              ),
-          ],
+        return TextButton.icon(
+          onPressed: carregando || snapshot.hasError
+              ? null
+              : () => _mostrarHorarios(context, horarios),
+          icon: const Icon(Icons.access_time),
+          label: Text(snapshot.hasError
+              ? 'Não foi possível carregar os horários'
+              : carregando ? 'Carregando horários...' : 'Horário de funcionamento'),
         );
       },
     );

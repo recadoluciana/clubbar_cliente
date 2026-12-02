@@ -12,6 +12,35 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  for (final aberto24h in [true, false]) {
+    testWidgets('mostra horário adequado para loja 24 horas: $aberto24h', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final client = MockClient((request) async => http.Response(
+        jsonEncode(request.url.path.endsWith('/horarios')
+            ? [{'diasemana': 1, 'horaabertura': '10:00', 'horafechamento': '18:00'}]
+            : []),
+        200, headers: {'content-type': 'application/json'},
+      ));
+      await http.runWithClient(() async {
+        await tester.pumpWidget(MaterialApp(home: DetalheLojaScreen(
+          loja: Loja.fromJson({'loja_id': 8, 'nmloja': 'Loja', 'aberto24x7': aberto24h}),
+        )));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Ver horários de atendimento'), findsNothing);
+        if (aberto24h) {
+          expect(find.text('Aberto 24 horas, todos os dias da semana'), findsOneWidget);
+          expect(find.text('Horário de funcionamento'), findsNothing);
+        } else {
+          await tester.tap(find.text('Horário de funcionamento'));
+          await tester.pumpAndSettle();
+          expect(find.text('Horários de Loja'), findsOneWidget);
+          expect(find.text('Segunda-feira'), findsOneWidget);
+          expect(find.textContaining('10:00'), findsOneWidget);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, () => client);
+    });
+  }
   for (final agenda in [false, true]) {
     for (final cardapio in [false, true]) {
       testWidgets(
