@@ -65,6 +65,19 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
   bool _ingresso(Map<String, dynamic> item) =>
       '${item['idtipoproduto'] ?? ''}'.trim().toUpperCase() == 'I';
 
+  bool? _cortesia(Map<String, dynamic> item) {
+    if (_ingresso(item)) {
+      final tipo = '${item['tipopreco'] ?? item['tipoprecoingresso'] ?? ''}'.trim().toUpperCase();
+      final nome = '${item['nmpreco'] ?? item['nmprecoingresso'] ?? ''}'.trim().toUpperCase();
+      final partes = '${item['tipo_ingresso'] ?? ''}'.split(RegExp(r'\s*[•·]\s*'));
+      if (tipo == 'CORTESIA' || nome == 'CORTESIA' ||
+          partes.any((parte) => parte.trim().toUpperCase() == 'CORTESIA')) return true;
+      if (tipo.isNotEmpty || nome.isNotEmpty) return false;
+    }
+    final valor = double.tryParse('${item['vrunititvenda'] ?? ''}'.trim().replaceAll(',', '.'));
+    return valor == null ? null : valor == 0;
+  }
+
   Future<void> _executar(Future<void> Function() acao) async {
     if (_acaoEmAndamento) return;
     _acaoEmAndamento = true;
@@ -78,7 +91,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
 
   Widget _ficha(Map<String, dynamic> item) {
     final ingresso = _ingresso(item);
-    final cor = ingresso ? Colors.blue.shade700 : Colors.orange.shade800;
+    final cortesia = _cortesia(item);
+    final cor = cortesia == true
+        ? Colors.green.shade700
+        : ingresso ? Colors.blue.shade700 : Colors.orange.shade800;
     final nome =
         (ingresso ? item['nmevento'] ?? item['nmproduto'] : item['nmproduto'])
             ?.toString() ??
@@ -134,15 +150,20 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     size: 18,
                   ),
                   const SizedBox(width: 5),
-                  Text(
-                    ingresso ? 'INGRESSO' : 'PRODUTO',
-                    style: TextStyle(
-                      color: cor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        ingresso ? 'INGRESSO' : 'PRODUTO',
+                        style: TextStyle(
+                          color: cor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   if (!entrega)
                     SizedBox(
                       width: 32,
@@ -191,6 +212,15 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                cortesia == null ? 'Tipo não informado' : cortesia ? 'Cortesia' : 'Compra',
+                style: TextStyle(
+                  color: cortesia == true ? Colors.green.shade700 : Colors.grey.shade700,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               if (participante.isNotEmpty && ingresso)
@@ -327,7 +357,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 220,
-                          childAspectRatio: .68,
+                          childAspectRatio: .60,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
                         ),
