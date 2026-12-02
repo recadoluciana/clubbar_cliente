@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
 import 'package:clubbar_cliente/screens/carrinho/carrinho_screen.dart';
+import 'package:clubbar_cliente/screens/main/main_navigation_screen.dart';
+import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 import 'package:clubbar_cliente/utils/value_formatters.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,11 +63,16 @@ void main() {
       return http.Response(jsonEncode(resposta), 200, headers: {'content-type': 'application/json'});
     });
     await http.runWithClient(() async {
-      await tester.pumpWidget(MaterialApp(home: ProdutosLojaScreen(
+      MainNavigationController.limparTelasInternas();
+      MainNavigationController.abrirTela(ProdutosLojaScreen(
         loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Copo a Copo'}),
-      )));
+      ));
+      await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Chá gelado'), findsOneWidget);
+      expect(find.text('Home'), findsNothing);
+      expect(find.text('Carteira'), findsNothing);
+      expect(find.text('Cora responde'), findsNothing);
       expect(find.textContaining('Válida até'), findsNWidgets(4));
       final preco = find.byWidgetPredicate((widget) => widget is Text &&
         widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(3)) == true &&
@@ -102,6 +109,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 41);
       expect(envios.single['qt'], 1);
+      expect(find.text('Ver minha compra (1)'), findsOneWidget);
       ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('3 por ${ValueFormatters.moeda(7)}'));
@@ -116,11 +124,15 @@ void main() {
       expect(envios.last['campanha_id'], 45);
       expect(envios.last['qt'], 1);
       expect(find.text('Ver minha compra (3)'), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Ver minha compra (3)'));
       await tester.pumpAndSettle();
       expect(find.byType(CarrinhoScreen), findsOneWidget);
       expect(find.text('Finalizar pagamento'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      MainNavigationController.limparTelasInternas();
     }, () => client);
   });
   }
