@@ -2,14 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../widgets/clubbar_app_bar.dart';
+import '../../widgets/pagamento_checkout_app_bar.dart';
 import '../../widgets/reserva_tempo_banner.dart';
 
 class AsaasCheckoutScreen extends StatefulWidget {
   final String url;
   final ValueListenable<Duration>? tempoReserva;
+  final String nomeLoja;
 
-  const AsaasCheckoutScreen({super.key, required this.url, this.tempoReserva});
+  const AsaasCheckoutScreen({super.key, required this.url, this.tempoReserva, this.nomeLoja = ''});
 
   @override
   State<AsaasCheckoutScreen> createState() => _AsaasCheckoutScreenState();
@@ -64,11 +65,7 @@ class _AsaasCheckoutScreenState extends State<AsaasCheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const ClubbarAppBar(
-        titulo: 'Pagamento com cartão',
-        mostrarVoltar: true,
-        mostrarSessao: false,
-      ),
+      appBar: PagamentoCheckoutAppBar(nomeLoja: widget.nomeLoja, tempoReserva: widget.tempoReserva),
       body: Column(
         children: [
           if (widget.tempoReserva != null)
