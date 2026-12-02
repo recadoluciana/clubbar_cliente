@@ -93,12 +93,18 @@ class _CortesiasResgatadasScreenState extends State<CortesiasResgatadasScreen> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${item['nmproduto'] ?? 'Cortesia'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               Text('${compra['nmloja'] ?? 'Estabelecimento'}'),
-              if ('${item['qtitvenda'] ?? ''}'.isNotEmpty) Text('Quantidade: ${item['qtitvenda']}'),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: LayoutBuilder(builder: (context, constraints) => Row(
+                  children: List.generate((constraints.maxWidth / 7).floor(), (_) =>
+                    Container(width: 4, height: 1, margin: const EdgeInsets.only(right: 3), color: Colors.grey.shade400)),
+                )),
+              ),
               if (ingresso && '${item['nmsetor'] ?? ''}'.isNotEmpty) Text('Setor: ${item['nmsetor']}'),
               if (ingresso && '${item['nmparticipante'] ?? ''}'.isNotEmpty) Text('Participante: ${item['nmparticipante']}'),
               if (ingresso && _data(item['dtinicioevento']).isNotEmpty) Text('Evento: ${_data(item['dtinicioevento'])}'),
-              if (!ingresso && _data(item['dtvalidade']).isNotEmpty) Text('Validade: ${_data(item['dtvalidade'])}'),
-              if (_data(compra['dtcriacao']).isNotEmpty) Text('Resgate: ${_data(compra['dtcriacao'])}'),
+              if (!ingresso && _data(item['dtvalidade']).isNotEmpty) Text('Válido até: ${_data(item['dtvalidade'])}'),
+              if (_data(compra['dtcriacao']).isNotEmpty) Text('Resgatado em: ${_data(compra['dtcriacao'])}'),
               const SizedBox(height: 6),
               Text('${ingresso ? 'Ingresso' : 'Produto'} • $status', style: TextStyle(color: cancelado ? Colors.grey : usado ? Colors.green.shade700 : Colors.orange.shade800, fontWeight: FontWeight.w700)),
             ])),
