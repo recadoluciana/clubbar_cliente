@@ -321,7 +321,7 @@ void main() {
       await tester.tap(find.text(apenasCortesia ? 'Resgatar cortesia' : 'Comprar ingresso'));
       await tester.pumpAndSettle();
       verificarSetores?.call();
-      if (!setorUnico) {
+      if (!setorUnico && !(apenasCortesia && cortesiaApenasPrimeiroSetor)) {
         await tester.ensureVisible(find.text('Setor: Pista'));
         await tester.tap(find.text('Setor: Pista'));
         await tester.pumpAndSettle();
@@ -462,6 +462,25 @@ void main() {
       expect(tester.getCenter(nome).dy, lessThan(tester.getCenter(data).dy));
       expect(tester.getCenter(data).dy, lessThan(tester.getCenter(setor).dy));
     });
+  });
+
+  testWidgets('cortesia em evento com setor único mostra data azul sem setor', (tester) async {
+    await executar(tester, (_) async {
+      final data = find.text('domingo, 13/12/2099 às 13h00');
+      expect(data, findsOneWidget);
+      expect(tester.widget<Text>(data).style?.color, Colors.blue.shade700);
+      expect(find.text('Setor: Pista'), findsNothing);
+    }, cortesia: true, setorUnico: true);
+  });
+
+  testWidgets('cortesia mostra setor à direita quando o evento tem outros setores', (tester) async {
+    await executar(tester, (_) async {
+      final setor = find.text('Setor: Pista');
+      expect(setor, findsOneWidget);
+      final texto = tester.widget<Text>(setor);
+      expect(texto.style?.color, Colors.black);
+      expect(texto.textAlign, TextAlign.right);
+    }, cortesia: true, cortesiaApenasPrimeiroSetor: true);
   });
 
   testWidgets('setor mostra botão de compra no rodapé sem sacola ou navegação', (tester) async {

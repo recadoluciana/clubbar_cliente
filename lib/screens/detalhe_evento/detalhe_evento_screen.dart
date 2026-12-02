@@ -421,6 +421,7 @@ class _ModalidadesIngressoScreen extends StatefulWidget {
   final void Function(BuildContext) verificarExpiracao;
   final Future<void> Function() onAtualizar;
   final bool setorUnico;
+  final bool eventoTemVariosSetores;
   final VoidCallback? onVoltar;
 
   const _ModalidadesIngressoScreen({
@@ -444,6 +445,7 @@ class _ModalidadesIngressoScreen extends StatefulWidget {
     required this.verificarExpiracao,
     required this.onAtualizar,
     required this.setorUnico,
+    required this.eventoTemVariosSetores,
     this.onVoltar,
   });
 
@@ -582,17 +584,24 @@ class _ModalidadesIngressoScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.dataHoraEvento == 'Data não informada'
+                  widget.somenteCortesia || widget.dataHoraEvento == 'Data não informada'
                       ? widget.dataHoraEvento
                       : 'Data: ${widget.dataHoraEvento}',
                   style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade700,
+                    fontSize: widget.somenteCortesia ? 14 : 12,
+                    color: widget.somenteCortesia ? Colors.blue.shade700 : Colors.grey.shade700,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                if (nomeSetor.isNotEmpty) ...[
+                if (nomeSetor.isNotEmpty && (!widget.somenteCortesia || widget.eventoTemVariosSetores)) ...[
                   const SizedBox(height: 4),
+                  if (widget.somenteCortesia)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Text('Setor: $nomeSetor', textAlign: TextAlign.right,
+                        style: const TextStyle(color: Colors.black, fontSize: 14)),
+                    )
+                  else
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2488,6 +2497,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
             verificarExpiracao: (tela) => unawaited(_verificarExpiracaoNaSelecao(tela)),
             onAtualizar: atualizarLotes,
             setorUnico: setorUnico,
+            eventoTemVariosSetores: lotes.map((lote) => lote.nomeSetor.trim().toLowerCase()).where((nome) => nome.isNotEmpty).toSet().length > 1,
             onVoltar: voltar,
           ),
         ),
