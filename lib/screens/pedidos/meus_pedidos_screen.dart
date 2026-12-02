@@ -41,7 +41,7 @@ class MeusPedidosScreen extends StatelessWidget {
         children: [
           ClubbarPageHeader(
             titulo: lojaNome ?? 'Estabelecimento',
-            subtitulo: 'Escolha uma categoria para ver suas compras.',
+            subtitulo: '',
             imagemAvatarUrl: (lojaImagem ?? '').isEmpty
                 ? null
                 : (lojaImagem!.startsWith('http')
@@ -1078,13 +1078,6 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 12),
-          child: Text(
-            'Escolha o estabelecimento',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-        ),
         for (final entrada in grupos.entries)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
