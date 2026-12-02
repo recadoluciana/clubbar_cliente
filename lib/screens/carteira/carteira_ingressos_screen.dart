@@ -517,7 +517,7 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                   Container(
                     height: 56,
                     width: double.infinity,
-                    color: corIngresso,
+                    color: Colors.black,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
@@ -615,8 +615,9 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           child: ElevatedButton(
                             onPressed: () => Navigator.pop(dialogContext),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: corIngresso,
-                              foregroundColor: Colors.white,
+                              backgroundColor: Colors.red.shade50,
+                              foregroundColor: Colors.red.shade700,
+                              side: BorderSide(color: Colors.red.shade700),
                             ),
                             child: const Text('Voltar'),
                           ),
