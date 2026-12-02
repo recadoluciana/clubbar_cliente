@@ -129,12 +129,23 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     );
   }
 
+  void _abrirCarteira() {
+    final naNavegacaoPrincipal =
+        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
+    MainNavigationController.irParaCarteira();
+    if (naNavegacaoPrincipal) return;
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+      (_) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sucesso = widget.sucesso;
     final oferecerCardapio = sucesso &&
         widget.lojaDestino != null &&
-        (widget.oferecerCardapio || widget.tituloAppBar == 'Pagamento');
+        (widget.oferecerCardapio || widget.resgateCortesia || widget.tituloAppBar == 'Pagamento');
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
@@ -153,22 +164,6 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (sucesso && !oferecerCardapio) ...[
-                    ScaleTransition(
-                      scale: Tween<double>(begin: .85, end: 1).animate(
-                        CurvedAnimation(
-                          parent: _animacaoCelebracao,
-                          curve: const Interval(
-                            0,
-                            .08,
-                            curve: Curves.easeOutBack,
-                          ),
-                        ),
-                      ),
-                      child: const Text('🎉', style: TextStyle(fontSize: 58)),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
                   Container(
                     width: 420,
                     padding: const EdgeInsets.all(28),
@@ -186,11 +181,17 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (oferecerCardapio)
+                        if (sucesso)
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('🎉', style: TextStyle(fontSize: 52)),
+                              ScaleTransition(
+                                scale: Tween<double>(begin: .85, end: 1).animate(
+                                  CurvedAnimation(parent: _animacaoCelebracao,
+                                    curve: const Interval(0, .08, curve: Curves.easeOutBack)),
+                                ),
+                                child: const Text('🎉', style: TextStyle(fontSize: 52)),
+                              ),
                               Container(
                                 width: 76,
                                 height: 76,
@@ -360,6 +361,17 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                               ),
                             ),
                           ),
+                        if (sucesso) ...[
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: TextButton.icon(
+                              onPressed: _abrirCarteira,
+                              icon: const Icon(Icons.account_balance_wallet_outlined),
+                              label: const Text('Ver na carteira'),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

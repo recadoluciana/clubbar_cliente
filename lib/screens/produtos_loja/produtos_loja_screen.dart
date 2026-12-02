@@ -12,7 +12,7 @@ import '../../utils/horario_brasil.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/login_redirect.dart';
 import '../../widgets/clubbar_app_bar.dart';
-import '../../widgets/confetes_celebracao.dart';
+import '../pagamento/pagamento_sucesso_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import 'produto_compartilhado_screen.dart';
 import 'roleta_produto_dialog.dart';
@@ -476,7 +476,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       CarteiraBadgeNotifier.atualizar();
       await carregarDados();
       if (!mounted) return;
-      await _mostrarConfirmacaoCortesiaResgatada(produto);
+      PagamentoSucessoScreen.abrirResgate(
+        context,
+        tela: PagamentoSucessoScreen(
+          lojaDestino: widget.loja,
+          tituloAppBar: 'Resgate',
+          tituloSucesso: 'Resgate realizado com sucesso',
+          descricaoSucesso: '${produto.nmproduto} já está disponível na sua Carteira.',
+          resgateCortesia: true,
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
@@ -485,49 +494,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         setState(() => produtosEmAlteracao.remove(chaveItem));
       }
     }
-  }
-
-  Future<void> _mostrarConfirmacaoCortesiaResgatada(Produto produto) async {
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Stack(
-        alignment: Alignment.center,
-        children: [
-          AlertDialog(
-        icon: Icon(
-          Icons.check_circle_rounded,
-          color: Colors.green.shade700,
-          size: 42,
-        ),
-        title: const Text('Cortesia resgatada!'),
-        content: Text(
-          '${produto.nmproduto} já está disponível na sua Carteira.',
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Continuar no cardápio'),
-          ),
-          FilledButton.icon(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              MainNavigationController.irParaCarteira();
-            },
-            icon: const Icon(Icons.account_balance_wallet_rounded),
-            label: const Text('Ver na carteira'),
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.green.shade700,
-              foregroundColor: Colors.white,
-            ),
-          ),
-        ],
-          ),
-          const Positioned.fill(child: ConfetesCelebracao()),
-        ],
-      ),
-    );
   }
 
   List<Produto> get produtosFiltrados {

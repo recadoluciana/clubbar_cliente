@@ -23,8 +23,16 @@ void main() {
       )));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(ConfetesCelebracao), findsOneWidget);
+      expect(find.text('🎉'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(find.text('Ver na carteira'), findsOneWidget);
       expect(find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is ConfetesPainter), findsOneWidget);
+      await tester.ensureVisible(find.text('Ver na carteira'));
+      await tester.tap(find.text('Ver na carteira'));
+      expect(MainNavigationController.abaIndex.value, 2);
+      expect(MainNavigationController.telaInterna.value, isNull);
       await tester.pumpWidget(const SizedBox.shrink());
+      MainNavigationController.irParaHome();
     });
   }
 
