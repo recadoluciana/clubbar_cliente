@@ -40,7 +40,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Loja A'), findsOneWidget);
       expect(find.text('Loja B'), findsOneWidget);
-      expect(find.textContaining('Produtos ·'), findsNothing);
+      expect(find.text('Produtos: 1 · Ingressos: 1'), findsOneWidget);
+      expect(find.text('Produtos: 1 · Ingressos: 0'), findsOneWidget);
       await tester.tap(find.text('Loja A'));
       final tela = MainNavigationController.telaInterna.value as CarteiraFichasLojaScreen;
       await tester.pumpWidget(MaterialApp(home: tela));

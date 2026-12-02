@@ -219,7 +219,7 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
       agrupado[lojaId]!['total_itens'] =
           (agrupado[lojaId]!['total_itens'] as int) + qtd;
 
-      final tipo = (item['idtipoproduto'] ?? '').toString().toUpperCase();
+      final tipo = (item['idtipoproduto'] ?? '').toString().trim().toUpperCase();
 
       if (tipo == 'I') {
         agrupado[lojaId]!['total_ingressos'] =
@@ -293,6 +293,8 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
     final nome = (loja['nmloja'] ?? 'Loja').toString();
     final logo = _buildImageUrl((loja['urllogoloja'] ?? '').toString());
     final lojaId = int.tryParse('${loja['loja_id'] ?? 0}') ?? 0;
+    final produtos = int.tryParse('${loja['total_produtos'] ?? 0}') ?? 0;
+    final ingressos = int.tryParse('${loja['total_ingressos'] ?? 0}') ?? 0;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -318,14 +320,24 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
                 _logoLoja(logo),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    nome,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nome,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Produtos: $produtos · Ingressos: $ingressos',
+                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                      ),
+                    ],
                   ),
                 ),
                 const Icon(Icons.chevron_right_rounded),
