@@ -616,7 +616,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         url,
         width: 40,
         height: 40,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         errorBuilder: (_, _, _) => Container(
           width: 40,
           height: 40,
