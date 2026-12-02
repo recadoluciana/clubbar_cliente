@@ -353,6 +353,9 @@ void main() {
         expect(find.text('Comprar ingressos'), findsWidgets);
       }, setorUnico: setorUnico, verificarDetalhes: () {
         expect(find.text('Detalhes do evento'), findsOneWidget);
+        for (final item in ['Home', 'Carteira', 'Cora responde']) {
+          expect(find.text(item), findsNothing);
+        }
         expect(find.text('Casa'), findsOneWidget);
         expect(find.text('Setor: Pista'), findsNothing);
         expect(find.text('Inteira'), findsNothing);
