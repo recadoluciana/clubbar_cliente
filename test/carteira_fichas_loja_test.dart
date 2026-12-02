@@ -1,8 +1,6 @@
 import 'dart:convert';
 
 import 'package:clubbar_cliente/screens/carteira/carteira_fichas_loja_screen.dart';
-import 'package:clubbar_cliente/screens/carteira/carteira_ingressos_screen.dart';
-import 'package:clubbar_cliente/screens/carteira/carteira_loja_screen.dart';
 import 'package:clubbar_cliente/screens/carteira/carteira_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 import 'package:flutter/services.dart';
@@ -11,8 +9,23 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
+  testWidgets('ingresso já alterado mantém compartilhamento e bloqueia outra alteração', (tester) async {
+    final itens = <Map<String, dynamic>>[{
+      'itvenda_id': 11, 'idtipoproduto': 'I', 'nmevento': 'Festival',
+      'qtitvenda': 1, 'historico_participantes': [{'nmparticipantenovo': 'Ana'}],
+    }];
+    await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
+      nomeLoja: 'Loja', logoLoja: '', nomeCliente: 'Ana', itens: itens,
+      onAtualizar: () async => itens, onVoltar: () {},
+    )));
+    await tester.pumpAndSettle();
+    final botao = find.widgetWithText(TextButton, 'Participante já alterado');
+    expect(tester.widget<TextButton>(botao).onPressed, isNull);
+    expect(find.byTooltip('Compartilhar ingresso'), findsOneWidget);
+  });
   testWidgets('seleciona loja e distingue fichas de produto e ingresso', (tester) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
@@ -33,7 +46,7 @@ void main() {
         'idtipoproduto': 'P', 'nmproduto': 'Suco', 'qtitvenda': 1},
     ];
     final client = MockClient((request) async => http.Response(
-      jsonEncode(request.url.path.endsWith('/pendentes') ? itens : []), 200,
+      jsonEncode(request.url.path.endsWith('/pendentes') ? itens : <String, dynamic>{}), 200,
       headers: {'content-type': 'application/json'}));
     await http.runWithClient(() async {
       await tester.pumpWidget(const MaterialApp(home: CarteiraScreen()));
@@ -54,16 +67,27 @@ void main() {
       final grid = tester.widget<GridView>(find.byType(GridView));
       expect((grid.gridDelegate as SliverGridDelegateWithMaxCrossAxisExtent).childAspectRatio, lessThan(1));
       await tester.tap(find.text('Água'));
-      expect(MainNavigationController.telaInterna.value, isA<CarteiraLojaScreen>());
-      MainNavigationController.fecharTelaInterna();
-      await tester.tap(find.text('Festival'));
-      final ingresso = MainNavigationController.telaInterna.value as CarteiraIngressosScreen;
-      expect(ingresso.abrirIngressoDiretamente, isTrue);
-      expect(ingresso.itens.single['itvenda_id'], 11);
-      await tester.pumpWidget(MaterialApp(home: ingresso));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('ingresso-11')), findsOneWidget);
-      expect(find.text('Exibir QR Code'), findsOneWidget);
+      expect(tester.widget<QrImageView>(find.byType(QrImageView)).key, const ValueKey('CLUBBAR-PRODUTO:produto'));
+      await tester.tap(find.text('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Presentear produto'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enviar como presente'), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Festival'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(find.text('Participante: Ana'), findsOneWidget);
+      await tester.tap(find.text('Voltar'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Compartilhar ingresso'), findsOneWidget);
+      await tester.tap(find.text('Alterar participante'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nome do novo participante'), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
   });

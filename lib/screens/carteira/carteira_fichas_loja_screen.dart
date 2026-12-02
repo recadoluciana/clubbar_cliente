@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_config.dart';
-import '../../services/main_navigation_controller.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import 'carteira_ingressos_screen.dart';
@@ -34,6 +33,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
   late List<Map<String, dynamic>> _itens;
   bool _atualizando = false;
   String? _erro;
+  final _acoesProduto = GlobalKey<CarteiraLojaScreenState>();
+  final _acoesIngresso = GlobalKey<CarteiraIngressosScreenState>();
+  bool _acaoEmAndamento = false;
 
   @override
   void initState() {
@@ -63,36 +65,15 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
   bool _ingresso(Map<String, dynamic> item) =>
       '${item['idtipoproduto'] ?? ''}'.trim().toUpperCase() == 'I';
 
-  void _abrirFicha(Map<String, dynamic> item) {
-    final id = item['itvenda_id']?.toString();
-    Future<List<Map<String, dynamic>>> atualizarFicha() async {
-      final itens = await widget.onAtualizar();
-      return itens
-          .where((novo) => id != null && novo['itvenda_id']?.toString() == id)
-          .toList();
+  Future<void> _executar(Future<void> Function() acao) async {
+    if (_acaoEmAndamento) return;
+    _acaoEmAndamento = true;
+    try {
+      await acao();
+    } finally {
+      _acaoEmAndamento = false;
+      if (mounted) await _atualizar();
     }
-
-    void voltar() => MainNavigationController.fecharTelaInterna();
-    MainNavigationController.abrirTela(
-      _ingresso(item)
-          ? CarteiraIngressosScreen(
-              nomeLoja: widget.nomeLoja,
-              logoLoja: widget.logoLoja,
-              nomeCliente: widget.nomeCliente,
-              itens: [item],
-              onAtualizar: atualizarFicha,
-              onVoltar: voltar,
-              abrirIngressoDiretamente: true,
-            )
-          : CarteiraLojaScreen(
-              nomeLoja: widget.nomeLoja,
-              logoLoja: widget.logoLoja,
-              nomeCliente: widget.nomeCliente,
-              itens: [item],
-              onAtualizar: atualizarFicha,
-              onVoltar: voltar,
-            ),
-    );
   }
 
   Widget _ficha(Map<String, dynamic> item) {
@@ -110,6 +91,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         ? (item['dtinicioevento_fmt'] ?? '').toString()
         : (item['dtexpiraitvenda_fmt'] ?? '').toString();
     final participante = (item['nmparticipante'] ?? '').toString().trim();
+    final historico = item['historico_participantes'];
+    final alterado = historico is List && historico.whereType<Map>().isNotEmpty;
+    final entrega =
+        '${item['tipo_operacao'] ?? ''}'.toUpperCase() == 'DELIVERY';
     final quantidade = int.tryParse('${item['qtitvenda'] ?? 1}') ?? 1;
     Widget placeholder() => Container(
       color: cor.withValues(alpha: .08),
@@ -129,7 +114,11 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _abrirFicha(item),
+        onTap: () => _executar(
+          () => ingresso
+              ? _acoesIngresso.currentState!.abrirQr(item)
+              : _acoesProduto.currentState!.abrirQr(item),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(
@@ -153,6 +142,29 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                       fontSize: 11,
                     ),
                   ),
+                  const Spacer(),
+                  if (!entrega)
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        tooltip: ingresso
+                            ? 'Compartilhar ingresso'
+                            : 'Presentear produto',
+                        color: cor,
+                        onPressed: () => _executar(
+                          () => ingresso
+                              ? _acoesIngresso.currentState!.compartilhar(
+                                  item,
+                                  contextoOrigem: context,
+                                )
+                              : _acoesProduto.currentState!.compartilhar(item),
+                        ),
+                        icon: const Icon(Icons.ios_share_rounded),
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -200,15 +212,33 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                   '$quantidade unidades',
                   style: const TextStyle(fontSize: 11),
                 ),
-              const SizedBox(height: 3),
-              Text(
-                'Ver ficha',
-                style: TextStyle(
-                  color: cor,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
+              if (ingresso)
+                TextButton(
+                  onPressed: alterado
+                      ? null
+                      : () => _executar(
+                          () => _acoesIngresso.currentState!
+                              .alterarParticipante(item),
+                        ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: cor,
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    alignment: Alignment.centerLeft,
+                  ),
+                  child: Text(
+                    alterado
+                        ? 'Participante já alterado'
+                        : 'Alterar participante',
+                    maxLines: 2,
+                    style: TextStyle(
+                      color: alterado ? Colors.red.shade700 : cor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -238,6 +268,30 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     ),
     body: Column(
       children: [
+        Offstage(
+          child: CarteiraLojaScreen(
+            key: _acoesProduto,
+            nomeLoja: widget.nomeLoja,
+            logoLoja: widget.logoLoja,
+            nomeCliente: widget.nomeCliente,
+            itens: const [],
+            onAtualizar: widget.onAtualizar,
+            onVoltar: widget.onVoltar,
+            somenteAcoes: true,
+          ),
+        ),
+        Offstage(
+          child: CarteiraIngressosScreen(
+            key: _acoesIngresso,
+            nomeLoja: widget.nomeLoja,
+            logoLoja: widget.logoLoja,
+            nomeCliente: widget.nomeCliente,
+            itens: const [],
+            onAtualizar: widget.onAtualizar,
+            onVoltar: widget.onVoltar,
+            somenteAcoes: true,
+          ),
+        ),
         ClubbarPageHeader(
           titulo: widget.nomeLoja,
           subtitulo: 'Produtos e ingressos disponíveis',

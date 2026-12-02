@@ -22,6 +22,7 @@ class CarteiraLojaScreen extends StatefulWidget {
   final List<Map<String, dynamic>> itens;
   final Future<List<Map<String, dynamic>>> Function()? onAtualizar;
   final VoidCallback onVoltar;
+  final bool somenteAcoes;
 
   const CarteiraLojaScreen({
     super.key,
@@ -31,17 +32,23 @@ class CarteiraLojaScreen extends StatefulWidget {
     required this.itens,
     required this.onAtualizar,
     required this.onVoltar,
+    this.somenteAcoes = false,
   });
 
   @override
-  State<CarteiraLojaScreen> createState() => _CarteiraLojaScreenState();
+  State<CarteiraLojaScreen> createState() => CarteiraLojaScreenState();
 }
 
-class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
+class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
   late List<Map<String, dynamic>> itensTela;
   bool _atualizando = false;
 
   static final String baseUrl = AppConfig.apiBaseUrl;
+
+  Future<void> abrirQr(Map<String, dynamic> item) =>
+      _abrirQrOuRetirada(context, item);
+  Future<void> compartilhar(Map<String, dynamic> item) =>
+      _confirmarCompartilhamento(item);
 
   @override
   void initState() {
@@ -268,7 +275,6 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
       dadosQr: _montarDadosQr(item),
       // Validade do item da venda
       validade: (item['dtexpiraitvenda_fmt'] ?? '').toString().trim(),
-
     );
 
     if (!mounted) return;
@@ -919,6 +925,7 @@ class _CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.somenteAcoes) return const SizedBox.shrink();
     final totalUnidades = itensTela.fold<int>(0, (total, item) {
       final quantidade = int.tryParse('${item['qtitvenda'] ?? 0}') ?? 0;
 
