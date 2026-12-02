@@ -160,7 +160,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     final oferecerCardapio = sucesso &&
         widget.lojaDestino != null &&
         (widget.oferecerCardapio || widget.resgateCortesia || widget.tituloAppBar == 'Pagamento');
-    final perguntarCardapio = widget.oferecerCardapio || !widget.resgateCortesia;
+    final perguntarCardapio = widget.oferecerCardapio;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
@@ -336,12 +336,10 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
 
                         if (oferecerCardapio) ...[
                           if (perguntarCardapio) ...[
-                          Text(
-                            widget.oferecerCardapio
-                                ? 'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja/evento?'
-                                : 'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja?',
+                          const Text(
+                            'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja/evento?',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
