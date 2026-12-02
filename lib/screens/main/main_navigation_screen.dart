@@ -11,6 +11,7 @@ import '../carrinho/carrinho_screen.dart';
 import '../carteira/carteira_screen.dart';
 import '../carteira/carteira_loja_screen.dart';
 import '../carteira/carteira_ingressos_screen.dart';
+import '../carteira/carteira_fichas_loja_screen.dart';
 import '../cortesias/cortesias_disponiveis_screen.dart';
 import '../carrinho/carrinho_lojas_screen.dart';
 import '../home/home_screen.dart';
@@ -484,9 +485,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         }
         AppSnackBar.erro(
           context,
-          compraDeIngresso
-              ? 'Pagamento do ingresso não confirmado.'
-              : 'Pagamento não confirmado. Os produtos selecionados foram mantidos.',
+          compraDeIngresso ? 'Pagamento do ingresso não confirmado.' : 'Pagamento não confirmado. Os produtos selecionados foram mantidos.',
         );
       }
     } catch (_) {
@@ -648,6 +647,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 telaInterna is CortesiasDisponiveisScreen ||
                 telaInterna is PagamentoSucessoScreen ||
                 telaInterna is CarteiraScreen ||
+                telaInterna is CarteiraFichasLojaScreen ||
                 telaInterna is CarteiraLojaScreen ||
                 telaInterna is CarteiraIngressosScreen;
 

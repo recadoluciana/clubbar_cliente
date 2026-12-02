@@ -21,6 +21,7 @@ class CarteiraIngressosScreen extends StatefulWidget {
   final List<Map<String, dynamic>> itens;
   final Future<List<Map<String, dynamic>>> Function()? onAtualizar;
   final VoidCallback onVoltar;
+  final bool abrirIngressoDiretamente;
 
   const CarteiraIngressosScreen({
     super.key,
@@ -30,6 +31,7 @@ class CarteiraIngressosScreen extends StatefulWidget {
     required this.itens,
     required this.onAtualizar,
     required this.onVoltar,
+    this.abrirIngressoDiretamente = false,
   });
 
   @override
@@ -179,7 +181,9 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
         dadosQr: 'CLUBBAR-INGRESSO:$token',
         validade: dataEvento,
         nomeParticipante: (item['nmparticipante'] ?? '').toString(),
-        cpfParticipante: _formatarCpf((item['cpfparticipante'] ?? '').toString()),
+        cpfParticipante: _formatarCpf(
+          (item['cpfparticipante'] ?? '').toString(),
+        ),
       );
       if (!mounted) return;
       if (imagem == null) {
@@ -281,7 +285,12 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                   ),
                   if (impedimentoAlteracao != null) ...[
                     const SizedBox(height: 12),
-                    Text(impedimentoAlteracao, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
+                    Text(
+                      impedimentoAlteracao,
+                      style: TextStyle(
+                        color: Theme.of(dialogContext).colorScheme.error,
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 14),
                   TextField(
@@ -331,8 +340,12 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       value: compartilharAposAlterar,
-                      onChanged: (valor) => setDialogState(() => compartilharAposAlterar = valor ?? false),
-                      title: const Text('Compartilhar ingresso após alterar participante'),
+                      onChanged: (valor) => setDialogState(
+                        () => compartilharAposAlterar = valor ?? false,
+                      ),
+                      title: const Text(
+                        'Compartilhar ingresso após alterar participante',
+                      ),
                       controlAffinity: ListTileControlAffinity.leading,
                     ),
                 ],
@@ -345,43 +358,45 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                 child: const Text('Cancelar'),
               ),
               ElevatedButton(
-                onPressed: impedimentoAlteracao != null ? null : () {
-                  final nome = nomeDigitado.trim();
-                  final cpf = cpfDigitado.replaceAll(
-                    RegExp(r'[^0-9]'),
-                    '',
-                  );
+                onPressed: impedimentoAlteracao != null
+                    ? null
+                    : () {
+                        final nome = nomeDigitado.trim();
+                        final cpf = cpfDigitado.replaceAll(
+                          RegExp(r'[^0-9]'),
+                          '',
+                        );
 
-                  if (nome.isEmpty || cpf.isEmpty) {
-                    AppSnackBar.erro(
-                      dialogContext,
-                      'Informe nome e CPF do novo participante.',
-                    );
-                    return;
-                  }
+                        if (nome.isEmpty || cpf.isEmpty) {
+                          AppSnackBar.erro(
+                            dialogContext,
+                            'Informe nome e CPF do novo participante.',
+                          );
+                          return;
+                        }
 
-                  if (!CpfUtils.validar(cpf)) {
-                    AppSnackBar.erro(
-                      dialogContext,
-                      'CPF do participante inválido.',
-                    );
-                    return;
-                  }
-                  if (ehMeiaEntrada && !confirmouMeiaEntrada) {
-                    AppSnackBar.erro(
-                      dialogContext,
-                      'Confirme o direito à meia-entrada do novo participante.',
-                    );
-                    return;
-                  }
+                        if (!CpfUtils.validar(cpf)) {
+                          AppSnackBar.erro(
+                            dialogContext,
+                            'CPF do participante inválido.',
+                          );
+                          return;
+                        }
+                        if (ehMeiaEntrada && !confirmouMeiaEntrada) {
+                          AppSnackBar.erro(
+                            dialogContext,
+                            'Confirme o direito à meia-entrada do novo participante.',
+                          );
+                          return;
+                        }
 
-                  Navigator.pop(dialogContext, {
-                    'nome': nome,
-                    'cpf': cpf,
-                    'confirmar_meia_entrada': confirmouMeiaEntrada,
-                    'compartilhar': compartilharAposAlterar,
-                  });
-                },
+                        Navigator.pop(dialogContext, {
+                          'nome': nome,
+                          'cpf': cpf,
+                          'confirmar_meia_entrada': confirmouMeiaEntrada,
+                          'compartilhar': compartilharAposAlterar,
+                        });
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green,
                   foregroundColor: Colors.white,
@@ -390,7 +405,9 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
               ),
               if (impedimentoAlteracao != null)
                 TextButton.icon(
-                  onPressed: () => Navigator.pop(dialogContext, {'compartilhar_atual': true}),
+                  onPressed: () => Navigator.pop(dialogContext, {
+                    'compartilhar_atual': true,
+                  }),
                   icon: const Icon(Icons.share_outlined),
                   label: const Text('Compartilhar ingresso atual'),
                 ),
@@ -824,8 +841,7 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           ],
                         ),
                       ),
-                      ],
-
+                    ],
                   ],
                 ),
               ),
@@ -950,7 +966,10 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                       fit: BoxFit.scaleDown,
                                       child: Text(
                                         'Comprado em ${dataCompra.isEmpty ? 'Não informado' : dataCompra}',
-                                        style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: Colors.grey.shade700,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -971,13 +990,20 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                                 cpfParticipante.isEmpty
                                     ? 'CPF não informado'
                                     : 'CPF: $cpfParticipante',
-                                style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                                style: TextStyle(
+                                  color: Colors.grey.shade700,
+                                  fontSize: 12,
+                                ),
                               ),
                               if (participanteJaAlterado) ...[
                                 const SizedBox(height: 4),
                                 Text(
                                   'Participante já alterado',
-                                  style: TextStyle(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w700),
+                                  style: TextStyle(
+                                    color: Colors.red.shade700,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ],
                               if (nomeAnterior.isNotEmpty &&
@@ -1074,17 +1100,25 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.black,
                             side: const BorderSide(color: Colors.black),
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
                             minimumSize: const Size(0, 60),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                           child: const Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.swap_horiz_rounded, size: 18),
                               SizedBox(height: 2),
-                              Text('Alterar\nparticipante', textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 10, height: 1.1)),
+                              Text(
+                                'Alterar\nparticipante',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 10, height: 1.1),
+                              ),
                             ],
                           ),
                         ),
@@ -1099,17 +1133,25 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.black,
                             side: const BorderSide(color: Colors.black),
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
                             minimumSize: const Size(0, 60),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                           child: const Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.share_outlined, size: 18),
                               SizedBox(height: 2),
-                              Text('Compartilhar', textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 10)),
+                              Text(
+                                'Compartilhar',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 10),
+                              ),
                             ],
                           ),
                         ),
@@ -1121,19 +1163,28 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                         onPressed: () => _abrirQrOuRetirada(context, item),
                         style: FilledButton.styleFrom(
                           backgroundColor: corIngresso == Colors.blue.shade700
-                              ? Colors.blue.shade400 : corIngresso,
+                              ? Colors.blue.shade400
+                              : corIngresso,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
                           minimumSize: const Size(0, 60),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                         child: const Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.qr_code_2_rounded, size: 18),
                             SizedBox(height: 2),
-                            Text('Exibir QR Code', textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 10)),
+                            Text(
+                              'Exibir QR Code',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 10),
+                            ),
                           ],
                         ),
                       ),
@@ -1272,7 +1323,10 @@ class _CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
           settings: const RouteSettings(name: 'eventos-carteira'),
           builder: (context) => ValueListenableBuilder(
             valueListenable: _itens,
-            builder: (context, _, _) => _telaEventos(context),
+            builder: (context, itens, _) =>
+                widget.abrirIngressoDiretamente && widget.itens.isNotEmpty
+                ? _telaIngressosEvento(context, widget.itens.first, itens)
+                : _telaEventos(context),
           ),
         ),
       ),

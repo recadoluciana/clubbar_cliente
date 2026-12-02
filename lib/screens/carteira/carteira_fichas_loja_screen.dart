@@ -1,0 +1,288 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../config/app_config.dart';
+import '../../services/main_navigation_controller.dart';
+import '../../widgets/clubbar_app_bar.dart';
+import '../../widgets/clubbar_page_header.dart';
+import 'carteira_ingressos_screen.dart';
+import 'carteira_loja_screen.dart';
+
+class CarteiraFichasLojaScreen extends StatefulWidget {
+  const CarteiraFichasLojaScreen({
+    super.key,
+    required this.nomeLoja,
+    required this.logoLoja,
+    required this.nomeCliente,
+    required this.itens,
+    required this.onAtualizar,
+    required this.onVoltar,
+  });
+
+  final String nomeLoja;
+  final String logoLoja;
+  final String nomeCliente;
+  final List<Map<String, dynamic>> itens;
+  final Future<List<Map<String, dynamic>>> Function() onAtualizar;
+  final VoidCallback onVoltar;
+
+  @override
+  State<CarteiraFichasLojaScreen> createState() =>
+      _CarteiraFichasLojaScreenState();
+}
+
+class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
+  late List<Map<String, dynamic>> _itens;
+  bool _atualizando = false;
+  String? _erro;
+
+  @override
+  void initState() {
+    super.initState();
+    _itens = widget.itens;
+    _atualizar();
+  }
+
+  Future<void> _atualizar() async {
+    if (_atualizando) return;
+    setState(() {
+      _atualizando = true;
+      _erro = null;
+    });
+    try {
+      final itens = await widget.onAtualizar();
+      if (mounted) setState(() => _itens = itens);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _erro = 'Não foi possível atualizar a carteira.');
+      }
+    } finally {
+      if (mounted) setState(() => _atualizando = false);
+    }
+  }
+
+  bool _ingresso(Map<String, dynamic> item) =>
+      '${item['idtipoproduto'] ?? ''}'.trim().toUpperCase() == 'I';
+
+  void _abrirFicha(Map<String, dynamic> item) {
+    final id = item['itvenda_id']?.toString();
+    Future<List<Map<String, dynamic>>> atualizarFicha() async {
+      final itens = await widget.onAtualizar();
+      return itens
+          .where((novo) => id != null && novo['itvenda_id']?.toString() == id)
+          .toList();
+    }
+
+    void voltar() => MainNavigationController.fecharTelaInterna();
+    MainNavigationController.abrirTela(
+      _ingresso(item)
+          ? CarteiraIngressosScreen(
+              nomeLoja: widget.nomeLoja,
+              logoLoja: widget.logoLoja,
+              nomeCliente: widget.nomeCliente,
+              itens: [item],
+              onAtualizar: atualizarFicha,
+              onVoltar: voltar,
+              abrirIngressoDiretamente: true,
+            )
+          : CarteiraLojaScreen(
+              nomeLoja: widget.nomeLoja,
+              logoLoja: widget.logoLoja,
+              nomeCliente: widget.nomeCliente,
+              itens: [item],
+              onAtualizar: atualizarFicha,
+              onVoltar: voltar,
+            ),
+    );
+  }
+
+  Widget _ficha(Map<String, dynamic> item) {
+    final ingresso = _ingresso(item);
+    final cor = ingresso ? Colors.blue.shade700 : Colors.orange.shade800;
+    final nome =
+        (ingresso ? item['nmevento'] ?? item['nmproduto'] : item['nmproduto'])
+            ?.toString() ??
+        (ingresso ? 'Ingresso' : 'Produto');
+    final imagem = (item['urlfotoproduto'] ?? '').toString().trim();
+    final url = imagem.isEmpty || imagem.startsWith('http')
+        ? imagem
+        : '${AppConfig.apiBaseUrl}${imagem.startsWith('/') ? '' : '/'}$imagem';
+    final detalhe = ingresso
+        ? (item['dtinicioevento_fmt'] ?? '').toString()
+        : (item['dtexpiraitvenda_fmt'] ?? '').toString();
+    final participante = (item['nmparticipante'] ?? '').toString().trim();
+    final quantidade = int.tryParse('${item['qtitvenda'] ?? 1}') ?? 1;
+    Widget placeholder() => Container(
+      color: cor.withValues(alpha: .08),
+      child: Center(
+        child: Icon(
+          ingresso
+              ? Icons.confirmation_number_outlined
+              : Icons.local_drink_outlined,
+          color: cor,
+          size: 40,
+        ),
+      ),
+    );
+    return Material(
+      color: Colors.white,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _abrirFicha(item),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    ingresso
+                        ? Icons.confirmation_number_outlined
+                        : Icons.shopping_bag_outlined,
+                    color: cor,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    ingresso ? 'INGRESSO' : 'PRODUTO',
+                    style: TextStyle(
+                      color: cor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: url.isEmpty
+                        ? placeholder()
+                        : Image.network(
+                            url,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => placeholder(),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                nome,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              if (participante.isNotEmpty && ingresso)
+                Text(
+                  participante,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11),
+                ),
+              if (detalhe.isNotEmpty)
+                Text(
+                  ingresso ? detalhe : 'Válida até $detalhe',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11),
+                ),
+              if (!ingresso && quantidade > 1)
+                Text(
+                  '$quantidade unidades',
+                  style: const TextStyle(fontSize: 11),
+                ),
+              const SizedBox(height: 3),
+              Text(
+                'Ver ficha',
+                style: TextStyle(
+                  color: cor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFF6F6F6),
+    appBar: ClubbarAppBar(
+      titulo: 'Minha Carteira',
+      iconeTitulo: Icons.account_balance_wallet_rounded,
+      corIconeTitulo: Colors.amber,
+      mostrarVoltar: true,
+      mostrarLogo: false,
+      mostrarSessao: false,
+      tituloAlinhadoEsquerda: true,
+      onVoltar: widget.onVoltar,
+      actions: [
+        IconButton(
+          onPressed: _atualizando ? null : _atualizar,
+          tooltip: 'Atualizar carteira',
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
+    body: Column(
+      children: [
+        ClubbarPageHeader(
+          titulo: widget.nomeLoja,
+          subtitulo: 'Produtos e ingressos disponíveis',
+          icone: Icons.storefront_rounded,
+          imagemAvatarUrl: widget.logoLoja,
+          tamanhoAvatar: 48,
+        ),
+        if (_erro != null)
+          TextButton(
+            onPressed: _atualizar,
+            child: Text('$_erro Toque para tentar novamente.'),
+          ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _atualizar,
+            child: _itens.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      const SizedBox(height: 40),
+                      Center(
+                        child: Text(
+                          _atualizando
+                              ? 'Atualizando carteira...'
+                              : 'Não há itens disponíveis nesta loja.',
+                        ),
+                      ),
+                    ],
+                  )
+                : GridView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 220,
+                          childAspectRatio: .68,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
+                    itemCount: _itens.length,
+                    itemBuilder: (context, index) => _ficha(_itens[index]),
+                  ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
