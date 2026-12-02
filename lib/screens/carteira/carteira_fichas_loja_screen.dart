@@ -294,7 +294,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         ),
         ClubbarPageHeader(
           titulo: widget.nomeLoja,
-          subtitulo: 'Produtos e ingressos disponíveis',
+          subtitulo: 'Clique no item para exibir o QR Code',
           icone: Icons.storefront_rounded,
           imagemAvatarUrl: widget.logoLoja,
           tamanhoAvatar: 48,
