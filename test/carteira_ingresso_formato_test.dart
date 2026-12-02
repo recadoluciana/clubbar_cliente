@@ -70,7 +70,8 @@ void main() {
       await tester.tap(find.text('Exibir QR Code'));
       await tester.pumpAndSettle();
       expect(find.byType(QrImageView), findsOneWidget);
-      expect(find.text('Participante: Ana Beatriz'), findsOneWidget);
+      expect(find.descendant(of: find.byType(Dialog), matching: find.text('Ana Beatriz')), findsOneWidget);
+      expect(find.text('Participante: Ana Beatriz'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
