@@ -302,26 +302,22 @@ class _TelaSelecaoIngressosState extends State<_TelaSelecaoIngressos> {
         ],
       ),
       bottomNavigationBar: _somenteCortesia ? null : DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFF9E6), Color(0xFFFFE7A3)],
-          ),
-        ),
+        decoration: const BoxDecoration(color: Color(0xFFF6F6F6)),
         child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(width: double.infinity, child: FilledButton(
+          SizedBox(width: double.infinity, child: FilledButton.icon(
             onPressed: _comprando || widget.totalSelecionado() == 0 ? null : () async {
               setState(() => _comprando = true);
               try { await widget.onComprar(); }
               finally { if (mounted) setState(() => _comprando = false); }
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
-            child: Text('Comprar ingressos (${widget.totalSelecionado()})'),
+            style: FilledButton.styleFrom(backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white,
+              disabledBackgroundColor: Colors.grey.shade300, disabledForegroundColor: Colors.grey.shade700),
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: Text(widget.totalSelecionado() > 0 ? 'Minha compra (${widget.totalSelecionado()})' : 'Minha compra'),
           )),
           if (segundos > 0) ...[
             const SizedBox(height: 8),
@@ -539,19 +535,13 @@ class _ModalidadesIngressoScreenState
         ],
       ),
       bottomNavigationBar: widget.somenteCortesia ? null : DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFF9E6), Color(0xFFFFE7A3)],
-          ),
-        ),
+        decoration: const BoxDecoration(color: Color(0xFFF6F6F6)),
         child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(width: double.infinity, child: FilledButton(
+          SizedBox(width: double.infinity, child: FilledButton.icon(
             onPressed: _processando || widget.totalSelecionado() == 0
                 ? null
                 : () async {
@@ -562,8 +552,10 @@ class _ModalidadesIngressoScreenState
                       if (mounted) setState(() => _processando = false);
                     }
                   },
-            style: FilledButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
-            child: Text('Comprar ingressos (${widget.totalSelecionado()})'),
+            style: FilledButton.styleFrom(backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white,
+              disabledBackgroundColor: Colors.grey.shade300, disabledForegroundColor: Colors.grey.shade700),
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: Text(widget.totalSelecionado() > 0 ? 'Minha compra (${widget.totalSelecionado()})' : 'Minha compra'),
           )),
           if (segundosReserva > 0) ...[
             const SizedBox(height: 8),
