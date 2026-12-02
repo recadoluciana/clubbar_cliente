@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('diálogo do QR usa a cor da modalidade', (tester) async {
+  testWidgets('diálogo do QR tem cabeçalho preto e voltar vermelho', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -50,7 +50,7 @@ void main() {
           matching: find.byType(Container),
         ),
       );
-      expect(cabecalho.any((container) => container.color == cor), isTrue);
+      expect(cabecalho.any((container) => container.color == Colors.black), isTrue);
       final participante = tester
           .widgetList<Container>(
             find.ancestor(
@@ -71,7 +71,9 @@ void main() {
       final botao = tester.widget<ElevatedButton>(
         find.widgetWithText(ElevatedButton, 'Voltar'),
       );
-      expect(botao.style?.backgroundColor?.resolve({}), cor);
+      expect(botao.style?.backgroundColor?.resolve({}), Colors.red.shade50);
+      expect(botao.style?.foregroundColor?.resolve({}), Colors.red.shade700);
+      expect(botao.style?.side?.resolve({})?.color, Colors.red.shade700);
       await tester.tap(find.text('Voltar'));
       await tester.pumpAndSettle();
     }
