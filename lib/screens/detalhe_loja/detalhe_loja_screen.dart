@@ -388,6 +388,18 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                 ),
               ),
             ),
+            Positioned(
+              right: 20,
+              bottom: 0,
+              child: Builder(
+                builder: (shareContext) => TextButton.icon(
+                  onPressed: () => _compartilharLoja(shareContext),
+                  icon: const Icon(Icons.ios_share_rounded),
+                  label: const Text('Compartilhar'),
+                  style: TextButton.styleFrom(foregroundColor: Colors.blue.shade700),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -582,15 +594,6 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
               loja.permiteEntrega ? 'Possui delivery' : 'Não possui delivery',
               Icons.delivery_dining,
               loja.permiteEntrega ? Colors.blue : Colors.grey,
-            ),
-            Builder(
-              builder: (shareContext) => IconButton(
-                tooltip: 'Compartilhar estabelecimento',
-                onPressed: () => _compartilharLoja(shareContext),
-                icon: const Icon(Icons.ios_share_rounded),
-                color: Colors.blue.shade700,
-                visualDensity: VisualDensity.compact,
-              ),
             ),
           ],
         );
