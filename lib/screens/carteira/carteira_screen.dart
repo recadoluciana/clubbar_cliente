@@ -4,8 +4,7 @@ import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../services/carteira_badge_notifier.dart';
-import 'carteira_loja_screen.dart';
-import 'carteira_ingressos_screen.dart';
+import 'carteira_fichas_loja_screen.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../perfil/perfil_screen.dart';
 
@@ -114,19 +113,6 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
     if (loja == null) return;
 
     final itens = List<Map<String, dynamic>>.from(loja['itens'] as List);
-    final produtos = itens.where((item) {
-      return (item['idtipoproduto'] ?? '').toString().trim().toUpperCase() !=
-          'I';
-    }).toList();
-    final ingressos = itens.where((item) {
-      return (item['idtipoproduto'] ?? '').toString().trim().toUpperCase() ==
-          'I';
-    }).toList();
-
-    // Havendo os dois tipos, preservamos a tela-resumo para a pessoa escolher
-    // Produtos ou Ingressos. Com um único tipo, entramos diretamente nos itens.
-    if (produtos.isNotEmpty && ingressos.isNotEmpty) return;
-
     _itensDaLojaAbertos = true;
     final nomeLoja = (loja['nmloja'] ?? widget.nomeLojaSelecionada ?? 'Loja')
         .toString();
@@ -136,28 +122,13 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-
-      if (ingressos.isNotEmpty) {
-        MainNavigationController.abrirTela(
-          CarteiraIngressosScreen(
-            nomeLoja: nomeLoja,
-            logoLoja: logoLoja,
-            nomeCliente: nomeCliente,
-            itens: ingressos,
-            onAtualizar: () => recarregarItensDaLoja(lojaId, tipo: 'I'),
-            onVoltar: onVoltar,
-          ),
-        );
-        return;
-      }
-
       MainNavigationController.abrirTela(
-        CarteiraLojaScreen(
+        CarteiraFichasLojaScreen(
           nomeLoja: nomeLoja,
           logoLoja: logoLoja,
           nomeCliente: nomeCliente,
-          itens: produtos,
-          onAtualizar: () => recarregarItensDaLoja(lojaId, tipo: 'P'),
+          itens: itens,
+          onAtualizar: () => recarregarItensDaLoja(lojaId),
           onVoltar: onVoltar,
         ),
       );
@@ -321,106 +292,45 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
   Widget _cardLoja(Map<String, dynamic> loja) {
     final nome = (loja['nmloja'] ?? 'Loja').toString();
     final logo = _buildImageUrl((loja['urllogoloja'] ?? '').toString());
-
-    final itens = List<Map<String, dynamic>>.from(loja['itens'] as List);
-
     final lojaId = int.tryParse('${loja['loja_id'] ?? 0}') ?? 0;
-
-    final produtos = itens.where((item) {
-      return (item['idtipoproduto'] ?? '').toString().trim().toUpperCase() !=
-          'I';
-    }).toList();
-
-    final ingressos = itens.where((item) {
-      return (item['idtipoproduto'] ?? '').toString().trim().toUpperCase() ==
-          'I';
-    }).toList();
-
-    final totalProdutos = int.tryParse('${loja['total_produtos'] ?? 0}') ?? 0;
-
-    final totalIngressos = int.tryParse('${loja['total_ingressos'] ?? 0}') ?? 0;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.15),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  _logoLoja(logo),
-
-                  const SizedBox(width: 10),
-
-                  Expanded(
-                    child: Text(
-                      nome,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                      ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => MainNavigationController.abrirTela(
+            CarteiraFichasLojaScreen(
+              nomeLoja: nome,
+              logoLoja: logo,
+              nomeCliente: nomeCliente,
+              itens: List<Map<String, dynamic>>.from(loja['itens'] as List),
+              onAtualizar: () => recarregarItensDaLoja(lojaId),
+              onVoltar: MainNavigationController.fecharTelaInterna,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            child: Row(
+              children: [
+                _logoLoja(logo),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    nome,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                ],
-              ),
-
-              const SizedBox(height: 8),
-
-              Row(
-                children: [
-                  _atalhoCarteira(
-                    titulo: 'Produtos',
-                    quantidade: totalProdutos,
-                    cor: const Color(0xFFD18A00),
-                    onTap: () {
-                      MainNavigationController.abrirTela(
-                        CarteiraLojaScreen(
-                          nomeLoja: nome,
-                          logoLoja: logo,
-                          nomeCliente: nomeCliente,
-                          itens: produtos,
-                          onAtualizar: () =>
-                              recarregarItensDaLoja(lojaId, tipo: 'P'),
-                          onVoltar: () {
-                            MainNavigationController.fecharTelaInterna();
-                          },
-                        ),
-                      );
-                    },
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  _atalhoCarteira(
-                    titulo: 'Ingressos',
-                    quantidade: totalIngressos,
-                    cor: Colors.blue,
-                    onTap: () {
-                      MainNavigationController.abrirTela(
-                        CarteiraIngressosScreen(
-                          nomeLoja: nome,
-                          logoLoja: logo,
-                          nomeCliente: nomeCliente,
-                          itens: ingressos,
-                          onAtualizar: () =>
-                              recarregarItensDaLoja(lojaId, tipo: 'I'),
-                          onVoltar: () {
-                            MainNavigationController.fecharTelaInterna();
-                          },
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ],
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
           ),
         ),
       ),
@@ -519,65 +429,6 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
           else
             ...lojasResumo.map(_cardLoja),
         ],
-      ),
-    );
-  }
-
-  Widget _atalhoCarteira({
-    required String titulo,
-    required int quantidade,
-    required Color cor,
-    required VoidCallback onTap,
-  }) {
-    final ativo = quantidade > 0;
-
-    return Expanded(
-      child: Material(
-        color: ativo ? cor.withValues(alpha: 0.10) : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: ativo ? onTap : null,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 9),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: ativo
-                    ? cor.withValues(alpha: 0.30)
-                    : Colors.grey.shade200,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  titulo == 'Produtos'
-                      ? Icons.shopping_bag_outlined
-                      : Icons.confirmation_number_outlined,
-                  size: 17,
-                  color: ativo ? cor : Colors.grey.shade500,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '$titulo · $quantidade',
-                    semanticsLabel:
-                        '$titulo: $quantidade ${quantidade == 1 ? 'item' : 'itens'}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: ativo ? Colors.black87 : Colors.grey.shade500,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
