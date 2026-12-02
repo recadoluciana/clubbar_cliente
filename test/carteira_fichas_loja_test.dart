@@ -12,6 +12,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
+  for (final largura in [320.0, 500.0]) {
+    testWidgets('ações de ingresso têm espaço para toque em $largura', (tester) async {
+      tester.view.physicalSize = Size(largura, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final itens = <Map<String, dynamic>>[{
+        'idtipoproduto': 'I', 'nmevento': 'Ano Novo Hangout',
+        'nmparticipante': 'Luciana Correa', 'dtinicioevento_fmt': '31/12/2026 20:00',
+        'tipopreco': 'CORTESIA', 'qtitvenda': 1,
+      }];
+      await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
+        nomeLoja: 'Loja', logoLoja: '', nomeCliente: 'Luciana', itens: itens,
+        onAtualizar: () async => itens, onVoltar: () {},
+      )));
+      await tester.pumpAndSettle();
+      final alterar = find.widgetWithText(TextButton, 'Alterar participante');
+      final compartilhar = find.widgetWithText(TextButton, 'Compartilhar');
+      expect(tester.getSize(alterar).height, greaterThanOrEqualTo(44));
+      expect(tester.getSize(compartilhar).height, greaterThanOrEqualTo(44));
+      expect(tester.getTopLeft(compartilhar).dy - tester.getBottomLeft(alterar).dy, greaterThanOrEqualTo(4));
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets('identifica cortesias e compras em produtos e ingressos', (tester) async {
     tester.view.physicalSize = const Size(320, 1200);
     tester.view.devicePixelRatio = 1;

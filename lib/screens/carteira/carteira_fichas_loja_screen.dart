@@ -233,7 +233,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                   style: TextButton.styleFrom(
                     foregroundColor: cor,
                     padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
+                    minimumSize: const Size(0, 44),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     alignment: Alignment.centerLeft,
                   ),
@@ -249,6 +249,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     ),
                   ),
                 ),
+              if (ingresso && !entrega) const SizedBox(height: 4),
               if (!entrega)
                 Tooltip(
                   message: ingresso ? 'Compartilhar ingresso' : 'Presentear produto',
@@ -264,7 +265,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     style: TextButton.styleFrom(
                       foregroundColor: cor,
                       padding: EdgeInsets.zero,
-                      minimumSize: Size.zero,
+                      minimumSize: const Size(0, 44),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       alignment: Alignment.centerLeft,
                     ),
@@ -363,7 +364,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 220,
-                          childAspectRatio: .60,
+                          childAspectRatio: .48,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
                         ),
