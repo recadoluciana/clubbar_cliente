@@ -349,7 +349,7 @@ void main() {
   Future<void> selecionarEComprar(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Aumentar quantidade'));
     await tester.pump();
-    await tester.tap(find.text('Comprar ingressos (1)'));
+    await tester.tap(find.text('Minha compra (1)'));
     await tester.pumpAndSettle();
   }
 
@@ -421,7 +421,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
-      await tester.tap(find.text('Comprar ingressos (2)'));
+      await tester.tap(find.text('Minha compra (2)'));
       await tester.pumpAndSettle();
       expect(find.text('Pessoa Teste'), findsOneWidget);
       expect(find.text('Participante 2'), findsOneWidget);
@@ -499,15 +499,18 @@ void main() {
   testWidgets('setor mostra botão de compra no rodapé sem sacola ou navegação', (tester) async {
     await executar(tester, (_) async {
       expect(find.byTooltip('Conferir sacola'), findsNothing);
-      expect(find.text('Comprar ingressos (0)'), findsOneWidget);
+      expect(find.text('Minha compra'), findsOneWidget);
       expect(find.textContaining('Tempo para concluir a compra:'), findsNothing);
-      final botao = find.widgetWithText(FilledButton, 'Comprar ingressos (0)');
+      final botao = find.widgetWithText(FilledButton, 'Minha compra');
       expect(tester.widget<FilledButton>(botao).onPressed, isNull);
+      expect(tester.widget<FilledButton>(botao).style?.backgroundColor?.resolve({WidgetState.disabled}), Colors.grey.shade300);
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
-      expect(find.text('Comprar ingressos (2)'), findsOneWidget);
+      expect(find.text('Minha compra (2)'), findsOneWidget);
+      final botaoAtivo = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Minha compra (2)'));
+      expect(botaoAtivo.style?.backgroundColor?.resolve({}), Colors.blue.shade700);
     });
   });
 
@@ -516,13 +519,13 @@ void main() {
       expect(find.text('Adicionar'), findsNothing);
       expect(find.byTooltip('Diminuir quantidade'), findsOneWidget);
       expect(tester.widget<IconButton>(find.ancestor(of: find.byTooltip('Diminuir quantidade'), matching: find.byType(IconButton)).first).onPressed, isNull);
-      expect(find.text('Comprar ingressos (1)'), findsNothing);
+      expect(find.text('Minha compra (1)'), findsNothing);
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
-      expect(find.text('Comprar ingressos (1)'), findsOneWidget);
+      expect(find.text('Minha compra (1)'), findsOneWidget);
       expect(requests.where((r) => r.method == 'POST' && r.url.path.startsWith('/reservas-ingressos/')), isEmpty);
       expect(find.byIcon(Icons.timer_outlined), findsNothing);
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       final envio = requests.where((r) => r.method == 'POST' && r.url.path == '/reservas-ingressos/grupo').single;
       expect((jsonDecode(envio.body) as Map)['itens'], [{'lote_id': 1, 'lotepreco_id': 1, 'quantidade': 1}]);
@@ -543,8 +546,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
-      expect(find.text('Comprar ingressos (2)'), findsOneWidget);
-      await tester.tap(find.text('Comprar ingressos (2)'));
+      expect(find.text('Minha compra (2)'), findsOneWidget);
+      await tester.tap(find.text('Minha compra (2)'));
       await tester.pumpAndSettle();
       final envio = requests.where((r) => r.method == 'POST' && r.url.path == '/reservas-ingressos/grupo').single;
       expect((jsonDecode(envio.body) as Map)['itens'], [
@@ -565,7 +568,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
-      await tester.tap(find.text('Comprar ingressos (2)'));
+      await tester.tap(find.text('Minha compra (2)'));
       await tester.pumpAndSettle();
       expect(tester.widget<ParticipantesReservaScreen>(find.byType(ParticipantesReservaScreen)).prazoReserva, prazo);
       expect(find.text('Pessoa Teste'), findsOneWidget);
@@ -605,7 +608,7 @@ void main() {
       await tester.tap(find.text('Adicionar mais ingressos'));
       await tester.pumpAndSettle();
       expect(find.text('Inteira'), findsOneWidget);
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       expect(find.text('15:00'), findsNothing);
       expect(find.textContaining(RegExp(r'13:5[0-9]|14:00')), findsWidgets);
@@ -617,13 +620,13 @@ void main() {
       await selecionarEComprar(tester);
       await tester.tap(find.text('Adicionar mais ingressos'));
       await tester.pumpAndSettle();
-      expect(find.text('Comprar ingressos (1)'), findsOneWidget);
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      expect(find.text('Minha compra (1)'), findsOneWidget);
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Excluir ingresso'));
       await tester.pumpAndSettle();
       expect(find.byType(ParticipantesReservaScreen), findsNothing);
-      expect(find.text('Comprar ingressos (0)'), findsOneWidget);
+      expect(find.text('Minha compra'), findsOneWidget);
       expect(requests.where((r) => r.method == 'DELETE' && r.url.path == '/reservas-ingressos/compra-evento/20/ingressos/30'), hasLength(1));
       await selecionarEComprar(tester);
       expect(requests.where((r) => r.method == 'POST' && r.url.path == '/reservas-ingressos/grupo'), hasLength(2));
@@ -646,7 +649,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Adicionar mais ingressos'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Comprar ingressos (1)'));
+        await tester.tap(find.text('Minha compra (1)'));
         await tester.pumpAndSettle();
         expect(tester.widget<ParticipantesReservaScreen>(find.byType(ParticipantesReservaScreen)).prazoReserva, prazo);
         expect(find.text('Pessoa Teste'), findsOneWidget);
@@ -803,7 +806,7 @@ void main() {
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/30/participantes'), isEmpty);
       await tester.tap(find.text('Adicionar mais ingressos'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       expect(find.text('Participante Teste'), findsOneWidget);
       expect(tester.widget<TextField>(find.widgetWithText(TextField, 'CPF')).controller!.text.replaceAll(RegExp(r'\D'), ''), '12345678909');
@@ -846,20 +849,20 @@ void main() {
       expect(MainNavigationController.ocultarBarra.value, isTrue);
       expect(find.descendant(of: find.byType(ClubbarAppBar), matching: find.byIcon(Icons.shopping_bag_outlined)), findsNothing);
       expect(find.descendant(of: find.byType(ClubbarAppBar), matching: find.byIcon(Icons.timer_outlined)), findsNothing);
-      expect(find.text('Comprar ingressos (0)'), findsOneWidget);
+      expect(find.text('Minha compra'), findsOneWidget);
       await tester.ensureVisible(find.byTooltip('Aumentar quantidade'));
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
-      expect(find.text('Comprar ingressos (1)'), findsOneWidget);
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      expect(find.text('Minha compra (1)'), findsOneWidget);
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       expect(find.byType(ParticipantesReservaScreen), findsOneWidget);
       await tester.tap(find.text('Adicionar mais ingressos'));
       await tester.pumpAndSettle();
       expect(find.descendant(of: find.byType(ClubbarAppBar), matching: find.byIcon(Icons.shopping_bag_outlined)), findsNothing);
       expect(find.descendant(of: find.byType(ClubbarAppBar), matching: find.byIcon(Icons.timer_outlined)), findsOneWidget);
-      expect(find.text('Comprar ingressos (1)'), findsOneWidget);
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      expect(find.text('Minha compra (1)'), findsOneWidget);
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       expect(find.byType(ParticipantesReservaScreen), findsOneWidget);
       expect(requests.where((r) => r.method == 'POST' && r.url.path == '/reservas-ingressos/grupo'), hasLength(1));
@@ -872,7 +875,7 @@ void main() {
       await tester.ensureVisible(aumentar);
       await tester.tap(aumentar);
       await tester.pump();
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Adicionar mais ingressos'));
       await tester.pumpAndSettle();
@@ -881,7 +884,7 @@ void main() {
       await tester.tap(find.byTooltip('Diminuir quantidade'));
       await tester.pumpAndSettle();
       expect(find.descendant(of: controle, matching: find.text('0')), findsOneWidget);
-      expect(find.text('Comprar ingressos (0)'), findsOneWidget);
+      expect(find.text('Minha compra'), findsOneWidget);
       expect(requests.where((r) => r.method == 'DELETE' && r.url.path == '/reservas-ingressos/compra-evento/20/ingressos/30'), hasLength(1));
     }, setorUnico: true);
   });
@@ -893,11 +896,11 @@ void main() {
       await tester.pumpAndSettle();
       final controle = find.ancestor(of: find.byTooltip('Diminuir quantidade'), matching: find.byType(Row)).first;
       expect(find.descendant(of: controle, matching: find.text('1')), findsOneWidget);
-      expect(find.text('Comprar ingressos (1)'), findsOneWidget);
+      expect(find.text('Minha compra (1)'), findsOneWidget);
       final contador = find.textContaining('Tempo para concluir a compra:');
       expect(contador, findsOneWidget);
-      expect(tester.getTopLeft(contador).dy, greaterThan(tester.getBottomLeft(find.text('Comprar ingressos (1)')).dy));
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      expect(tester.getTopLeft(contador).dy, greaterThan(tester.getBottomLeft(find.text('Minha compra (1)')).dy));
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       expect(find.text('Participante 1'), findsOneWidget);
     });
@@ -909,7 +912,7 @@ void main() {
         await tester.ensureVisible(find.byTooltip('Aumentar quantidade'));
         await tester.tap(find.byTooltip('Aumentar quantidade'));
         await tester.pump();
-        await tester.tap(find.text('Comprar ingressos (1)'));
+        await tester.tap(find.text('Minha compra (1)'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Adicionar mais ingressos'));
         await tester.pumpAndSettle();
@@ -939,7 +942,7 @@ void main() {
       await tester.ensureVisible(find.byTooltip('Aumentar quantidade'));
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Adicionar mais ingressos'));
       await tester.pumpAndSettle();
@@ -984,7 +987,7 @@ void main() {
       await tester.ensureVisible(find.byTooltip('Aumentar quantidade'));
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
-      await tester.tap(find.text('Comprar ingressos (1)'));
+      await tester.tap(find.text('Minha compra (1)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Adicionar mais ingressos'));
       await tester.pumpAndSettle();
@@ -1079,7 +1082,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Cortesia'), findsOneWidget);
       expect(find.text('Inteira adicional'), findsNothing);
-      expect(find.textContaining('Comprar ingressos ('), findsNothing);
+      expect(find.textContaining('Minha compra ('), findsNothing);
       expect(find.text('Resgatar'), findsOneWidget);
     }, cortesia: true, variasModalidades: true, verificarSetores: () {});
   });
