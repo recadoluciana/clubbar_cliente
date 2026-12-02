@@ -1217,7 +1217,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                               campanhaId: int.tryParse('${campanhaCompreGanhe['campanha_id']}'),
                             )
                           : null,
-                      icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+                      icon: int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId
+                          ? const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.inventory_2_outlined, size: 15),
+                                SizedBox(width: 2),
+                                Icon(Icons.inventory_2_outlined, size: 15),
+                              ],
+                            )
+                          : const Icon(Icons.card_giftcard_rounded, size: 18),
                       label: Text(
                         'Compre 1 e ganhe ${int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId ? 'outro' : campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'} · Adicionar',
                         textAlign: TextAlign.center,
