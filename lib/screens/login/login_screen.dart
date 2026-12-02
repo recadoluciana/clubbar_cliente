@@ -357,14 +357,15 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       appBar: ClubbarAppBar(
-        mostrarVoltar: widget.mostrarVoltar,
+        mostrarVoltar: true,
         mostrarSessao: false,
-        onVoltar: widget.mostrarVoltar
-            ? () {
-                MainNavigationController.irParaHome();
-                Navigator.of(context).maybePop();
-              }
-            : null,
+        onVoltar: () {
+          MainNavigationController.irParaHome();
+          Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+            (_) => false,
+          );
+        },
       ),
       extendBodyBehindAppBar: true,
       body: Container(
@@ -604,8 +605,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               ],
                             ),
                             const SizedBox(height: 18),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 TextButton(
                                   onPressed: () async {
