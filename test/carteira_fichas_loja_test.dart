@@ -12,6 +12,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
+  testWidgets('identifica cortesias e compras em produtos e ingressos', (tester) async {
+    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final itens = <Map<String, dynamic>>[
+      {'idtipoproduto': 'I', 'nmevento': 'Ingresso cortesia', 'tipopreco': 'CORTESIA', 'qtitvenda': 1},
+      {'idtipoproduto': 'I', 'nmevento': 'Ingresso comprado', 'tipopreco': 'INTEIRA', 'vrunititvenda': 10, 'qtitvenda': 1},
+      {'idtipoproduto': 'P', 'nmproduto': 'Produto cortesia', 'vrunititvenda': 0, 'qtitvenda': 1},
+      {'idtipoproduto': 'P', 'nmproduto': 'Produto comprado', 'vrunititvenda': 5, 'qtitvenda': 1},
+      {'idtipoproduto': 'P', 'nmproduto': 'Produto sem valor', 'qtitvenda': 1},
+    ];
+    await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
+      nomeLoja: 'Loja', logoLoja: '', nomeCliente: 'Ana', itens: itens,
+      onAtualizar: () async => itens, onVoltar: () {},
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Cortesia'), findsNWidgets(2));
+    expect(find.text('Compra'), findsNWidgets(2));
+    expect(find.text('Tipo não informado'), findsOneWidget);
+    for (final texto in tester.widgetList<Text>(find.text('Cortesia'))) {
+      expect(texto.style?.color, Colors.green.shade700);
+    }
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('ingresso já alterado mantém compartilhamento e bloqueia outra alteração', (tester) async {
     final itens = <Map<String, dynamic>>[{
       'itvenda_id': 11, 'idtipoproduto': 'I', 'nmevento': 'Festival',
