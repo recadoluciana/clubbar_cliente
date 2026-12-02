@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:mercadopago_sdk_flutter/mercadopago_sdk_flutter.dart';
 
 import '../../widgets/reserva_tempo_banner.dart';
+import '../../widgets/pagamento_checkout_app_bar.dart';
 
 class MercadoPagoCardData {
   final String token;
@@ -30,6 +31,7 @@ class MercadoPagoCardScreen extends StatefulWidget {
   final double amount;
   final bool permiteParcelamento;
   final ValueListenable<Duration>? tempoReserva;
+  final String nomeLoja;
 
   const MercadoPagoCardScreen({
     super.key,
@@ -39,6 +41,7 @@ class MercadoPagoCardScreen extends StatefulWidget {
     required this.amount,
     this.permiteParcelamento = false,
     this.tempoReserva,
+    this.nomeLoja = '',
   });
 
   @override
@@ -229,7 +232,7 @@ class _MercadoPagoCardScreenState extends State<MercadoPagoCardScreen> {
   Widget build(BuildContext context) {
     final costs = _plan?.payerCosts ?? const <PayerCost>[];
     return Scaffold(
-      appBar: AppBar(title: const Text('Pagamento com cartão')),
+      appBar: PagamentoCheckoutAppBar(nomeLoja: widget.nomeLoja, tempoReserva: widget.tempoReserva),
       body: Column(
         children: [
           if (widget.tempoReserva != null)

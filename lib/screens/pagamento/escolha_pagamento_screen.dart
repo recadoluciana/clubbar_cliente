@@ -1191,6 +1191,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             payerDocument: perfil['nrcpfcliente']?.toString() ?? '',
             permiteParcelamento: false,
             tempoReserva: _tempoReservaParaCheckout,
+            nomeLoja: widget.loja.nome,
           ),
         ),
       );
@@ -1255,6 +1256,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             amount: valorCheckout,
             permiteParcelamento: false,
             tempoReserva: _tempoReservaParaCheckout,
+            nomeLoja: widget.loja.nome,
           ),
         ),
       );
@@ -1365,6 +1367,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         builder: (_) => AsaasCheckoutScreen(
           url: checkoutUrl,
           tempoReserva: _tempoReservaParaCheckout,
+          nomeLoja: widget.loja.nome,
         ),
       ),
     );
@@ -1636,6 +1639,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             builder: (_) => AsaasCheckoutScreen(
               url: checkoutUrl.toString(),
               tempoReserva: _tempoReservaParaCheckout,
+              nomeLoja: widget.loja.nome,
             ),
           ),
         );

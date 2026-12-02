@@ -8,6 +8,7 @@ import 'dart:ui_web' as ui_web;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import '../../widgets/reserva_tempo_banner.dart';
+import '../../widgets/pagamento_checkout_app_bar.dart';
 
 class MercadoPagoBrickScreen extends StatefulWidget {
   const MercadoPagoBrickScreen({
@@ -18,6 +19,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
     this.payerDocument = '',
     this.permiteParcelamento = false,
     this.tempoReserva,
+    this.nomeLoja = '',
   });
   final String publicKey;
   final double amount;
@@ -25,6 +27,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
   final String payerDocument;
   final bool permiteParcelamento;
   final ValueListenable<Duration>? tempoReserva;
+  final String nomeLoja;
   @override
   State<MercadoPagoBrickScreen> createState() => _MercadoPagoBrickScreenState();
 }
@@ -182,7 +185,7 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Pagamento com cartão')),
+    appBar: PagamentoCheckoutAppBar(nomeLoja: widget.nomeLoja, tempoReserva: widget.tempoReserva),
     body: Column(
       children: [
         if (widget.tempoReserva != null)
