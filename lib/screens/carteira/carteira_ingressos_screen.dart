@@ -7,6 +7,7 @@ import '../../services/carteira_badge_notifier.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../services/api_service.dart';
 import '../../utils/cpf_utils.dart';
+import '../../utils/date_formatters.dart';
 import '../../utils/app_snackbar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../utils/presente_image_generator.dart';
@@ -282,7 +283,6 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
     final tipoPreco = (item['tipopreco'] ?? '').toString().toUpperCase();
     final ehMeiaEntrada = tipoPreco.startsWith('MEIA');
     bool confirmouMeiaEntrada = false;
-    bool compartilharAposAlterar = false;
 
     final resultado = await showDialog<Map<String, dynamic>>(
       context: context,
@@ -351,18 +351,6 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                       controlAffinity: ListTileControlAffinity.leading,
                     ),
                   ],
-                  if (impedimentoAlteracao == null)
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: compartilharAposAlterar,
-                      onChanged: (valor) => setDialogState(
-                        () => compartilharAposAlterar = valor ?? false,
-                      ),
-                      title: const Text(
-                        'Compartilhar ingresso após alterar participante',
-                      ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                    ),
                 ],
               ),
             ),
@@ -409,7 +397,6 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           'nome': nome,
                           'cpf': cpf,
                           'confirmar_meia_entrada': confirmouMeiaEntrada,
-                          'compartilhar': compartilharAposAlterar,
                         });
                       },
                 style: ElevatedButton.styleFrom(
@@ -418,14 +405,6 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                 ),
                 child: const Text('Alterar participante'),
               ),
-              if (impedimentoAlteracao != null)
-                TextButton.icon(
-                  onPressed: () => Navigator.pop(dialogContext, {
-                    'compartilhar_atual': true,
-                  }),
-                  icon: const Icon(Icons.share_outlined),
-                  label: const Text('Compartilhar ingresso atual'),
-                ),
             ],
           ),
         );
@@ -433,10 +412,6 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
     );
 
     if (resultado == null) return;
-    if (resultado['compartilhar_atual'] == true) {
-      if (mounted) await _compartilharIngresso(item);
-      return;
-    }
 
     try {
       await apiService.alterarParticipanteItVenda(
@@ -464,9 +439,6 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
       _itens.value = List.of(itensTela);
 
       AppSnackBar.sucesso(context, 'Participante alterado com sucesso.');
-      if (resultado['compartilhar'] == true) {
-        await _compartilharIngresso(item);
-      }
     } catch (e) {
       if (!mounted) return;
 
@@ -500,6 +472,11 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
         : _primeiroTexto(item, const [
             'tipo_ingresso',
           ], padrao: 'Não informada');
+    final dataFormatada = _primeiroTexto(item, const ['dtinicioevento_fmt']);
+    final dataBruta = _primeiroTexto(item, const ['dtinicioevento']);
+    final dataEvento = dataFormatada.isNotEmpty
+        ? dataFormatada
+        : dataBruta.isEmpty ? '' : DateFormatters.dataHoraSimples(dataBruta);
     final beneficio = _primeiroTexto(item, const [
       'nmbeneficiosnapshot',
       'nmbeneficio',
@@ -569,6 +546,10 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                         Text('Setor: $setor'),
                         const SizedBox(height: 4),
                         Text('Modalidade: $modalidade'),
+                        if (dataEvento.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text('Data e hora: $dataEvento', textAlign: TextAlign.center),
+                        ],
                         if (horarioLimiteEntrada.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Container(
