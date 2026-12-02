@@ -434,11 +434,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool get entregaSelecionada => entregaDisponivel && receberNoEndereco;
 
   String get _mensagemPagamentoNaoConcluido => compraDeProdutos
-      ? 'Pagamento não concluído. O carrinho foi mantido.'
+      ? 'Pagamento não concluído. Os produtos selecionados foram mantidos.'
       : 'Pagamento do ingresso não concluído.';
 
   String get _mensagemPagamentoNaoConfirmado => compraDeProdutos
-      ? 'Pagamento não confirmado. O carrinho foi mantido.'
+      ? 'Pagamento não confirmado. Os produtos selecionados foram mantidos.'
       : 'Pagamento do ingresso não confirmado.';
 
   double get cashbackAplicado =>

@@ -217,7 +217,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   selecionado: carrinhoSelecionado,
                   usarQuantidadeDaLoja: exibirQuantidadeDaLoja,
                 ),
-                texto: 'Carrinho',
+                texto: 'Minha compra',
                 estaSelecionado: carrinhoSelecionado,
                 onTap: telaInterna is DetalheLojaScreen
                     ? () => _abrirCarrinhoDaLoja(telaInterna.loja)
@@ -303,7 +303,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (!mounted) return;
 
     if (!logado) {
-      AppSnackBar.aviso(context, 'Faça login para acessar seu carrinho');
+      AppSnackBar.aviso(context, 'Faça login para acessar sua compra');
       return;
     }
 
@@ -520,7 +520,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           context,
           compraDeIngresso
               ? 'Pagamento do ingresso não confirmado.'
-              : 'Pagamento não confirmado. O carrinho foi mantido.',
+              : 'Pagamento não confirmado. Os produtos selecionados foram mantidos.',
         );
       }
     } catch (_) {
@@ -604,7 +604,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           : CartBadgeNotifier.totalItens,
       builder: (context, totalItensCarrinho, _) {
         final icone = Icon(
-          selecionado ? Icons.shopping_cart : Icons.shopping_cart_outlined,
+          selecionado ? Icons.receipt_long : Icons.receipt_long_outlined,
         );
 
         if (totalItensCarrinho <= 0) {
@@ -678,7 +678,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         String mensagem = 'Faça login para continuar';
 
         if (index == 1) {
-          mensagem = 'Faça login para acessar seu carrinho';
+          mensagem = 'Faça login para acessar sua compra';
         } else if (index == 2) {
           mensagem = 'Faça login para acessar sua carteira';
         }

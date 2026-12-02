@@ -9,6 +9,7 @@ import '../../services/main_navigation_controller.dart';
 import '../../utils/value_formatters.dart';
 import '../pagamento/escolha_pagamento_screen.dart';
 import '../pagamento/pagamento_sucesso_screen.dart';
+import '../produtos_loja/produtos_loja_screen.dart';
 import '../../utils/app_snackbar.dart';
 import '../../widgets/clubbar_app_bar.dart';
 
@@ -304,7 +305,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         AppSnackBar.aviso(
           context,
           nomes.isEmpty
-              ? 'Os preços do carrinho foram atualizados para os valores atuais.'
+              ? 'Os preços da compra foram atualizados para os valores atuais.'
               : 'Preço atualizado para o valor atual: $nomes.',
         );
       }
@@ -323,7 +324,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     if (alterandoQuantidade) return;
 
     if (carrinhoId == null || carrinhoId == 0) {
-      AppSnackBar.erro(context, 'Carrinho inválido para remoção.');
+      AppSnackBar.erro(context, 'Não foi possível remover o produto da compra.');
       return;
     }
 
@@ -350,7 +351,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         context,
         item.quantidade > 1
             ? 'Quantidade de "${item.nome}" diminuída.'
-            : '"${item.nome}" removido do carrinho.',
+            : '"${item.nome}" removido da compra.',
       );
     } catch (e) {
       if (!mounted) return;
@@ -381,7 +382,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           content: Text(
-            'Deseja remover todas as unidades de "${item.nome}" do carrinho?',
+            'Deseja remover todas as unidades de "${item.nome}" da compra?',
           ),
           actions: [
             TextButton(
@@ -409,7 +410,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     if (!mounted) return;
 
     if (carrinhoId == null || carrinhoId == 0) {
-      AppSnackBar.erro(context, 'Carrinho inválido para remoção.');
+      AppSnackBar.erro(context, 'Não foi possível remover o produto da compra.');
       return;
     }
 
@@ -434,7 +435,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
 
       if (!mounted) return;
 
-      AppSnackBar.sucesso(context, '"${item.nome}" removido do carrinho.');
+      AppSnackBar.sucesso(context, '"${item.nome}" removido da compra.');
     } catch (e) {
       if (!mounted) return;
 
@@ -508,7 +509,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
   Future<void> abrirEscolhaPagamento() async {
     if (abrindoPagamento || alterandoQuantidade || resgatandoCortesia) return;
     if (itensCarrinho.isEmpty) {
-      AppSnackBar.aviso(context, 'Seu carrinho está vazio.');
+      AppSnackBar.aviso(context, 'Você ainda não selecionou produtos.');
       return;
     }
 
@@ -517,7 +518,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     )) {
       AppSnackBar.erro(
         context,
-        'Ingressos não podem ser pagos pelo carrinho de produtos.',
+        'Ingressos não podem ser pagos junto com produtos.',
       );
       return;
     }
@@ -909,13 +910,13 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
       child: Column(
         children: [
           Icon(
-            Icons.shopping_cart_outlined,
+            Icons.receipt_long_outlined,
             size: 64,
             color: Colors.grey.shade400,
           ),
           const SizedBox(height: 14),
           const Text(
-            'Seu carrinho está vazio',
+            'Você ainda não selecionou produtos',
             style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
@@ -938,7 +939,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
             const Icon(Icons.cloud_off, size: 56),
             const SizedBox(height: 14),
             Text(
-              erro ?? 'Erro ao carregar carrinho',
+              erro ?? 'Erro ao carregar sua compra',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16),
             ),
@@ -969,7 +970,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
           ),
         ),
         child: Text(
-          ehSomenteCortesia ? 'Resgatar cortesia' : 'Continuar para pagamento',
+          ehSomenteCortesia ? 'Resgatar cortesia' : 'Finalizar pagamento',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ),
@@ -986,14 +987,14 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     );
 
     final subtitulo = totalItens == 1
-        ? '1 item no carrinho'
-        : '$totalItens itens no carrinho';
+        ? '1 produto selecionado'
+        : '$totalItens produtos selecionados';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: ClubbarAppBar(
-        titulo: 'Meu Carrinho - ${widget.loja.nome}',
-        iconeTitulo: Icons.shopping_cart_outlined,
+        titulo: 'Minha compra - ${widget.loja.nome}',
+        iconeTitulo: Icons.receipt_long_outlined,
         corIconeTitulo: Colors.amber,
         tituloAlinhadoEsquerda: true,
         mostrarVoltar: true,
@@ -1059,7 +1060,25 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                     ),
                   ],
                 ),
-                child: _botaoPagar(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextButton(
+                      onPressed: () async {
+                        final cardapio = ProdutosLojaScreen(loja: widget.loja);
+                        if (widget.abertaNaNavegacaoPrincipal) {
+                          MainNavigationController.abrirTela(cardapio);
+                        } else {
+                          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => cardapio));
+                          if (mounted) await carregarCarrinho();
+                        }
+                      },
+                      child: const Text('Continuar escolhendo produtos'),
+                    ),
+                    _botaoPagar(),
+                  ],
+                ),
               ),
             ),
     );

@@ -113,14 +113,14 @@ void main() {
           (widget.decoration as BoxDecoration).color == const Color(0xFFFFD166));
         expect(find.textContaining('Promoção:'), findsNothing);
         expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
-            lessThan(tester.getCenter(find.text('Adicionar')).dy));
+            lessThan(tester.getCenter(find.text('Comprar')).dy));
         final quantidade = tester.getRect(find.byTooltip('Aumentar quantidade'));
-        final adicionar = tester.getRect(find.widgetWithText(ElevatedButton, 'Adicionar'));
+        final adicionar = tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar'));
         final centroDosControles = (quantidade.top + adicionar.bottom) / 2;
         expect(centroDosControles,
             closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 3));
         expect(tester.getRect(find.byTooltip('Aumentar quantidade')).right,
-            closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Adicionar')).right, 12));
+            closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar')).right, 12));
         if (tipo == 'PACOTE') {
           expect(tester.getSize(vermelho.first).height, 40);
           final botaoVermelho = find.descendant(of: vermelho.first, matching: find.byType(TextButton));
@@ -131,7 +131,7 @@ void main() {
               closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 2));
           expect(tester.getTopLeft(precoNormal).dy,
               greaterThan(tester.getTopLeft(descricao).dy));
-          expect(find.widgetWithText(ElevatedButton, 'Adicionar'), findsOneWidget);
+          expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
           await tester.tap(botaoVermelho);
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], 42);
@@ -140,7 +140,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();
-          await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));
+          await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], isNull);
           expect(enviados.last['qt'], 2);
@@ -152,12 +152,12 @@ void main() {
           expect(preco, findsOneWidget);
           expect(tester.getTopLeft(preco).dy,
               greaterThan(tester.getTopLeft(descricao).dy));
-          expect(find.text('Adicionar'), findsOneWidget);
+          expect(find.text('Comprar'), findsOneWidget);
           expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
-            lessThan(tester.getCenter(find.text('Adicionar')).dy));
+            lessThan(tester.getCenter(find.text('Comprar')).dy));
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();
-          await tester.tap(find.text('Adicionar'));
+          await tester.tap(find.text('Comprar'));
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], 42);
           expect(enviados.last['qt'], 2);

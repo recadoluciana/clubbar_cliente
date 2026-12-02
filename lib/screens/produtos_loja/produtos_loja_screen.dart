@@ -367,7 +367,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     if (clienteId == null || clienteId == 0) {
       await direcionarParaLogin(
         context,
-        mensagem: 'Faça login para adicionar itens ao carrinho.',
+        mensagem: 'Faça login para selecionar produtos para sua compra.',
       );
       return;
     }
@@ -398,8 +398,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       AppSnackBar.sucesso(
         context,
         observacao.trim().isEmpty
-            ? '"${produto.nmproduto}" adicionado ao carrinho'
-            : '"${produto.nmproduto}" adicionado ao carrinho com observação',
+            ? '"${produto.nmproduto}" incluído na compra. Continue escolhendo ou acesse Minha compra para pagar.'
+            : '"${produto.nmproduto}" incluído na compra com observação.',
       );
     } catch (e) {
       if (!mounted) return;
@@ -1228,7 +1228,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                             )
                           : const Icon(Icons.card_giftcard_rounded, size: 18),
                       label: Text(
-                        'Compre 1 e ganhe ${int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId ? 'outro' : campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'} · Adicionar',
+                        'Compre 1 e ganhe ${int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId ? 'outro' : campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'} · Comprar',
                         textAlign: TextAlign.center,
                       ),
                       style: ElevatedButton.styleFrom(
@@ -1258,9 +1258,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final podeComprar = vendasHabilitadas && !produtosEmAlteracao.contains(chave);
     final pacoteId = int.tryParse('${campanhaPacote?['campanha_id']}');
 
-    Widget adicionar(VoidCallback? acao, Color cor, {String texto = 'Adicionar'}) => TextButton.icon(
+    Widget adicionar(VoidCallback? acao, Color cor, {String texto = 'Comprar'}) => TextButton.icon(
       onPressed: acao,
-      icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
+      icon: const Icon(Icons.add_circle_outline, size: 15),
       label: Text(texto, maxLines: 1, softWrap: false),
       style: TextButton.styleFrom(
         foregroundColor: cor,
@@ -1290,7 +1290,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         !podeComprar || pacoteId == null ? null : () => adicionarProdutoAoCarrinho(
           produto, quantidade: 1, campanhaId: pacoteId),
         Colors.white,
-        texto: '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)} · Adicionar',
+        texto: '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)} · Comprar',
       ),
     );
 
@@ -1336,8 +1336,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 quantidade: quantidadesSelecionadas[chave] ?? 1,
                 campanhaId: campanhaId,
               ),
-        icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
-        label: const Text('Adicionar'),
+        icon: const Icon(Icons.add_circle_outline, size: 16),
+        label: const Text('Comprar'),
         style: _estiloBotaoProduto(
           fundo: promocao ? const Color(0xFFE57373) : const Color(0xFFFFD166),
           texto: promocao ? Colors.white : Colors.black,
@@ -1396,7 +1396,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               campanhaId: int.tryParse('${campanhaPacote!['campanha_id']}'),
             ),
       icon: const Icon(Icons.local_offer_rounded, size: 16),
-      label: const Text('Adicionar promoção ao carrinho'),
+      label: const Text('Comprar promoção'),
       style: _estiloBotaoProduto(
         fundo: const Color(0xFFE57373),
         texto: Colors.white,
@@ -1414,7 +1414,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               campanhaId: int.tryParse('${campanhaPercentual!['campanha_id']}'),
             ),
       icon: const Icon(Icons.percent_rounded, size: 17),
-      label: const Text('Adicionar promoção ao carrinho'),
+      label: const Text('Comprar promoção'),
       style: _estiloBotaoProduto(
         fundo: const Color(0xFFE57373),
         texto: Colors.white,
