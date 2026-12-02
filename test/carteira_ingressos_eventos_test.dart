@@ -111,7 +111,7 @@ void main() {
       expect(
         find.descendant(
           of: dialog,
-          matching: find.text('Participante: Participante $id'),
+          matching: find.text('Participante $id'),
         ),
         findsOneWidget,
       );
@@ -132,10 +132,15 @@ void main() {
         findsOneWidget,
       );
       final data = find.descendant(of: dialog, matching: find.text('Data e hora: 13/12/2026 13:00'));
+      final nome = find.descendant(of: dialog, matching: find.text('Participante $id'));
+      final cpf = find.descendant(of: dialog, matching: find.text('123.456.789-09'));
+      expect(tester.widget<Text>(nome).style?.fontWeight, FontWeight.bold);
+      expect(tester.widget<Text>(cpf).style?.fontWeight, FontWeight.bold);
+      expect(tester.getTopLeft(cpf).dy, greaterThan(tester.getTopLeft(nome).dy));
       final modalidade = find.descendant(of: dialog, matching: find.text(id == 3 ? 'Modalidade: Cortesia' : 'Modalidade: Inteira'));
       expect(data, findsOneWidget);
       expect(tester.getTopLeft(data).dy, greaterThan(tester.getTopLeft(modalidade).dy));
-      await tester.tap(find.text('Voltar'));
+      await tester.tap(find.byTooltip('Fechar QR Code'));
       await tester.pumpAndSettle();
     }
     expect(tester.takeException(), isNull);

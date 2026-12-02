@@ -104,8 +104,8 @@ void main() {
       await tester.tap(find.text('Festival'));
       await tester.pumpAndSettle();
       expect(find.byType(QrImageView), findsOneWidget);
-      expect(find.text('Participante: Ana'), findsOneWidget);
-      await tester.tap(find.text('Voltar'));
+      expect(find.descendant(of: find.byType(Dialog), matching: find.text('Ana')), findsOneWidget);
+      await tester.tap(find.byTooltip('Fechar QR Code'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Compartilhar ingresso'), findsOneWidget);
       await tester.tap(find.text('Alterar participante'));
