@@ -16,6 +16,15 @@ import '../../widgets/clubbar_page_header.dart';
 import '../../widgets/prazo_expirado_dialog.dart';
 import 'pagamento_sucesso_screen.dart';
 
+Color corPrazoPix(Duration restante, Duration validade) {
+  if (restante <= const Duration(minutes: 1)) return Colors.red;
+  if (restante <= const Duration(minutes: 5) &&
+      restante.inMilliseconds <= validade.inMilliseconds / 2) {
+    return Colors.amber;
+  }
+  return Colors.green;
+}
+
 class PixPagamentoScreen extends StatefulWidget {
   final Loja loja;
   final Map<String, dynamic> pagamento;
@@ -289,8 +298,8 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
 
   double get _progressoExpiracao {
     final total = _duracaoValidade.inMilliseconds;
-    if (total <= 0) return 1;
-    return (1 - _tempoRestante.inMilliseconds / total).clamp(0.0, 1.0);
+    if (total <= 0) return 0;
+    return (_tempoRestante.inMilliseconds / total).clamp(0.0, 1.0);
   }
 
   String get _tempoRestanteFormatado {
@@ -302,7 +311,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
 
   Widget _barraExpiracao() {
     final urgente = _tempoRestante <= const Duration(minutes: 1);
-    final cor = urgente ? Colors.red : Colors.green;
+    final cor = corPrazoPix(_tempoRestante, _duracaoValidade);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
