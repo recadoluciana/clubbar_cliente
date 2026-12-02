@@ -522,7 +522,7 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                       alignment: Alignment.center,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          padding: const EdgeInsets.symmetric(horizontal: 52),
                           child: Text(
                             nomeEvento,
                             textAlign: TextAlign.center,
@@ -533,6 +533,14 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                               fontSize: 16,
                               fontWeight: FontWeight.normal,
                             ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 4,
+                          child: IconButton(
+                            tooltip: 'Fechar QR Code',
+                            onPressed: () => Navigator.pop(dialogContext),
+                            icon: const Icon(Icons.close, color: Colors.white),
                           ),
                         ),
                       ],
@@ -587,10 +595,18 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                           ),
                           child: Column(
                             children: [
-                              Text('Participante: $nomeParticipante'),
+                              Text(
+                                nomeParticipante,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
                               if (cpfParticipante.isNotEmpty) ...[
                                 const SizedBox(height: 4),
-                                Text(cpfParticipante),
+                                Text(
+                                  cpfParticipante,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                ),
                               ],
                             ],
                           ),
@@ -607,19 +623,6 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                             data: qrData,
                             size: 200,
                             backgroundColor: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () => Navigator.pop(dialogContext),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.red.shade50,
-                              foregroundColor: Colors.red.shade700,
-                              side: BorderSide(color: Colors.red.shade700),
-                            ),
-                            child: const Text('Voltar'),
                           ),
                         ),
                       ],

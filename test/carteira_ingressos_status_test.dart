@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('diálogo do QR tem cabeçalho preto e voltar vermelho', (tester) async {
+  testWidgets('diálogo do QR fecha pelo X no cabeçalho preto', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -54,7 +54,7 @@ void main() {
       final participante = tester
           .widgetList<Container>(
             find.ancestor(
-              of: find.text('Participante: Não informado'),
+              of: find.text('Não informado'),
               matching: find.byType(Container),
             ),
           )
@@ -68,13 +68,11 @@ void main() {
         (decoracao.border as Border).top.color,
         cor.withValues(alpha: 0.35),
       );
-      final botao = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Voltar'),
-      );
-      expect(botao.style?.backgroundColor?.resolve({}), Colors.red.shade50);
-      expect(botao.style?.foregroundColor?.resolve({}), Colors.red.shade700);
-      expect(botao.style?.side?.resolve({})?.color, Colors.red.shade700);
-      await tester.tap(find.text('Voltar'));
+      expect(find.text('Voltar'), findsNothing);
+      final fechar = find.byTooltip('Fechar QR Code');
+      expect(fechar, findsOneWidget);
+      expect(tester.getCenter(fechar).dx, greaterThan(tester.getCenter(find.text(i == 0 ? 'Cortesia' : 'Inteira').last).dx));
+      await tester.tap(fechar);
       await tester.pumpAndSettle();
     }
   });
