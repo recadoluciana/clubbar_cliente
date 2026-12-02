@@ -17,18 +17,16 @@ class ComprasCortesiasScreen extends StatelessWidget {
     backgroundColor: const Color(0xFFF6F6F6),
     appBar: const ClubbarAppBar(titulo: 'Minhas compras e cortesias', mostrarVoltar: true, mostrarSessao: false),
     body: ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('Selecione o que deseja consultar', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 16),
-      _opcao('Compras realizadas', 'Consulte suas compras e cancelamentos.', Icons.receipt_long_rounded, Colors.orange, () => MainNavigationController.abrirTela(const MeusPedidosScreen())),
+      _opcao('Compras realizadas', Icons.receipt_long_rounded, Colors.orange, () => MainNavigationController.abrirTela(const MeusPedidosScreen())),
       const SizedBox(height: 12),
-      _opcao('Cortesias resgatadas', 'Veja ingressos e produtos gratuitos.', Icons.card_giftcard_rounded, Colors.green, () => MainNavigationController.abrirTela(const CortesiasResgatadasScreen())),
+      _opcao('Cortesias resgatadas', Icons.card_giftcard_rounded, Colors.green, () => MainNavigationController.abrirTela(const CortesiasResgatadasScreen())),
     ]),
   );
 
-  Widget _opcao(String titulo, String descricao, IconData icone, Color cor, VoidCallback onTap) => Card(
+  Widget _opcao(String titulo, IconData icone, Color cor, VoidCallback onTap) => Card(
     child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       leading: Icon(icone, color: cor, size: 30), title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(descricao), trailing: const Icon(Icons.chevron_right_rounded), onTap: onTap),
+      trailing: const Icon(Icons.chevron_right_rounded), onTap: onTap),
   );
 }
 

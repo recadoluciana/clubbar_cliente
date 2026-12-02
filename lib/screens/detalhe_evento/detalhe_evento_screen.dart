@@ -916,12 +916,12 @@ class _ModalidadesIngressoScreenState
                           children: [
                             const Text(
                               'Limite de 1 ingresso por pessoa/CPF.',
-                              style: TextStyle(fontSize: 11, color: Colors.black),
+                              style: TextStyle(fontSize: 13, color: Colors.black),
                             ),
                             if (_cortesiaResgatada)
                               Text(
                                 'Você já resgatou esta cortesia.',
-                                style: TextStyle(fontSize: 11, color: Colors.red.shade700),
+                                style: TextStyle(fontSize: 13, color: Colors.red.shade700),
                               ),
                           ],
                         ),
