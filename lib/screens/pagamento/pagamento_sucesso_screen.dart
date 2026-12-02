@@ -11,6 +11,7 @@ import '../../widgets/confetes_celebracao.dart';
 import '../detalhe_loja/detalhe_loja_screen.dart';
 import '../main/main_navigation_screen.dart';
 import '../produtos_loja/produtos_loja_screen.dart';
+import '../atendimento_cora/atendimento_cora_screen.dart';
 
 class PagamentoSucessoScreen extends StatefulWidget {
   final bool sucesso;
@@ -140,12 +141,26 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     );
   }
 
+  void _abrirCora() {
+    final naNavegacaoPrincipal =
+        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
+    MainNavigationController.irParaHome();
+    MainNavigationController.abrirTela(const AtendimentoCoraScreen());
+    if (!naNavegacaoPrincipal) {
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        (_) => false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final sucesso = widget.sucesso;
     final oferecerCardapio = sucesso &&
         widget.lojaDestino != null &&
         (widget.oferecerCardapio || widget.resgateCortesia || widget.tituloAppBar == 'Pagamento');
+    final perguntarCardapio = widget.oferecerCardapio || !widget.resgateCortesia;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
@@ -155,6 +170,30 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
         mostrarVoltar: false,
         mostrarSessao: false,
       ),
+      bottomNavigationBar: context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null
+          ? null
+          : BottomNavigationBar(
+              currentIndex: 0,
+              onTap: (indice) {
+                if (indice == 0) {
+                  MainNavigationController.irParaHome();
+                  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const MainNavigationScreen()), (_) => false);
+                } else if (indice == 1) {
+                  _abrirCarteira();
+                } else {
+                  _abrirCora();
+                }
+              },
+              items: [
+                const BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
+                const BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), label: 'Carteira'),
+                BottomNavigationBarItem(
+                  icon: Image.asset('assets/images/corujao.png', width: 22, height: 22),
+                  label: 'Cora responde',
+                ),
+              ],
+            ),
 
       body: Stack(
         children: [
@@ -229,8 +268,9 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
 
                         Text(
                           sucesso
-                              ? (widget.tituloSucesso ??
-                                    'Pagamento realizado com sucesso')
+                              ? (widget.resgateCortesia
+                                    ? 'Resgate realizado com sucesso!'
+                                    : 'Compra realizada com sucesso!')
                               : 'Pagamento cancelado pelo cliente',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
@@ -239,7 +279,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                           ),
                         ),
 
-                        if (sucesso && !widget.resgateCortesia && widget.cashbackGerado > 0) ...[
+                        if (sucesso && !widget.resgateCortesia && !widget.oferecerCardapio && widget.cashbackGerado > 0) ...[
                           const SizedBox(height: 18),
                           Container(
                             width: double.infinity,
@@ -259,7 +299,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    'Você ganhou ${_moeda(widget.cashbackGerado)} de cashback para usar em próximas compras neste estabelecimento, conforme as regras de utilização e liberação.',
+                                    'Você ganhou ${_moeda(widget.cashbackGerado)} de cashback para usar nas próximas compras nesta loja.',
                                     style: const TextStyle(
                                       fontSize: 15,
                                       height: 1.4,
@@ -276,8 +316,13 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
 
                         Text(
                           sucesso
-                              ? (widget.descricaoSucesso ??
-                                    'Acompanhe sua compra através de sua carteira.')
+                              ? (widget.resgateCortesia
+                                    ? (widget.oferecerCardapio
+                                        ? 'Ingresso disponível em sua carteira.'
+                                        : widget.descricaoSucesso ?? 'Produto disponível em sua carteira.')
+                                    : widget.oferecerCardapio
+                                        ? 'Ingresso(s) disponível(is) em sua carteira.'
+                                        : 'Produto(s) disponível(is) em sua carteira.')
                               : 'Não foi possível concluir o pagamento. Você pode tentar novamente com os produtos selecionados.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -290,9 +335,9 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                         const SizedBox(height: 26),
 
                         if (oferecerCardapio) ...[
-                          if (widget.oferecerCardapio) ...[
+                          if (perguntarCardapio) ...[
                           const Text(
-                            'Deseja conhecer a lista de produtos à venda para este evento/bar?',
+                            'Deseja ver a lista de produtos à venda e eventuais promoções e cortesias nesta loja?',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 16,
@@ -322,16 +367,14 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                               ),
                             ),
                           ),
-                          if (widget.oferecerCardapio) ...[
                           const SizedBox(height: 10),
                           SizedBox(
                             width: double.infinity,
                             child: TextButton(
                               onPressed: _voltarAoApp,
-                              child: const Text('Não, voltar para a loja'),
+                              child: Text(widget.oferecerCardapio ? 'Não, voltar à loja' : 'Voltar à loja'),
                             ),
                           ),
-                          ],
                         ] else
                           SizedBox(
                             width: double.infinity,
@@ -361,17 +404,6 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                               ),
                             ),
                           ),
-                        if (sucesso) ...[
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            width: double.infinity,
-                            child: TextButton.icon(
-                              onPressed: _abrirCarteira,
-                              icon: const Icon(Icons.account_balance_wallet_outlined),
-                              label: const Text('Ver na carteira'),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),

@@ -482,7 +482,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           lojaDestino: widget.loja,
           tituloAppBar: 'Resgate',
           tituloSucesso: 'Resgate realizado com sucesso',
-          descricaoSucesso: '${produto.nmproduto} já está disponível na sua Carteira.',
+          descricaoSucesso: 'Produto ${produto.nmproduto} disponível em sua carteira.',
           resgateCortesia: true,
         ),
       );

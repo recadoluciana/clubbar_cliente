@@ -1157,7 +1157,7 @@ void main() {
       expect(corpo['quantidade'], 1);
       expect(corpo['participante']['cpf'], '12345678909');
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-      expect(find.text('Resgate realizado com sucesso'), findsOneWidget);
+      expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
     }, cortesia: true);
   });
 
@@ -1185,7 +1185,7 @@ void main() {
       await tester.pump();
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/resgate-cortesia'), hasLength(1));
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-      expect(find.text('Resgate realizado com sucesso'), findsOneWidget);
+      expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
     }, cortesia: true, cortesiaComPrecoIncorreto: true);
   });
 
@@ -1396,7 +1396,7 @@ void main() {
               expect(find.text(item), findsOneWidget);
             }
             expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
-            expect(find.text('Resgate realizado com sucesso'), findsOneWidget);
+            expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
             expect(find.text('Festival'), findsOneWidget);
             expect(find.text('🎉'), findsOneWidget);
             expect(
@@ -1494,7 +1494,7 @@ void main() {
               await tester.pumpAndSettle();
               expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
               expect(
-                find.text('Pagamento realizado com sucesso'),
+                find.text('Compra realizada com sucesso!'),
                 findsOneWidget,
               );
               expect(
@@ -1505,7 +1505,7 @@ void main() {
                 find.byType(MainNavigationScreen, skipOffstage: false),
                 findsOneWidget,
               );
-              expect(find.text('Home'), findsNothing);
+              expect(find.text('Home'), findsOneWidget);
               return;
             }
             await tester.tap(find.byIcon(Icons.arrow_back));

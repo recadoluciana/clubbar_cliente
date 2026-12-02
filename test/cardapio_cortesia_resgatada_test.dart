@@ -96,9 +96,9 @@ void main() {
           await tester.tap(find.widgetWithText(ElevatedButton, 'Resgatar'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.text('Resgate realizado com sucesso'), findsOneWidget);
+          expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
           expect(find.byType(ConfetesCelebracao), findsOneWidget);
-          expect(find.text('Ver na carteira'), findsOneWidget);
+          expect(find.text('Carteira'), findsOneWidget);
           expect(find.text('Voltar ao cardápio'), findsOneWidget);
           await tester.tap(find.text('Voltar ao cardápio'));
           expect(MainNavigationController.telaInterna.value, isA<ProdutosLojaScreen>());
