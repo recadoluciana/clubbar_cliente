@@ -373,7 +373,7 @@ void main() {
       }, setorUnico: setorUnico, verificarDetalhes: () {
         expect(find.text('Detalhes do evento'), findsOneWidget);
         for (final item in ['Home', 'Carteira', 'Cora responde']) {
-          expect(find.text(item), findsNothing);
+          expect(find.text(item), findsOneWidget);
         }
         expect(find.text('Casa'), findsOneWidget);
         expect(find.text('Setor: Pista'), findsNothing);
