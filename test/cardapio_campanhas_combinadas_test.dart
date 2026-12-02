@@ -15,8 +15,8 @@ void main() {
   testWidgets('as quatro campanhas ficam visíveis e independentes em $largura', (tester) async {
     final mesmoProduto = largura == 320.0;
     final textoCompreGanhe = mesmoProduto
-        ? 'Compre 1 e ganhe outro · Adicionar'
-        : 'Compre 1 e ganhe Chaveiro · Adicionar';
+        ? 'Compre 1 e ganhe outro · Comprar'
+        : 'Compre 1 e ganhe Chaveiro · Comprar';
     tester.view.physicalSize = Size(largura, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -70,7 +70,7 @@ void main() {
       expect(find.text('Girar'), findsOneWidget);
       expect(find.text('Cortesia'), findsOneWidget);
       final quantidade = find.byTooltip('Aumentar quantidade');
-      final adicionar = find.widgetWithText(ElevatedButton, 'Adicionar');
+      final adicionar = find.widgetWithText(ElevatedButton, 'Comprar');
       final aviso = find.text('1 resgate por pessoa e por promoção.');
       expect(tester.getCenter(quantidade).dy, lessThan(tester.getCenter(adicionar).dy));
       expect(tester.getTopLeft(adicionar).dx, greaterThan(tester.getTopLeft(aviso).dx));
@@ -94,7 +94,7 @@ void main() {
       expect(tester.getCenter(prazoPacote).dx, closeTo(tester.getCenter(pacote).dx, 16));
       expect(tester.getCenter(prazoCortesia).dx, closeTo(tester.getCenter(cortesia).dx, 5));
       expect(find.text(textoCompreGanhe), findsOneWidget);
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Adicionar'));
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 41);
       expect(envios.single['qt'], 1);

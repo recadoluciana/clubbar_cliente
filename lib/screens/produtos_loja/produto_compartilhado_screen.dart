@@ -258,7 +258,7 @@ class _ProdutoCompartilhadoScreenState
       if (clienteId == null || clienteId == 0) {
         await direcionarParaLogin(
           context,
-          mensagem: 'Faça login para adicionar o produto ao carrinho.',
+          mensagem: 'Faça login para selecionar o produto para sua compra.',
         );
         return;
       }
@@ -286,8 +286,8 @@ class _ProdutoCompartilhadoScreenState
       AppSnackBar.sucesso(
         context,
         quantidade == 1
-            ? 'Produto adicionado ao carrinho.'
-            : '$quantidade produtos adicionados ao carrinho.',
+            ? 'Produto incluído na compra.'
+            : '$quantidade produtos incluídos na compra.',
       );
 
       MainNavigationController.abrirTela(
@@ -325,13 +325,13 @@ class _ProdutoCompartilhadoScreenState
                   color: Colors.black,
                 ),
               )
-            : const Icon(Icons.add_shopping_cart_rounded),
+            : const Icon(Icons.add_circle_outline),
         label: Text(
           !vendasHabilitadas
               ? 'Vendas indisponíveis no momento'
               : _ehCortesia
               ? 'Resgatar cortesia'
-              : 'Adicionar $_quantidade ao carrinho',
+              : 'Comprar $_quantidade',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         style: ElevatedButton.styleFrom(

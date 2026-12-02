@@ -17,7 +17,7 @@ class CartBadgeAction extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: CartBadgeNotifier.totalItens,
       builder: (context, totalItensCarrinho, _) {
-        Widget icon = const Icon(Icons.shopping_cart_outlined);
+        Widget icon = const Icon(Icons.receipt_long_outlined);
 
         if (totalItensCarrinho > 0) {
           icon = Badge(
@@ -30,12 +30,12 @@ class CartBadgeAction extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            child: const Icon(Icons.shopping_cart_outlined),
+            child: const Icon(Icons.receipt_long_outlined),
           );
         }
 
         return IconButton(
-          tooltip: 'Carrinho',
+          tooltip: 'Minha compra',
           onPressed: () {
             Navigator.push(
               context,

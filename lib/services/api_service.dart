@@ -21,6 +21,25 @@ typedef ResultadoGiro = ({int resgateId, int percentual});
 class ApiService {
   static final String baseUrl = AppConfig.apiBaseUrl;
 
+  String _mensagemDeCompra(String mensagem) {
+    final texto = mensagem.toLowerCase();
+    if (texto == 'carrinho vazio' || texto == 'carrinho sem itens') {
+      return 'Você ainda não selecionou produtos.';
+    }
+    if (texto.startsWith('carrinho inválido') ||
+        texto.startsWith('carrinho invalido') ||
+        texto.startsWith('carrinho não encontrado') ||
+        texto.startsWith('carrinho nao encontrado')) {
+      return 'Não foi possível localizar sua compra. Atualize a tela e tente novamente.';
+    }
+    return mensagem
+        .replaceAll(RegExp('no carrinho', caseSensitive: false), 'na compra')
+        .replaceAll(RegExp('do carrinho', caseSensitive: false), 'da compra')
+        .replaceAll(RegExp('ao carrinho', caseSensitive: false), 'à compra')
+        .replaceAll(RegExp('este carrinho', caseSensitive: false), 'Esta compra')
+        .replaceAll(RegExp('carrinho', caseSensitive: false), 'compra');
+  }
+
   bool erroDeSessao(Object erro) {
     final texto = erro.toString().toLowerCase();
     return texto.contains('token inválido') ||
@@ -87,7 +106,7 @@ class ApiService {
           )) {
             return 'Não foi possível preparar este ingresso. Atualize a tela e tente novamente.';
           }
-          return detail;
+          return _mensagemDeCompra(detail);
         }
 
         if (detail is Map) {

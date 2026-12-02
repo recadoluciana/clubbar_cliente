@@ -21,12 +21,14 @@ void main() {
       Object body = <String, dynamic>{};
       if (request.method == 'DELETE') presente = false;
       if (request.url.path.endsWith('/carrinho/itens')) {
-        body = {'carrinho_id': 5, 'itens': presente ? [
-          {'itcarrinho_id': 7, 'produto_id': 3, 'cardapioitem_id': 10,
+        body = {'carrinho_id': 5, 'itens': [
+          if (presente) {'itcarrinho_id': 7, 'produto_id': 3, 'cardapioitem_id': 10,
             'campanha_id': 4, 'tipo_campanha': 'COMPRE_GANHE',
             'produto_brinde_id': 8, 'nmproduto_brinde': 'Chaveiro',
             'nmproduto': 'Cerveja', 'qt': 1, 'vrprecoprod': 10, 'vrprecofinal': 10},
-        ] : []};
+          {'itcarrinho_id': 8, 'produto_id': 9, 'nmproduto': 'Água',
+            'qt': 1, 'vrprecoprod': 5, 'vrprecofinal': 5},
+        ]};
       }
       return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
     });
@@ -36,8 +38,12 @@ void main() {
       )));
       await tester.pumpAndSettle();
       expect(find.text('Cerveja'), findsOneWidget);
+      expect(find.text('Água'), findsOneWidget);
+      expect(find.text('Minha compra - Teste'), findsOneWidget);
+      expect(find.text('Continuar escolhendo produtos'), findsOneWidget);
+      expect(find.text('Finalizar pagamento'), findsOneWidget);
       expect(find.text('+ Chaveiro de brinde'), findsOneWidget);
-      await tester.tap(find.byTooltip('Remover item'));
+      await tester.tap(find.byTooltip('Remover item').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remover').last);
       await tester.pumpAndSettle();
@@ -45,6 +51,7 @@ void main() {
       expect(removido.url.queryParameters['campanha_id'], '4');
       expect(removido.url.queryParameters['produto_brinde_id'], '8');
       expect(find.text('+ Chaveiro de brinde'), findsNothing);
+      expect(find.text('Água'), findsOneWidget);
     }, () => client);
   });
 }

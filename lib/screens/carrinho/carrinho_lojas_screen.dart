@@ -185,8 +185,8 @@ class _CarrinhoLojasScreenState extends State<CarrinhoLojasScreen> {
                       const SizedBox(height: 5),
                       Text(
                         qtItens == 1
-                            ? '1 item no carrinho'
-                            : '$qtItens itens no carrinho',
+                            ? '1 produto selecionado'
+                            : '$qtItens produtos selecionados',
                         style: TextStyle(
                           color: Colors.blue,
                           fontSize: 12,
@@ -197,7 +197,7 @@ class _CarrinhoLojasScreenState extends State<CarrinhoLojasScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Abrir carrinho',
+                  tooltip: 'Abrir compra',
                   onPressed: () => _abrirCarrinhoDaLoja(loja),
                   icon: const Icon(Icons.chevron_right_rounded, size: 32),
                 ),
@@ -219,13 +219,13 @@ class _CarrinhoLojasScreenState extends State<CarrinhoLojasScreen> {
       child: Column(
         children: [
           Icon(
-            Icons.shopping_cart_outlined,
+            Icons.receipt_long_outlined,
             size: 64,
             color: Colors.grey.shade400,
           ),
           const SizedBox(height: 14),
           const Text(
-            'Você não tem carrinhos ativos',
+            'Você ainda não selecionou produtos',
             style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
@@ -243,7 +243,7 @@ class _CarrinhoLojasScreenState extends State<CarrinhoLojasScreen> {
             const Icon(Icons.cloud_off, size: 56),
             const SizedBox(height: 14),
             Text(
-              erro ?? 'Erro ao carregar lojas do carrinho',
+              erro ?? 'Erro ao carregar suas compras',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16),
             ),
@@ -263,8 +263,8 @@ class _CarrinhoLojasScreenState extends State<CarrinhoLojasScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: ClubbarAppBar(
-        titulo: 'Meu Carrinho',
-        iconeTitulo: Icons.shopping_cart_rounded,
+        titulo: 'Minha compra',
+        iconeTitulo: Icons.receipt_long_outlined,
         corIconeTitulo: Colors.amber,
         mostrarVoltar: true,
         mostrarLogo: false,
@@ -300,7 +300,7 @@ class _CarrinhoLojasScreenState extends State<CarrinhoLojasScreen> {
                           size: 18,
                         ),
                         label: Text(
-                          'Carrinho de ${nomeCliente.trim()}',
+                          'Compra de ${nomeCliente.trim()}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

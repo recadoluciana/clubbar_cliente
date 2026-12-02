@@ -60,7 +60,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
 
   String get _mensagemPagamentoNaoConcluido => _compraDeIngresso
       ? 'Pagamento do ingresso não concluído.'
-      : 'Pagamento não concluído. O carrinho foi mantido.';
+      : 'Pagamento não concluído. Os produtos selecionados foram mantidos.';
 
   @override
   void initState() {

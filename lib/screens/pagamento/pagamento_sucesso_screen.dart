@@ -277,7 +277,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                           sucesso
                               ? (widget.descricaoSucesso ??
                                     'Acompanhe sua compra através de sua carteira.')
-                              : 'Não foi possível concluir o pagamento. Você pode tentar novamente pelo carrinho.',
+                              : 'Não foi possível concluir o pagamento. Você pode tentar novamente com os produtos selecionados.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 15,

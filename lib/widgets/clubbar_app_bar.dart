@@ -208,7 +208,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
         IconButton(
           onPressed: onCarrinhoTap,
           icon: const Icon(
-            Icons.shopping_cart_outlined,
+            Icons.receipt_long_outlined,
             color: Colors.white,
             size: 27,
           ),
