@@ -53,6 +53,7 @@ void main() {
     await http.runWithClient(() async {
       await tester.pumpWidget(const MaterialApp(home: PedidosPorTipoScreen(tipo: 'P', lojaChave: 'id:4', lojaNome: 'Bar')));
       await tester.pumpAndSettle();
+      expect(tester.widget<Text>(find.text('Não utilizado').first).style!.color, Colors.blue);
       final botoes = find.widgetWithText(TextButton, 'Cancelar produto');
       expect(botoes, findsNWidgets(2));
       expect(tester.widget<TextButton>(botoes.first).onPressed, isNotNull);
@@ -67,6 +68,9 @@ void main() {
       expect(find.textContaining('Absinto'), findsWidgets);
       expect(find.textContaining('Devolução de cashback:'), findsOneWidget);
       await tester.tap(find.text('Confirmar cancelamento'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor, Colors.green.shade700);
       await tester.pumpAndSettle();
       expect(requests.where((r) => r.method == 'POST' && r.url.path == '/entregas/itvenda/1/cancelar-produto'), hasLength(1));
       expect(requests.where((r) => r.method == 'POST' && r.url.path == '/entregas/itvenda/2/cancelar-produto'), isEmpty);

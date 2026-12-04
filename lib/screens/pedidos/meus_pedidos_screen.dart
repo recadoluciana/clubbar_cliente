@@ -6,6 +6,7 @@ import '../../services/main_navigation_controller.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../utils/value_formatters.dart';
+import '../../utils/app_snackbar.dart';
 
 import 'package:clubbar_cliente/config/app_config.dart';
 
@@ -325,7 +326,11 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
       if (confirmar != true || !mounted) return;
       final resultado = await apiService.cancelarProduto(itvendaId: id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${resultado['mensagem'] ?? 'Produto cancelado.'}')));
+      if (resultado['cancelado'] == true) {
+        AppSnackBar.sucesso(context, '${resultado['mensagem'] ?? 'Produto cancelado.'}');
+      } else {
+        AppSnackBar.aviso(context, '${resultado['mensagem'] ?? 'Cancelamento em processamento.'}');
+      }
       await carregarPedidos();
     } catch (erro) {
       if (!mounted) return;
@@ -531,13 +536,13 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
       decoration: BoxDecoration(
         color: entregue
             ? Colors.green.withValues(alpha: 0.10)
-            : Colors.red.withValues(alpha: 0.10),
+            : Colors.blue.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         entregue ? 'Utilizado' : 'Não utilizado',
         style: TextStyle(
-          color: entregue ? Colors.green : Colors.red,
+          color: entregue ? Colors.green : Colors.blue,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
