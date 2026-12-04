@@ -18,6 +18,7 @@ import '../main/main_navigation_screen.dart';
 import '../../utils/app_snackbar.dart';
 import 'termos_uso_screen.dart';
 import '../pagamento/politica_compra_screen.dart';
+import 'botao_google_web.dart';
 
 @visibleForTesting
 bool loginAppleCanceladoNoNavegador(SignInWithAppleCredentialsException erro) =>
@@ -44,6 +45,10 @@ class _LoginScreenState extends State<LoginScreen> {
   bool obscureSenha = true;
   bool corujaOlhoFechado = false;
   bool carregandoSocial = false;
+  bool _preparandoGoogleWeb = false;
+  bool _googleWebPronto = false;
+  GoogleSignIn? _googleWeb;
+  StreamSubscription<GoogleSignInAccount?>? _assinaturaGoogle;
 
   Timer? _timerCoruja;
 
@@ -66,6 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) unawaited(_prepararGoogleWeb());
 
     _timerCoruja = Timer.periodic(const Duration(milliseconds: 1800), (timer) {
       if (!mounted) {
@@ -89,11 +95,62 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _assinaturaGoogle?.cancel();
     _timerCoruja?.cancel();
     emailController.dispose();
     senhaController.dispose();
     senhaFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _prepararGoogleWeb() async {
+    if (_preparandoGoogleWeb) return;
+    setState(() {
+      _preparandoGoogleWeb = true;
+      _googleWebPronto = false;
+    });
+    try {
+      final clientId = (await apiService.obterGoogleOAuthClientId()
+              .timeout(const Duration(seconds: 10)))?.trim() ??
+          AppConfig.googleOAuthClientId.trim();
+      if (clientId.isEmpty) throw Exception('Login Google indisponível.');
+      final google = _googleWeb ??= GoogleSignIn(clientId: clientId, scopes: const ['email']);
+      _assinaturaGoogle ??= google.onCurrentUserChanged.listen((conta) {
+        if (conta != null && mounted) unawaited(_entrarGoogleWeb(conta));
+      });
+      await google.isSignedIn().timeout(const Duration(seconds: 15));
+      if (mounted) setState(() => _googleWebPronto = true);
+    } catch (_) {
+      if (mounted) setState(() => _googleWebPronto = false);
+    } finally {
+      if (mounted) setState(() => _preparandoGoogleWeb = false);
+    }
+  }
+
+  Future<void> _entrarGoogleWeb(GoogleSignInAccount conta) async {
+    if (carregando || carregandoSocial) return;
+    setState(() => carregandoSocial = true);
+    try {
+      final autenticacao = await conta.authentication.timeout(const Duration(seconds: 15));
+      final idToken = autenticacao.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception('Não foi possível confirmar sua conta Google.');
+      }
+      final resposta = await apiService.loginSocial(provedor: 'google', idToken: idToken)
+          .timeout(const Duration(seconds: 25));
+      await _concluirLogin(resposta);
+    } catch (erro) {
+      if (mounted) {
+        AppSnackBar.erro(context, erro is TimeoutException
+            ? 'O login demorou para responder. Tente novamente.'
+            : traduzirErro(erro.toString(), preservarMensagem: true));
+      }
+      try {
+        await _googleWeb?.signOut().timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    } finally {
+      if (mounted) setState(() => carregandoSocial = false);
+    }
   }
 
   String traduzirErro(String erro, {bool preservarMensagem = false}) {
@@ -237,7 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
               : googleOAuthClientId,
           // O backend valida o idToken; informar explicitamente o client ID
           // do servidor evita que o fluxo web retorne somente o perfil.
-          serverClientId: googleOAuthClientId,
+          serverClientId: kIsWeb ? null : googleOAuthClientId,
         );
         final conta = await google.signIn();
         if (conta == null) return;
@@ -528,7 +585,19 @@ class _LoginScreenState extends State<LoginScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: OutlinedButton.icon(
+                                  child: kIsWeb
+                                      ? _googleWebPronto
+                                          ? IgnorePointer(
+                                              ignoring: carregandoSocial || carregando,
+                                              child: botaoGoogleWeb(),
+                                            )
+                                          : OutlinedButton(
+                                              onPressed: _preparandoGoogleWeb ? null : _prepararGoogleWeb,
+                                              child: Text(_preparandoGoogleWeb
+                                                  ? 'Preparando Google...'
+                                                  : 'Tentar Google novamente'),
+                                            )
+                                      : OutlinedButton.icon(
                                     onPressed: carregandoSocial || carregando
                                         ? null
                                         : () => fazerLoginSocial('google'),
