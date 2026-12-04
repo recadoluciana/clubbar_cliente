@@ -75,6 +75,18 @@ void main() {
             matching: find.text('Promoções/Cortesias')));
         await tester.pumpAndSettle();
         expect(find.text('Produto 1'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'Produto 1');
+        await tester.pumpAndSettle();
+        expect(find.text('Promoções/Cortesias'), findsNothing);
+        expect(find.text('Categoria 1'), findsNothing);
+        expect(find.descendant(of: find.byType(RefreshIndicator),
+            matching: find.text('Produto 1')), findsOneWidget);
+        expect(find.text('Produto 10'), findsOneWidget);
+        await tester.tap(find.byTooltip('Limpar pesquisa'));
+        await tester.pumpAndSettle();
+        expect(find.text('Promoções/Cortesias'), findsOneWidget);
+        expect(find.text('Produto 1'), findsOneWidget);
+        expect(find.text('Produto 10'), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
