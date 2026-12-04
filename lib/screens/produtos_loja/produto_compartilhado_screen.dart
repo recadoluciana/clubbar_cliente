@@ -17,11 +17,13 @@ import 'package:clubbar_cliente/config/app_config.dart';
 class ProdutoCompartilhadoScreen extends StatefulWidget {
   final int produtoId;
   final int lojaId;
+  final bool abertoDoCardapio;
 
   const ProdutoCompartilhadoScreen({
     super.key,
     required this.produtoId,
     required this.lojaId,
+    this.abertoDoCardapio = false,
   });
 
   @override
@@ -282,6 +284,11 @@ class _ProdutoCompartilhadoScreenState
       CartBadgeNotifier.atualizar(total);
 
       if (!mounted) return;
+
+      if (widget.abertoDoCardapio) {
+        Navigator.pop(context, quantidade);
+        return;
+      }
 
       AppSnackBar.sucesso(
         context,

@@ -1552,12 +1552,24 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
   }
 
-  void _abrirDetalhesProduto(Produto produto) {
-    MainNavigationController.abrirTela(
-      ProdutoCompartilhadoScreen(
-        produtoId: produto.produtoId,
-        lojaId: widget.loja.id,
+  Future<void> _abrirDetalhesProduto(Produto produto) async {
+    final quantidade = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => ProdutoCompartilhadoScreen(
+          produtoId: produto.produtoId,
+          lojaId: widget.loja.id,
+          abertoDoCardapio: true,
+        ),
       ),
+    );
+    if (!mounted || quantidade == null) return;
+    await carregarQuantidadeCarrinho();
+    if (!mounted) return;
+    AppSnackBar.sucesso(
+      context,
+      quantidade == 1
+          ? 'Produto incluído na compra.'
+          : '$quantidade produtos incluídos na compra.',
     );
   }
 
