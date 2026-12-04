@@ -57,6 +57,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final Map<int, ResultadoGiro> _resultadosRoleta = {};
 
   final TextEditingController _buscaController = TextEditingController();
+  final Map<int, GlobalKey> _chavesCategorias = {};
+  final GlobalKey _chaveOfertas = GlobalKey();
   String termoBusca = '';
 
   int _chaveItemCardapio(Produto produto) =>
@@ -573,6 +575,109 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
   }
 
+  void _selecionarCategoria(Categoria categoria, {bool ofertas = false}) {
+    setState(() {
+      _categoriaOfertasSelecionada = ofertas;
+      if (!ofertas) categoriaSelecionadaId = categoria.id;
+      _buscaController.clear();
+      termoBusca = '';
+    });
+    FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final chave = ofertas ? _chaveOfertas : _chavesCategorias[categoria.id];
+      final contexto = chave?.currentContext;
+      if (contexto != null) {
+        Scrollable.ensureVisible(
+          contexto,
+          alignment: 0.0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _abrirCategorias() async {
+    final temOfertas = produtos.any(_temOfertaDisponivel);
+    final opcoes = [
+      if (temOfertas) Categoria(id: 0, nome: 'Promoções/Cortesias'),
+      ...categorias,
+    ];
+    final escolha = await showModalBottomSheet<(Categoria, bool)>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (contexto) => SafeArea(
+        child: FractionallySizedBox(
+          heightFactor: 0.75,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Todas as categorias',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Fechar categorias',
+                      onPressed: () => Navigator.pop(contexto),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: opcoes.length,
+                  itemBuilder: (contexto, indice) {
+                    final categoria = opcoes[indice];
+                    final ofertas = temOfertas && indice == 0;
+                    final selecionada = ofertas
+                        ? _categoriaOfertasSelecionada
+                        : !_categoriaOfertasSelecionada &&
+                              categoriaSelecionadaId == categoria.id;
+                    return ListTile(
+                      leading: Icon(
+                        ofertas
+                            ? Icons.card_giftcard
+                            : CategoriaIconUtils.porCategoria(
+                                categoria.nome,
+                                categoria.icone,
+                              ),
+                        color: ofertas
+                            ? Colors.deepOrange
+                            : CategoriaIconUtils.corPorNome(categoria.nome),
+                      ),
+                      title: Text(categoria.nome),
+                      selected: selecionada,
+                      trailing: selecionada
+                          ? const Icon(Icons.check, color: Colors.green)
+                          : null,
+                      onTap: () {
+                        Navigator.pop(contexto, (categoria, ofertas));
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted && escolha != null) {
+      _selecionarCategoria(escolha.$1, ofertas: escolha.$2);
+    }
+  }
+
   Widget _chipCategoria(Categoria categoria, {bool ofertas = false}) {
     final selecionada = ofertas
         ? _categoriaOfertasSelecionada
@@ -580,21 +685,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               categoriaSelecionadaId == categoria.id;
 
     return Padding(
+      key: ofertas
+          ? _chaveOfertas
+          : _chavesCategorias.putIfAbsent(categoria.id, GlobalKey.new),
       padding: const EdgeInsets.only(right: 7),
       child: InkWell(
         borderRadius: BorderRadius.circular(13),
-        onTap: () {
-          setState(() {
-            if (ofertas) {
-              _categoriaOfertasSelecionada = true;
-              _buscaController.clear();
-              termoBusca = '';
-            } else {
-              categoriaSelecionadaId = categoria.id;
-              _categoriaOfertasSelecionada = false;
-            }
-          });
-        },
+        onTap: () => _selecionarCategoria(categoria, ofertas: ofertas),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           height: 56,
@@ -821,28 +918,42 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   child: _campoPesquisa(),
                 ),
 
-                if (termoBusca.trim().isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      left: 20,
-                      right: 20,
-                      bottom: 12,
-                    ),
-                    child: SizedBox(
-                      height: 64,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          if (produtos.any(_temOfertaDisponivel))
-                            _chipCategoria(
-                              Categoria(id: 0, nome: 'Promoções/Cortesias'),
-                              ofertas: true,
-                            ),
-                          ...categorias.map(_chipCategoria),
-                        ],
-                      ),
-                    ),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: 20,
+                    right: 20,
+                    bottom: 12,
                   ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _abrirCategorias,
+                        icon: const Icon(Icons.list, size: 20),
+                        label: const Text('Categorias'),
+                      ),
+                      SizedBox(
+                        height: 64,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              if (produtos.any(_temOfertaDisponivel))
+                                _chipCategoria(
+                                  Categoria(
+                                    id: 0,
+                                    nome: 'Promoções/Cortesias',
+                                  ),
+                                  ofertas: true,
+                                ),
+                              ...categorias.map(_chipCategoria),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
                 Expanded(
                   child: RefreshIndicator(
