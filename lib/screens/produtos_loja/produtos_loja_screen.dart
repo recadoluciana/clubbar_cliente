@@ -927,7 +927,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   child: _campoPesquisa(),
                 ),
 
-                Padding(
+                if (termoBusca.trim().isEmpty) Padding(
                   padding: const EdgeInsets.only(
                     left: 20,
                     right: 20,
