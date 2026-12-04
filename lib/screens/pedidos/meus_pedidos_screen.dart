@@ -12,6 +12,7 @@ import 'package:clubbar_cliente/config/app_config.dart';
 
 import '../perfil/cancelar_transacao_screen.dart';
 import 'compras_produtos_por_loja.dart';
+import 'compras_cortesias_screen.dart';
 
 class MeusPedidosScreen extends StatelessWidget {
   const MeusPedidosScreen({
@@ -56,7 +57,7 @@ class MeusPedidosScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
               children: [
                 _OpcaoCompras(
-                  titulo: 'Produtos',
+                  titulo: 'Produtos comprados',
                   descricao: 'Produtos, status de uso e cancelamentos.',
                   icone: Icons.local_drink_rounded,
                   cor: Colors.amber.shade800,
@@ -71,7 +72,7 @@ class MeusPedidosScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 _OpcaoCompras(
-                  titulo: 'Ingressos',
+                  titulo: 'Ingressos comprados',
                   descricao: 'Ingressos, participantes e cancelamentos.',
                   icone: Icons.confirmation_number_outlined,
                   cor: Colors.blue,
@@ -82,6 +83,16 @@ class MeusPedidosScreen extends StatelessWidget {
                       lojaNome: lojaNome,
                       lojaImagem: lojaImagem,
                     ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _OpcaoCompras(
+                  titulo: 'Cortesias resgatadas',
+                  descricao: 'Produtos e ingressos recebidos como cortesia.',
+                  icone: Icons.card_giftcard_rounded,
+                  cor: Colors.green,
+                  onTap: () => MainNavigationController.abrirTela(
+                    CortesiasResgatadasScreen(lojaChave: lojaChave!),
                   ),
                 ),
               ],
@@ -371,7 +382,10 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
           .toList();
 
       final itensFiltrados = itensOriginais.where((item) {
-        if (!exibirItemComprado(item)) return false;
+        if (!exibirItemComprado(item) &&
+            !(tipoSelecionado == 'L' && item['eh_cortesia'] == true)) {
+          return false;
+        }
         final tipo = (item['idtipoproduto'] ?? '')
             .toString()
             .trim()
@@ -1123,7 +1137,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${entrada.value.length} ${entrada.value.length == 1 ? 'compra' : 'compras'}',
+                              '${entrada.value.length} ${entrada.value.length == 1 ? 'registro' : 'registros'}',
                               style: TextStyle(
                                 color: Colors.grey.shade700,
                                 fontSize: 12,

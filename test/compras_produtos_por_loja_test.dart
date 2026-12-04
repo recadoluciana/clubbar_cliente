@@ -2,6 +2,7 @@ import 'package:clubbar_cliente/screens/pedidos/compras_produtos_por_loja.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
+import 'package:clubbar_cliente/screens/pedidos/compras_cortesias_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 
 void main() {
@@ -100,16 +101,19 @@ void main() {
       ),
     );
     expect(find.text('Copo a Copo'), findsOneWidget);
-    await tester.tap(find.text('Ingressos'));
+    await tester.tap(find.text('Ingressos comprados'));
     final destino =
         MainNavigationController.telaInterna.value as PedidosPorTipoScreen;
     expect(destino.tipo, 'I');
     expect(destino.lojaChave, 'id:2');
-    await tester.tap(find.text('Produtos'));
+    await tester.tap(find.text('Produtos comprados'));
     final produtos =
         MainNavigationController.telaInterna.value as PedidosPorTipoScreen;
     expect(produtos.tipo, 'P');
     expect(produtos.lojaChave, 'id:2');
+    await tester.tap(find.text('Cortesias resgatadas'));
+    final cortesias = MainNavigationController.telaInterna.value as CortesiasResgatadasScreen;
+    expect(cortesias.lojaChave, 'id:2');
   });
   test('separa compras por ID da loja, mesmo com nomes iguais', () {
     final compras = <Map<String, dynamic>>[
