@@ -365,6 +365,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final eventoId = int.tryParse(uri.queryParameters['evento_id'] ?? '');
     final lojaId = int.tryParse(uri.queryParameters['loja_id'] ?? '');
     final produtoId = int.tryParse(produtoIdTexto ?? '');
+    final abrirCardapio = uri.queryParameters['cardapio'] == '1';
 
     if (produtoId == null && eventoId == null && lojaId == null) return;
 
@@ -395,6 +396,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         MainNavigationController.abrirTela(
           eventoId != null
               ? DetalheEventoScreen(eventoId: eventoId, loja: loja)
+              : abrirCardapio
+              ? ProdutosLojaScreen(loja: loja)
               : DetalheLojaScreen(loja: loja),
         );
       } catch (e) {
