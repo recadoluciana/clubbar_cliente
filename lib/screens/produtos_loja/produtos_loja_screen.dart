@@ -823,6 +823,15 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         mostrarVoltar: true,
         mostrarSessao: false,
         mostrarIconeSessao: false,
+        actions: [
+          IconButton(
+            tooltip: 'Ver todas as categorias',
+            onPressed: carregando || erro != null || categorias.isEmpty
+                ? null
+                : _abrirCategorias,
+            icon: const Icon(Icons.list_rounded, color: Colors.white),
+          ),
+        ],
         onVoltar: () {
           // O cardápio é aberto pela navegação interna do Client. Fechá-la
           // primeiro evita que o navegador intercepte o retorno e mantenha a
@@ -924,34 +933,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     right: 20,
                     bottom: 12,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: _abrirCategorias,
-                        icon: const Icon(Icons.list, size: 20),
-                        label: const Text('Categorias'),
+                  child: SizedBox(
+                    height: 64,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          if (produtos.any(_temOfertaDisponivel))
+                            _chipCategoria(
+                              Categoria(id: 0, nome: 'Promoções/Cortesias'),
+                              ofertas: true,
+                            ),
+                          ...categorias.map(_chipCategoria),
+                        ],
                       ),
-                      SizedBox(
-                        height: 64,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              if (produtos.any(_temOfertaDisponivel))
-                                _chipCategoria(
-                                  Categoria(
-                                    id: 0,
-                                    nome: 'Promoções/Cortesias',
-                                  ),
-                                  ofertas: true,
-                                ),
-                              ...categorias.map(_chipCategoria),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
 

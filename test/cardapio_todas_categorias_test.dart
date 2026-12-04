@@ -54,7 +54,10 @@ void main() {
         )));
         await tester.pumpAndSettle();
         expect(find.text('Produto 1'), findsOneWidget);
-        await tester.tap(find.text('Categorias'));
+        final botaoCategorias = find.byTooltip('Ver todas as categorias');
+        expect(find.text('Categorias'), findsNothing);
+        expect(tester.getCenter(botaoCategorias).dx, greaterThan(largura - 60));
+        await tester.tap(botaoCategorias);
         await tester.pumpAndSettle();
         expect(find.text('Todas as categorias'), findsOneWidget);
         final ultimaCategoria = find.descendant(
@@ -66,7 +69,7 @@ void main() {
         expect(find.text('Produto 15'), findsOneWidget);
         expect(find.text('Produto 1'), findsNothing);
         expect(tester.getRect(find.text('Categoria 15')).right, lessThanOrEqualTo(largura));
-        await tester.tap(find.text('Categorias'));
+        await tester.tap(botaoCategorias);
         await tester.pumpAndSettle();
         await tester.tap(find.descendant(of: find.byType(BottomSheet),
             matching: find.text('Promoções/Cortesias')));
