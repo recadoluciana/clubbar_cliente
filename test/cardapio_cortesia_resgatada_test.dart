@@ -85,6 +85,7 @@ void main() {
           await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
           await tester.pumpAndSettle();
         }
+        await tester.ensureVisible(find.text('Bebidas sem álcool'));
         await tester.tap(find.text('Bebidas sem álcool'));
         await tester.pumpAndSettle();
         expect(find.text('Chá gelado'), findsOneWidget);
