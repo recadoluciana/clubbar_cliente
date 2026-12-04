@@ -4,34 +4,13 @@ import 'package:intl/intl.dart';
 import '../../config/app_config.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
-import '../../services/main_navigation_controller.dart';
 import '../../utils/horario_brasil.dart';
 import '../../widgets/clubbar_app_bar.dart';
-import 'meus_pedidos_screen.dart';
-
-class ComprasCortesiasScreen extends StatelessWidget {
-  const ComprasCortesiasScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF6F6F6),
-    appBar: const ClubbarAppBar(titulo: 'Minhas compras e cortesias', mostrarVoltar: true, mostrarSessao: false),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
-      _opcao('Compras realizadas', Icons.receipt_long_rounded, Colors.orange, () => MainNavigationController.abrirTela(const MeusPedidosScreen())),
-      const SizedBox(height: 12),
-      _opcao('Cortesias resgatadas', Icons.card_giftcard_rounded, Colors.green, () => MainNavigationController.abrirTela(const CortesiasResgatadasScreen())),
-    ]),
-  );
-
-  Widget _opcao(String titulo, IconData icone, Color cor, VoidCallback onTap) => Card(
-    child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      leading: Icon(icone, color: cor, size: 30), title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
-      trailing: const Icon(Icons.chevron_right_rounded), onTap: onTap),
-  );
-}
+import 'compras_produtos_por_loja.dart';
 
 class CortesiasResgatadasScreen extends StatefulWidget {
-  const CortesiasResgatadasScreen({super.key});
+  const CortesiasResgatadasScreen({super.key, required this.lojaChave});
+  final String lojaChave;
   @override
   State<CortesiasResgatadasScreen> createState() => _CortesiasResgatadasScreenState();
 }
@@ -45,7 +24,8 @@ class _CortesiasResgatadasScreenState extends State<CortesiasResgatadasScreen> {
   Future<List<Map<String, dynamic>>> _carregar() async {
     final clienteId = await AuthStorage().obterClienteId();
     if (clienteId == null || clienteId == 0) throw Exception('Faça login novamente para consultar suas cortesias.');
-    return ApiService().buscarCompras(clienteId: clienteId);
+    final compras = await ApiService().buscarCompras(clienteId: clienteId);
+    return comprasDaLoja(compras, widget.lojaChave);
   }
 
   String _data(dynamic valor) {
