@@ -397,10 +397,13 @@ class ApiService {
   // ===============================
   // CATEGORIAS
   // ===============================
-  Future<Map<String, dynamic>> buscarCardapioPublicado(int lojaId) async {
+  Future<Map<String, dynamic>> buscarCardapioPublicado(
+    int lojaId, {
+    bool somenteDisponibilidade = false,
+  }) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/lojas/$lojaId/cardapio-publicado'),
+        Uri.parse('$baseUrl/lojas/$lojaId/cardapio-publicado${somenteDisponibilidade ? '?somente_disponibilidade=true' : ''}'),
         headers: {'Content-Type': 'application/json'},
       );
 

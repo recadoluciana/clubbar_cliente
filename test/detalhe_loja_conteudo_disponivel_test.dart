@@ -12,6 +12,31 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  for (final disponivel in [false, true]) {
+    testWidgets('consulta rápida de cardápio: $disponivel', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      var consultouDisponibilidade = false;
+      final client = MockClient((request) async {
+        Object result = [];
+        if (request.url.path.endsWith('/cardapio-publicado')) {
+          consultouDisponibilidade =
+              request.url.queryParameters['somente_disponibilidade'] == 'true';
+          result = {'disponivel': disponivel};
+        }
+        return http.Response(jsonEncode(result), 200,
+            headers: {'content-type': 'application/json'});
+      });
+      await http.runWithClient(() async {
+        await tester.pumpWidget(MaterialApp(home: DetalheLojaScreen(
+          loja: Loja.fromJson({'loja_id': 8, 'nmloja': 'Loja'}),
+        )));
+        await tester.pumpAndSettle();
+        expect(consultouDisponibilidade, isTrue);
+        expect(find.text('Cardápio'), disponivel ? findsOneWidget : findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, () => client);
+    });
+  }
   for (final aberto24h in [true, false]) {
     testWidgets('mostra horário adequado para loja 24 horas: $aberto24h', (tester) async {
       SharedPreferences.setMockInitialValues({});
