@@ -66,18 +66,27 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
   Future<void> _verificarCardapio() async {
     var disponivel = true;
     try {
-      final cardapio = await _apiService.buscarCardapioPublicado(loja.id);
-      final categorias = cardapio['categorias'];
-      disponivel =
-          categorias is List &&
-          categorias.any((categoria) {
-            if (categoria is! Map || categoria['itens'] is! List) return false;
-            return (categoria['itens'] as List).any(
-              (item) =>
-                  item is Map &&
-                  '${item['sitproduto'] ?? ''}'.toUpperCase() == 'ATIVO',
-            );
-          });
+      final cardapio = await _apiService.buscarCardapioPublicado(
+        loja.id,
+        somenteDisponibilidade: true,
+      );
+      final respostaRapida = cardapio['disponivel'];
+      if (respostaRapida is bool) {
+        disponivel = respostaRapida;
+      } else {
+        // Compatibilidade temporária com versões anteriores da API.
+        final categorias = cardapio['categorias'];
+        disponivel =
+            categorias is List &&
+            categorias.any((categoria) {
+              if (categoria is! Map || categoria['itens'] is! List) return false;
+              return (categoria['itens'] as List).any(
+                (item) =>
+                    item is Map &&
+                    '${item['sitproduto'] ?? ''}'.toUpperCase() == 'ATIVO',
+              );
+            });
+      }
     } catch (e) {
       if (e.toString().toLowerCase().contains('nenhum cardápio publicado')) {
         disponivel = false;
