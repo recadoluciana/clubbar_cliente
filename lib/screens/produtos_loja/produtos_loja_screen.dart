@@ -33,6 +33,18 @@ class ProdutosLojaScreen extends StatefulWidget {
 class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final apiService = ApiService();
   final authStorage = AuthStorage();
+  final _mensagensCardapio = GlobalKey<ScaffoldMessengerState>();
+
+  void _confirmarCompra(String mensagem) {
+    final messenger = _mensagensCardapio.currentState;
+    if (messenger != null) {
+      AppSnackBar.sucessoNoMessenger(
+        messenger,
+        mensagem,
+        duracao: const Duration(seconds: 2),
+      );
+    }
+  }
 
   bool carregando = true;
   bool semCardapioPublicado = false;
@@ -344,7 +356,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         }
       }
       if (!mounted) return;
-      AppSnackBar.sucesso(context, '1 unidade de ${produto.nmproduto} adicionada.');
+      _confirmarCompra('1 unidade de ${produto.nmproduto} adicionada.');
       await carregarQuantidadeCarrinho();
     } catch (e) {
       if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
@@ -398,8 +410,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
       if (!mounted) return;
       setState(() => quantidadesSelecionadas[chaveItem] = 1);
-      AppSnackBar.sucesso(
-        context,
+      _confirmarCompra(
         observacao.trim().isEmpty
             ? '"${produto.nmproduto}" incluído na compra. Continue escolhendo ou acesse Minha compra para pagar.'
             : '"${produto.nmproduto}" incluído na compra com observação.',
@@ -812,7 +823,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ScaffoldMessenger(
+      key: _mensagensCardapio,
+      child: Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
 
       appBar: ClubbarAppBar(
@@ -976,6 +989,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ),
               ],
             ),
+      ),
     );
   }
 
@@ -1565,8 +1579,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     if (!mounted || quantidade == null) return;
     await carregarQuantidadeCarrinho();
     if (!mounted) return;
-    AppSnackBar.sucesso(
-      context,
+    _confirmarCompra(
       quantidade == 1
           ? 'Produto incluído na compra.'
           : '$quantidade produtos incluídos na compra.',
