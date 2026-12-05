@@ -1180,6 +1180,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         // O cliente ainda pode preencher os dados manualmente.
       }
       String? clienteMercadoPagoTeste;
+      String? chaveLojaTeste;
       List<String> cartoesTeste = [];
       if (widget.reservaIngressoId == null &&
           AppConfig.apiBaseUrl == 'https://apiclubbar-desenvolvimento.up.railway.app') {
@@ -1204,8 +1205,13 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             );
             if (usarSalvo == null) return;
             if (usarSalvo) {
+              final chave = cadastro['public_key']?.toString();
+              if (chave == null || !chave.startsWith('TEST-')) {
+                throw Exception('Chave de teste da loja indisponível.');
+              }
               clienteMercadoPagoTeste = cadastro['customer_id'].toString();
               cartoesTeste = ids;
+              chaveLojaTeste = chave;
             }
           }
         } catch (_) {
@@ -1219,7 +1225,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       ).push<Map<String, dynamic>>(
         MaterialPageRoute(
           builder: (_) => MercadoPagoBrickScreen(
-            publicKey: publicKey,
+            publicKey: chaveLojaTeste ?? publicKey,
             amount: valorCheckout,
             payerEmail: perfil['emailcliente']?.toString() ?? '',
             payerDocument: perfil['nrcpfcliente']?.toString() ?? '',
