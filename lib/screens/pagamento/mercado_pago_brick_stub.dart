@@ -11,6 +11,8 @@ class MercadoPagoBrickScreen extends StatelessWidget {
     this.permiteParcelamento = false,
     this.tempoReserva,
     this.nomeLoja = '',
+    this.customerId,
+    this.cardIds = const [],
   });
   final String publicKey;
   final double amount;
@@ -19,6 +21,8 @@ class MercadoPagoBrickScreen extends StatelessWidget {
   final bool permiteParcelamento;
   final ValueListenable<Duration>? tempoReserva;
   final String nomeLoja;
+  final String? customerId;
+  final List<String> cardIds;
   @override
   Widget build(BuildContext context) => const Scaffold(
     body: Center(child: Text('Pagamento indisponível nesta plataforma.')),

@@ -20,6 +20,8 @@ class MercadoPagoBrickScreen extends StatefulWidget {
     this.permiteParcelamento = false,
     this.tempoReserva,
     this.nomeLoja = '',
+    this.customerId,
+    this.cardIds = const [],
   });
   final String publicKey;
   final double amount;
@@ -28,6 +30,8 @@ class MercadoPagoBrickScreen extends StatefulWidget {
   final bool permiteParcelamento;
   final ValueListenable<Duration>? tempoReserva;
   final String nomeLoja;
+  final String? customerId;
+  final List<String> cardIds;
   @override
   State<MercadoPagoBrickScreen> createState() => _MercadoPagoBrickScreenState();
 }
@@ -52,6 +56,8 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       'document': widget.payerDocument.replaceAll(RegExp(r'[^0-9]'), ''),
       'permiteParcelamento': widget.permiteParcelamento,
       'channel': channel,
+      'customerId': widget.customerId,
+      'cardIds': widget.cardIds,
     }).replaceAll('<', r'\u003c');
     _frame = html.IFrameElement()
       ..style.border = '0'
@@ -66,6 +72,10 @@ const hasPrefilledEmail = emailInput.checkValidity();
 document.getElementById('payer-email-group').hidden = !hasPrefilledEmail;
 const payer = {};
 if (hasPrefilledEmail) payer.email = cfg.email;
+if (cfg.customerId && cfg.cardIds.length) {
+  payer.customer_id = cfg.customerId;
+  payer.card_ids = cfg.cardIds;
+}
 if (/^\\d{11}\$/.test(cfg.document)) payer.identification = {type:'CPF', number:cfg.document};
 let submitWatchdog;
 document.addEventListener('click', (event) => {

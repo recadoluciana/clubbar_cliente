@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/loja.dart';
+import '../../config/app_config.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../widgets/clubbar_app_bar.dart';
@@ -1178,6 +1179,39 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       } catch (_) {
         // O cliente ainda pode preencher os dados manualmente.
       }
+      String? clienteMercadoPagoTeste;
+      List<String> cartoesTeste = [];
+      if (widget.reservaIngressoId == null &&
+          AppConfig.apiBaseUrl == 'https://apiclubbar-desenvolvimento.up.railway.app') {
+        try {
+          final cadastro = await apiService.listarCartoesMercadoPagoTeste(widget.loja.id);
+          final ids = (cadastro['cards'] as List? ?? [])
+              .whereType<Map>()
+              .map((card) => card['id']?.toString() ?? '')
+              .where((id) => id.isNotEmpty)
+              .toList();
+          if (cadastro['customer_id'] != null && ids.isNotEmpty && mounted) {
+            final usarSalvo = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Cartão de teste'),
+                content: const Text('Deseja usar um cartão salvo para este estabelecimento?'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Outro cartão')),
+                  FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Usar cartão salvo')),
+                ],
+              ),
+            );
+            if (usarSalvo == null) return;
+            if (usarSalvo) {
+              clienteMercadoPagoTeste = cadastro['customer_id'].toString();
+              cartoesTeste = ids;
+            }
+          }
+        } catch (_) {
+          // A opção de teste pode não estar habilitada para este cliente e loja.
+        }
+      }
       if (!mounted) return;
       final dados = await Navigator.of(
         context,
@@ -1192,6 +1226,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             permiteParcelamento: false,
             tempoReserva: _tempoReservaParaCheckout,
             nomeLoja: widget.loja.nome,
+            customerId: clienteMercadoPagoTeste,
+            cardIds: cartoesTeste,
           ),
         ),
       );
@@ -1229,6 +1265,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               paymentMethodId: dados['payment_method_id']?.toString(),
               issuerId: dados['issuer_id']?.toString(),
               installments: int.tryParse('${dados['installments']}'),
+              usarCartaoSalvoTeste: clienteMercadoPagoTeste != null,
               payerEmail: payer['email']?.toString(),
               payerDocument: identification['number']?.toString(),
             );
