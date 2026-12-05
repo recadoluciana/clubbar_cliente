@@ -1182,6 +1182,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       String? clienteMercadoPagoTeste;
       String? chaveLojaTeste;
       List<String> cartoesTeste = [];
+      List<Map<String, String>> detalhesCartoesTeste = [];
       if (widget.reservaIngressoId == null &&
           AppConfig.apiBaseUrl == 'https://apiclubbar-desenvolvimento.up.railway.app') {
         try {
@@ -1191,7 +1192,16 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               .map((card) => card['id']?.toString() ?? '')
               .where((id) => id.isNotEmpty)
               .toList();
-          if (cadastro['customer_id'] != null && ids.isNotEmpty && mounted) {
+          final detalhes = (cadastro['cards'] as List? ?? [])
+              .whereType<Map>()
+              .map((card) => {
+                    'id': card['id']?.toString() ?? '',
+                    'final': card['final']?.toString() ?? '',
+                    'bandeira': card['bandeira']?.toString() ?? '',
+                  })
+              .where((card) => card['id']!.isNotEmpty && card['bandeira']!.isNotEmpty)
+              .toList();
+          if (cadastro['customer_id'] != null && ids.isNotEmpty && detalhes.isNotEmpty && mounted) {
             final usarSalvo = await showDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
@@ -1211,6 +1221,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               }
               clienteMercadoPagoTeste = cadastro['customer_id'].toString();
               cartoesTeste = ids;
+              detalhesCartoesTeste = detalhes;
               chaveLojaTeste = chave;
             }
           }
@@ -1234,6 +1245,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             nomeLoja: widget.loja.nome,
             customerId: clienteMercadoPagoTeste,
             cardIds: cartoesTeste,
+            cardDetails: detalhesCartoesTeste,
           ),
         ),
       );

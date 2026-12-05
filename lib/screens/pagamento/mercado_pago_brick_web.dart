@@ -22,6 +22,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
     this.nomeLoja = '',
     this.customerId,
     this.cardIds = const [],
+    this.cardDetails = const [],
   });
   final String publicKey;
   final double amount;
@@ -32,6 +33,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
   final String nomeLoja;
   final String? customerId;
   final List<String> cardIds;
+  final List<Map<String, String>> cardDetails;
   @override
   State<MercadoPagoBrickScreen> createState() => _MercadoPagoBrickScreenState();
 }
@@ -58,6 +60,7 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       'channel': channel,
       'customerId': widget.customerId,
       'cardIds': widget.cardIds,
+      'cards': widget.cardDetails,
     }).replaceAll('<', r'\u003c');
     _frame = html.IFrameElement()
       ..style.border = '0'
@@ -91,6 +94,60 @@ document.addEventListener('click', (event) => {
 async function start() { try {
   const mp = new MercadoPago(cfg.key, {locale:'pt-BR'});
   const usandoCartaoSalvo = !!(cfg.customerId && cfg.cardIds.length);
+  if (usandoCartaoSalvo) {
+    const container = document.getElementById('cardPaymentBrick_container');
+    const form = document.createElement('form');
+    form.style.cssText = 'margin:16px;display:flex;flex-direction:column;gap:14px;font:16px Arial,sans-serif';
+    const label = document.createElement('label');
+    label.textContent = 'Cartão salvo';
+    const select = document.createElement('select');
+    select.style.cssText = 'padding:12px;font:inherit';
+    for (const card of cfg.cards) {
+      const option = document.createElement('option');
+      option.value = card.id;
+      option.textContent = (card.bandeira || 'Cartão') + ' •••• ' + card.final;
+      select.appendChild(option);
+    }
+    const cvvLabel = document.createElement('label');
+    cvvLabel.textContent = 'Código de segurança';
+    const cvv = document.createElement('div');
+    cvv.id = 'clubbar-security-code';
+    cvv.style.cssText = 'height:42px;border:1px solid #aaa;border-radius:5px;padding:8px;box-sizing:border-box';
+    const button = document.createElement('button');
+    button.type = 'submit';
+    button.textContent = 'Pagar';
+    button.style.cssText = 'padding:12px;border:0;border-radius:5px;background:#3483fa;color:white;font:inherit';
+    form.append(label, select, cvvLabel, cvv, button);
+    container.appendChild(form);
+    mp.fields.create('securityCode', {placeholder:'CVV'}).mount('clubbar-security-code');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      try {
+        const card = cfg.cards.find((item) => item.id === select.value);
+        if (!card || !card.bandeira) throw new Error('Cartão indisponível');
+        const token = await mp.fields.createCardToken({cardId: card.id});
+        if (!token || !token.id) throw new Error('Token indisponível');
+        let timer;
+        const acknowledge = (message) => {
+          if (message.source !== parent || message.origin !== parent.location.origin || message.data !== 'clubbar-mp-card-received') return;
+          clearTimeout(timer);
+          window.removeEventListener('message', acknowledge);
+        };
+        window.addEventListener('message', acknowledge);
+        timer = setTimeout(() => {
+          window.removeEventListener('message', acknowledge);
+          document.getElementById('error').textContent = 'Não foi possível enviar o cartão. Tente novamente.';
+          button.disabled = false;
+        }, 8000);
+        parent.postMessage(JSON.stringify({kind:'clubbar-mp-card', channel:cfg.channel, data:{token:token.id, payment_method_id:card.bandeira, installments:1}}), parent.location.origin);
+      } catch (_) {
+        document.getElementById('error').textContent = 'Não foi possível validar o código de segurança. Confira e tente novamente.';
+        button.disabled = false;
+      }
+    });
+    return;
+  }
   window.brick = await mp.bricks().create(usandoCartaoSalvo ? 'payment' : 'cardPayment', 'cardPaymentBrick_container', {
     initialization: {amount: cfg.amount, payer},
     customization: {paymentMethods: {minInstallments: 1, maxInstallments: cfg.permiteParcelamento ? 12 : 1, ...(usandoCartaoSalvo ? {creditCard: 'all'} : {})}},
