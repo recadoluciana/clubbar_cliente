@@ -73,8 +73,8 @@ document.getElementById('payer-email-group').hidden = !hasPrefilledEmail;
 const payer = {};
 if (hasPrefilledEmail) payer.email = cfg.email;
 if (cfg.customerId && cfg.cardIds.length) {
-  payer.customer_id = cfg.customerId;
-  payer.card_ids = cfg.cardIds;
+  payer.customerId = cfg.customerId;
+  payer.cardsIds = cfg.cardIds;
 }
 if (/^\\d{11}\$/.test(cfg.document)) payer.identification = {type:'CPF', number:cfg.document};
 let submitWatchdog;
@@ -90,9 +90,10 @@ document.addEventListener('click', (event) => {
 }, true);
 async function start() { try {
   const mp = new MercadoPago(cfg.key, {locale:'pt-BR'});
-  window.brick = await mp.bricks().create('cardPayment', 'cardPaymentBrick_container', {
+  const usandoCartaoSalvo = !!(cfg.customerId && cfg.cardIds.length);
+  window.brick = await mp.bricks().create(usandoCartaoSalvo ? 'payment' : 'cardPayment', 'cardPaymentBrick_container', {
     initialization: {amount: cfg.amount, payer},
-    customization: {paymentMethods: {minInstallments: 1, maxInstallments: cfg.permiteParcelamento ? 12 : 1}},
+    customization: {paymentMethods: {minInstallments: 1, maxInstallments: cfg.permiteParcelamento ? 12 : 1, ...(usandoCartaoSalvo ? {creditCard: 'all'} : {})}},
     callbacks: {
       onReady: () => {},
       onError: (error) => {
