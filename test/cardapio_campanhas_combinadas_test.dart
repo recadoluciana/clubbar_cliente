@@ -117,13 +117,17 @@ void main() {
       expect(find.text('Minha compra (1)'), findsOneWidget);
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Minha compra (1)')).onPressed, isNotNull);
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Minha compra (1)')).style?.backgroundColor?.resolve({}), Colors.blue.shade700);
-      ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
+      final mensagem = find.byType(SnackBar);
+      expect(mensagem, findsOneWidget);
+      expect(tester.getBottomLeft(mensagem).dy, lessThanOrEqualTo(tester.getTopLeft(find.widgetWithText(FilledButton, 'Minha compra (1)')).dy));
+      expect(tester.widget<SnackBar>(mensagem).duration, const Duration(seconds: 2));
+      ScaffoldMessenger.of(tester.element(mensagem)).hideCurrentSnackBar();
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('3 por ${ValueFormatters.moeda(7)}'));
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 42);
       expect(envios.last['qt'], 1);
-      ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
+      ScaffoldMessenger.of(tester.element(find.byType(SnackBar))).hideCurrentSnackBar();
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text(textoCompreGanhe));
       await tester.tap(find.text(textoCompreGanhe));
@@ -131,8 +135,6 @@ void main() {
       expect(envios.last['campanha_id'], 45);
       expect(envios.last['qt'], 1);
       expect(find.text('Minha compra (3)'), findsOneWidget);
-      ScaffoldMessenger.of(tester.element(find.text('Chá gelado'))).hideCurrentSnackBar();
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Minha compra (3)'));
       await tester.pumpAndSettle();
       expect(find.byType(CarrinhoScreen), findsOneWidget);

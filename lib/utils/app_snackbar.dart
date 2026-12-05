@@ -7,14 +7,16 @@ class AppSnackBar {
 
   static void sucessoNoMessenger(
     ScaffoldMessengerState messenger,
-    String mensagem,
-  ) {
+    String mensagem, {
+    Duration duracao = const Duration(seconds: 4),
+  }) {
     _mostrarNoMessenger(
       messenger,
       mensagem,
       Colors.green.shade700,
       Colors.white,
       Icons.check_circle_rounded,
+      duracao: duracao,
     );
   }
 
@@ -104,14 +106,15 @@ class AppSnackBar {
     String mensagem,
     Color backgroundColor,
     Color foregroundColor,
-    IconData icon,
-  ) {
+    IconData icon, {
+    Duration duracao = const Duration(seconds: 4),
+  }) {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.fixed,
         elevation: 6,
-        duration: const Duration(seconds: 4),
+        duration: duracao,
         backgroundColor: backgroundColor,
         content: Row(
           children: [
