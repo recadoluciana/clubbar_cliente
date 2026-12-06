@@ -2120,6 +2120,7 @@ class ApiService {
     int? installments,
     String? deviceId,
     bool usarCartaoSalvoTeste = false,
+    bool usarCartaoSalvo = false,
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/pagamentos/pagar-mercado-pago'),
@@ -2130,6 +2131,7 @@ class ApiService {
         'loja_id': lojaId,
         'dsmetodopag': metodo,
         if (usarCartaoSalvoTeste) 'usar_cartao_salvo_teste': true,
+        if (usarCartaoSalvo) 'usar_cartao_salvo': true,
         'percentual_taxa_ingresso': percentualTaxaIngresso,
         'percentual_taxa_produto': percentualTaxaProduto,
         'usar_cashback': usarCashback,
@@ -2154,7 +2156,7 @@ class ApiService {
 
   Future<Map<String, dynamic>> listarCartoesMercadoPagoTeste(int lojaId) async {
     final response = await http.get(
-      Uri.parse('$baseUrl/pagamentos/mercado-pago/cartoes-teste/lojas/$lojaId'),
+      Uri.parse('$baseUrl/pagamentos/mercado-pago/cartoes/lojas/$lojaId'),
       headers: await _headersAutenticado(),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -2165,7 +2167,7 @@ class ApiService {
 
   Future<Map<String, dynamic>> salvarCartaoMercadoPagoTeste(int lojaId, String token) async {
     final response = await http.post(
-      Uri.parse('$baseUrl/pagamentos/mercado-pago/cartoes-teste/lojas/$lojaId'),
+      Uri.parse('$baseUrl/pagamentos/mercado-pago/cartoes/lojas/$lojaId'),
       headers: await _headersAutenticado(),
       body: jsonEncode({'token': token}),
     );
