@@ -30,6 +30,44 @@ import '../../utils/cpf_utils.dart';
 import '../../utils/horario_brasil.dart';
 import '../../core/theme/app_colors.dart';
 
+class _ResumoCartoesSalvos extends StatelessWidget {
+  const _ResumoCartoesSalvos({required this.cartoes});
+
+  final List<Map<String, String>> cartoes;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(cartoes.length == 1
+              ? 'Deseja usar este cartão salvo neste estabelecimento?'
+              : 'Escolha um dos cartões salvos na próxima tela:'),
+          const SizedBox(height: 12),
+          for (final cartao in cartoes)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.credit_card),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${cartao['bandeira']!.toUpperCase()} •••• ${cartao['final']!.isEmpty ? 'final indisponível' : cartao['final']}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class EscolhaPagamentoScreen extends StatefulWidget {
   final Loja loja;
 
@@ -1207,7 +1245,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               context: context,
               builder: (context) => AlertDialog(
                 title: const Text('Cartão salvo'),
-                content: const Text('Deseja usar um cartão salvo para este estabelecimento?'),
+                content: _ResumoCartoesSalvos(cartoes: detalhes),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Outro cartão')),
                   FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Usar cartão salvo')),
@@ -1356,7 +1394,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         if (cartoes.isNotEmpty) {
           usarSalvo = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
             title: const Text('Cartão salvo'),
-            content: const Text('Deseja usar um cartão salvo neste estabelecimento?'),
+            content: _ResumoCartoesSalvos(cartoes: cartoes),
             actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Outro cartão')),
               FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Usar cartão salvo'))],
           )) ?? false;
