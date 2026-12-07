@@ -648,7 +648,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 telaInterna is DetalheEventoScreen ||
                 telaInterna is AgendaEventosScreen ||
                 telaInterna is CortesiasDisponiveisScreen ||
-                telaInterna is PagamentoSucessoScreen ||
                 telaInterna is CarteiraScreen ||
                 telaInterna is CarteiraFichasLojaScreen ||
                 telaInterna is CarteiraLojaScreen ||

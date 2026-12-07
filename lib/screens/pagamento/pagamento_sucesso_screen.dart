@@ -11,7 +11,6 @@ import '../../widgets/confetes_celebracao.dart';
 import '../detalhe_loja/detalhe_loja_screen.dart';
 import '../main/main_navigation_screen.dart';
 import '../produtos_loja/produtos_loja_screen.dart';
-import '../atendimento_cora/atendimento_cora_screen.dart';
 
 class PagamentoSucessoScreen extends StatefulWidget {
   final bool sucesso;
@@ -130,30 +129,6 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     );
   }
 
-  void _abrirCarteira() {
-    final naNavegacaoPrincipal =
-        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
-    MainNavigationController.irParaCarteira();
-    if (naNavegacaoPrincipal) return;
-    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-      (_) => false,
-    );
-  }
-
-  void _abrirCora() {
-    final naNavegacaoPrincipal =
-        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
-    MainNavigationController.irParaHome();
-    MainNavigationController.abrirTela(const AtendimentoCoraScreen());
-    if (!naNavegacaoPrincipal) {
-      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-        (_) => false,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final sucesso = widget.sucesso;
@@ -170,31 +145,6 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
         mostrarVoltar: false,
         mostrarSessao: false,
       ),
-      bottomNavigationBar: context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null
-          ? null
-          : BottomNavigationBar(
-              currentIndex: 0,
-              onTap: (indice) {
-                if (indice == 0) {
-                  MainNavigationController.irParaHome();
-                  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const MainNavigationScreen()), (_) => false);
-                } else if (indice == 1) {
-                  _abrirCarteira();
-                } else {
-                  _abrirCora();
-                }
-              },
-              items: [
-                const BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
-                const BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), label: 'Carteira'),
-                BottomNavigationBarItem(
-                  icon: Image.asset('assets/images/corujao.png', width: 22, height: 22),
-                  label: 'Cora responde',
-                ),
-              ],
-            ),
-
       body: Stack(
         children: [
           SingleChildScrollView(
