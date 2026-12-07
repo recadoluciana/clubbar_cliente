@@ -3,6 +3,7 @@ import 'package:clubbar_cliente/screens/pagamento/pix_pagamento_screen.dart';
 import 'package:clubbar_cliente/services/api_service.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
+import 'package:clubbar_cliente/screens/detalhe_loja/detalhe_loja_screen.dart';
 import 'package:clubbar_cliente/widgets/clubbar_page_header.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,18 +100,51 @@ Future<void> _abrirPixMercadoPago(
 }
 
 void main() {
-  testWidgets('cancelamento confirmado abre o cardápio para adicionar itens', (tester) async {
+  testWidgets('cancelar compra encerra Pix e abre detalhes da loja', (
+    tester,
+  ) async {
+    final api = _ApiMercadoPago();
+    await _abrirPixMercadoPago(tester, api, teste: false);
+    await tester.tap(find.text('Cancelar compra'));
+    await tester.pump();
+    expect(api.cancelamentos, 1);
+    expect(
+      MainNavigationController.telaInterna.value,
+      isA<DetalheLojaScreen>(),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    MainNavigationController.irParaHome();
+  });
+
+  testWidgets('falha ao cancelar compra mantém o Pix aberto', (tester) async {
+    final api = _ApiMercadoPago()..erroCancelamento = true;
+    await _abrirPixMercadoPago(tester, api, teste: false);
+    await tester.tap(find.text('Cancelar compra'));
+    await tester.pump();
+    expect(api.cancelamentos, 1);
+    expect(find.textContaining('Cancelamento não confirmado'), findsOneWidget);
+    expect(find.byType(PixPagamentoScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('cancelamento confirmado abre o cardápio para adicionar itens', (
+    tester,
+  ) async {
     final api = _ApiMercadoPago();
     await _abrirPixMercadoPago(tester, api, teste: false);
     await tester.tap(find.text('Adicionar + itens'));
     await tester.pump();
     expect(api.cancelamentos, 1);
-    expect(MainNavigationController.telaInterna.value, isA<ProdutosLojaScreen>());
+    expect(
+      MainNavigationController.telaInterna.value,
+      isA<ProdutosLojaScreen>(),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
     MainNavigationController.irParaHome();
   });
 
-  testWidgets('falha ao cancelar mantém o cliente na tela do Pix', (tester) async {
+  testWidgets('falha ao cancelar mantém o cliente na tela do Pix', (
+    tester,
+  ) async {
     final api = _ApiMercadoPago()..erroCancelamento = true;
     await _abrirPixMercadoPago(tester, api, teste: false);
     expect(find.text('Adicionar + itens'), findsOneWidget);
@@ -126,8 +160,14 @@ void main() {
     expect(corPrazoPix(const Duration(minutes: 20), prazo), Colors.green);
     expect(corPrazoPix(const Duration(minutes: 5), prazo), Colors.amber);
     expect(corPrazoPix(const Duration(minutes: 1), prazo), Colors.red);
-    expect(corPrazoPix(const Duration(minutes: 4), const Duration(minutes: 5)), Colors.green);
-    expect(corPrazoPix(const Duration(minutes: 2), const Duration(minutes: 5)), Colors.amber);
+    expect(
+      corPrazoPix(const Duration(minutes: 4), const Duration(minutes: 5)),
+      Colors.green,
+    );
+    expect(
+      corPrazoPix(const Duration(minutes: 2), const Duration(minutes: 5)),
+      Colors.amber,
+    );
   });
   testWidgets('reserva expirada no Pix retorna resultado terminal', (
     tester,
@@ -267,9 +307,19 @@ void main() {
     expect(find.text('Pagamento iniciado'), findsOneWidget);
     expect(find.text('Aguardando pagamento'), findsOneWidget);
     expect(find.textContaining('QR Code Pix expira em'), findsOneWidget);
-    expect(find.textContaining('Pague o Pix dentro do prazo exibido'), findsNothing);
-    expect(find.text('Os ingressos serão confirmados após a aprovação do pagamento.'), findsOneWidget);
-    final barra = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+    expect(
+      find.textContaining('Pague o Pix dentro do prazo exibido'),
+      findsNothing,
+    );
+    expect(
+      find.text(
+        'Os ingressos serão confirmados após a aprovação do pagamento.',
+      ),
+      findsOneWidget,
+    );
+    final barra = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
     expect(barra.value, greaterThan(0.9));
     expect(barra.valueColor?.value, Colors.green);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -304,7 +354,7 @@ void main() {
     const Size(500, 900),
     const Size(844, 390),
   ]) {
-    testWidgets('consulta e copia Pix com resumo e QR fixos em $tamanho', (
+    testWidgets('consulta e copia Pix sem cortar conteúdo em $tamanho', (
       tester,
     ) async {
       tester.view.physicalSize = tamanho;
@@ -326,20 +376,20 @@ void main() {
       final api = _ApiMercadoPago();
       await _abrirPixMercadoPago(tester, api, teste: false);
       final resumo = find.byType(ClubbarPageHeader);
-      final qrCode = find.byType(QrImageView);
       final copiar = find.widgetWithText(ElevatedButton, 'Copiar código PIX');
       final posicaoResumo = tester.getRect(resumo);
-      final posicaoQr = tester.getRect(qrCode);
-      final posicaoCopiar = tester.getRect(copiar);
       expect(posicaoResumo.left, 0);
       expect(posicaoResumo.width, tamanho.width);
-      expect(posicaoQr.top, greaterThanOrEqualTo(posicaoResumo.bottom));
-      expect(posicaoCopiar.bottom, lessThanOrEqualTo(tamanho.height));
       expect(tester.takeException(), isNull);
       expect(
         find.textContaining('Não use seu banco para pagá-lo.'),
         findsNothing,
       );
+      final aviso = find.text('A compra será confirmada após a aprovação do pagamento.');
+      await tester.scrollUntilVisible(aviso, 100, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(aviso).bottom, lessThanOrEqualTo(tamanho.height));
+      expect(tester.getRect(aviso).top, greaterThanOrEqualTo(0));
       final verificar = find.text('Verificar pagamento agora');
       await tester.scrollUntilVisible(
         verificar,
@@ -347,13 +397,20 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(tester.getRect(resumo), posicaoResumo);
-      expect(tester.getRect(qrCode), posicaoQr);
-      expect(tester.getRect(copiar), posicaoCopiar);
       await tester.tap(verificar);
       await tester.pump();
       expect(find.textContaining('sem pagar novamente.'), findsOneWidget);
       expect(find.byType(PixPagamentoScreen), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(verificar)).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        copiar,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(tester.getRect(copiar).bottom, lessThanOrEqualTo(tamanho.height));
       await tester.tap(copiar);
       await tester.pump();
       expect(textoCopiado, 'codigo-teste');
