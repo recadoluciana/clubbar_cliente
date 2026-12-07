@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 class CartaoSalvoDialog extends StatelessWidget {
-  const CartaoSalvoDialog({super.key, required this.cartoes});
+  const CartaoSalvoDialog({super.key, required this.cartoes, this.global = false});
 
   final List<Map<String, String>> cartoes;
+  final bool global;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -19,7 +20,7 @@ class CartaoSalvoDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(cartoes.length == 1
-              ? 'Deseja usar este cartão salvo neste estabelecimento?'
+              ? (global ? 'Deseja usar este cartão salvo no Clubbar?' : 'Deseja usar este cartão salvo neste estabelecimento?')
               : 'Escolha um dos cartões salvos na próxima tela:'),
           const SizedBox(height: 16),
           for (final cartao in cartoes)

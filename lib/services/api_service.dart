@@ -2131,6 +2131,7 @@ class ApiService {
     String? deviceId,
     bool usarCartaoSalvoTeste = false,
     bool usarCartaoSalvo = false,
+    bool usarCartaoGlobal = false,
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/pagamentos/pagar-mercado-pago'),
@@ -2142,6 +2143,7 @@ class ApiService {
         'dsmetodopag': metodo,
         if (usarCartaoSalvoTeste) 'usar_cartao_salvo_teste': true,
         if (usarCartaoSalvo) 'usar_cartao_salvo': true,
+        if (usarCartaoGlobal) 'usar_cartao_global': true,
         'percentual_taxa_ingresso': percentualTaxaIngresso,
         'percentual_taxa_produto': percentualTaxaProduto,
         'usar_cashback': usarCashback,
@@ -2168,6 +2170,29 @@ class ApiService {
     final response = await http.get(
       Uri.parse('$baseUrl/pagamentos/mercado-pago/cartoes/lojas/$lojaId'),
       headers: await _headersAutenticado(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+    return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  Future<Map<String, dynamic>> listarCartoesGlobais(int lojaId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/pagamentos/mercado-pago/cartoes-globais/lojas/$lojaId'),
+      headers: await _headersAutenticado(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+    return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  Future<Map<String, dynamic>> salvarCartaoGlobal(int lojaId, String token) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/pagamentos/mercado-pago/cartoes-globais/lojas/$lojaId'),
+      headers: await _headersAutenticado(),
+      body: jsonEncode({'token': token}),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(_extrairMensagemHttp(response));
