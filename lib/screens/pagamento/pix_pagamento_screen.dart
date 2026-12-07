@@ -8,6 +8,7 @@ import '../../models/loja.dart';
 import '../../services/api_service.dart';
 import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
+import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/pix_expiration.dart';
 import '../../utils/horario_brasil.dart';
@@ -15,6 +16,9 @@ import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../widgets/prazo_expirado_dialog.dart';
 import 'pagamento_sucesso_screen.dart';
+import '../detalhe_loja/detalhe_loja_screen.dart';
+import '../main/main_navigation_screen.dart';
+import '../produtos_loja/produtos_loja_screen.dart';
 
 Color corPrazoPix(Duration restante, Duration validade) {
   if (restante <= const Duration(minutes: 1)) return Colors.red;
@@ -55,6 +59,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
   Timer? _timerStatus;
   Timer? _timerExpiracao;
   bool _consultando = false;
+  bool _cancelandoPix = false;
   bool _confirmacaoProcessada = false;
   bool _expiracaoPendente = false;
   bool _verificandoAposExpiracao = false;
@@ -63,6 +68,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
   Duration _tempoRestante = Duration.zero;
 
   bool get _compraDeIngresso => widget.reservaIngressoId != null;
+  bool get _podeAdicionarItens => widget.mercadoPago && !_compraDeIngresso;
 
   bool get _pixDeTeste =>
       widget.mercadoPago && widget.pagamento['ambiente_teste'] == true;
@@ -161,7 +167,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
     bool validacaoFinal = false,
     bool manual = false,
   }) async {
-    if (!mounted) return;
+    if (!mounted || _cancelandoPix) return;
     if (pagamentoId.isEmpty || _confirmacaoProcessada) {
       if (validacaoFinal && !_confirmacaoProcessada) {
         _iniciarVerificacaoPendente();
@@ -189,7 +195,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
               pagamentoId: pagamentoId,
             );
 
-      if (!mounted) return;
+      if (!mounted || _cancelandoPix) return;
       final statusAtual =
           (response['status_pagamento'] ?? response['status'] ?? '')
               .toString()
@@ -268,6 +274,30 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
         _expiracaoPendente = false;
         unawaited(_consultarPagamento(validacaoFinal: true));
       }
+    }
+  }
+
+  Future<void> _adicionarItens() async {
+    if (_cancelandoPix || _confirmacaoProcessada) return;
+    setState(() => _cancelandoPix = true);
+    try {
+      await apiService.cancelarPixMercadoPago(pagamentoId: pagamentoId);
+      if (!mounted) return;
+      _confirmacaoProcessada = true;
+      _timerStatus?.cancel();
+      _timerExpiracao?.cancel();
+      MainNavigationController.irParaHome();
+      MainNavigationController.abrirTela(DetalheLojaScreen(loja: widget.loja));
+      MainNavigationController.abrirTela(ProdutosLojaScreen(loja: widget.loja));
+      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        (_) => false,
+      );
+    } catch (erro) {
+      if (!mounted) return;
+      AppSnackBar.erro(context, erro.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _cancelandoPix = false);
     }
   }
 
@@ -440,6 +470,10 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
               ? 'Os ingressos serão confirmados após a aprovação do pagamento.'
               : 'A compra será confirmada após a aprovação do pagamento.',
         ),
+        if (_podeAdicionarItens) ...[
+          const SizedBox(height: 8),
+          const Text('Para adicionar itens, o Pix atual será cancelado e você poderá gerar outro com o novo valor.'),
+        ],
 
         if (_verificandoAposExpiracao) ...[
           const SizedBox(height: 12),
@@ -533,11 +567,13 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: !_podeAdicionarItens,
+      child: Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: ClubbarAppBar(
         titulo: widget.loja.nome,
-        mostrarVoltar: true,
+        mostrarVoltar: !_podeAdicionarItens,
         mostrarSessao: false,
         onVoltar: () {
           Navigator.pop(context);
@@ -581,6 +617,15 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
               ),
             ),
           ),
+          if (_podeAdicionarItens)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              child: OutlinedButton.icon(
+                onPressed: _cancelandoPix ? null : _adicionarItens,
+                icon: const Icon(Icons.add_shopping_cart),
+                label: Text(_cancelandoPix ? 'Cancelando Pix...' : 'Adicionar + itens'),
+              ),
+            ),
           Expanded(
             child: SafeArea(
               top: false,
@@ -593,7 +638,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
                               ? constraints.maxHeight -
                                     (mostrarTitulo ? 116 : 74)
                               : constraints.maxHeight * .4)
-                          .clamp(96.0, 200.0);
+                          .clamp(ladoALado ? 48.0 : 96.0, 200.0);
                   final qrCode = _areaQrCode(
                     tamanhoQr,
                     mostrarTitulo: mostrarTitulo,
@@ -618,6 +663,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

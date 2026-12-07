@@ -1,6 +1,8 @@
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/pagamento/pix_pagamento_screen.dart';
 import 'package:clubbar_cliente/services/api_service.dart';
+import 'package:clubbar_cliente/services/main_navigation_controller.dart';
+import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
 import 'package:clubbar_cliente/widgets/clubbar_page_header.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,8 +18,16 @@ class _ApiIndisponivel extends ApiService {
 
 class _ApiMercadoPago extends ApiService {
   int consultas = 0;
+  int cancelamentos = 0;
+  bool erroCancelamento = false;
   bool indisponivel = false;
   String status = 'PENDENTE';
+
+  @override
+  Future<void> cancelarPixMercadoPago({required String pagamentoId}) async {
+    cancelamentos++;
+    if (erroCancelamento) throw Exception('Cancelamento não confirmado');
+  }
 
   @override
   Future<Map<String, dynamic>> consultarCheckoutMercadoPago({
@@ -89,6 +99,28 @@ Future<void> _abrirPixMercadoPago(
 }
 
 void main() {
+  testWidgets('cancelamento confirmado abre o cardápio para adicionar itens', (tester) async {
+    final api = _ApiMercadoPago();
+    await _abrirPixMercadoPago(tester, api, teste: false);
+    await tester.tap(find.text('Adicionar + itens'));
+    await tester.pump();
+    expect(api.cancelamentos, 1);
+    expect(MainNavigationController.telaInterna.value, isA<ProdutosLojaScreen>());
+    await tester.pumpWidget(const SizedBox.shrink());
+    MainNavigationController.irParaHome();
+  });
+
+  testWidgets('falha ao cancelar mantém o cliente na tela do Pix', (tester) async {
+    final api = _ApiMercadoPago()..erroCancelamento = true;
+    await _abrirPixMercadoPago(tester, api, teste: false);
+    expect(find.text('Adicionar + itens'), findsOneWidget);
+    await tester.tap(find.text('Adicionar + itens'));
+    await tester.pump();
+    expect(api.cancelamentos, 1);
+    expect(find.textContaining('Cancelamento não confirmado'), findsOneWidget);
+    expect(find.byType(PixPagamentoScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   test('barra muda de verde para amarelo e vermelho conforme o prazo', () {
     const prazo = Duration(minutes: 30);
     expect(corPrazoPix(const Duration(minutes: 20), prazo), Colors.green);
