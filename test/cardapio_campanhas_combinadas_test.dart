@@ -138,7 +138,7 @@ void main() {
       await tester.tap(find.text('Minha compra (3)'));
       await tester.pumpAndSettle();
       expect(find.byType(CarrinhoScreen), findsOneWidget);
-      expect(find.text('Finalizar pagamento'), findsOneWidget);
+      expect(find.text('Escolher forma de pagamento'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       MainNavigationController.limparTelasInternas();

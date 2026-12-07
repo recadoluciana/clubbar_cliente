@@ -972,7 +972,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
           ),
         ),
         child: Text(
-          ehSomenteCortesia ? 'Resgatar cortesia' : 'Finalizar pagamento',
+          ehSomenteCortesia ? 'Resgatar cortesia' : 'Escolher forma de pagamento',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ),

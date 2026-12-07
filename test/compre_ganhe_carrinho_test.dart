@@ -41,7 +41,7 @@ void main() {
       expect(find.text('Água'), findsOneWidget);
       expect(find.text('Minha compra - Teste'), findsOneWidget);
       expect(find.text('Continuar escolhendo produtos'), findsOneWidget);
-      expect(find.text('Finalizar pagamento'), findsOneWidget);
+      expect(find.text('Escolher forma de pagamento'), findsOneWidget);
       expect(find.text('+ Chaveiro de brinde'), findsOneWidget);
       await tester.tap(find.byTooltip('Remover item').first);
       await tester.pumpAndSettle();
