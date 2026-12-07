@@ -15,6 +15,7 @@ import 'politica_compra_screen.dart';
 import 'asaas_checkout_screen.dart';
 import 'mercado_pago_card_screen.dart';
 import 'mercado_pago_cartao_salvo_screen.dart';
+import 'cartao_salvo_dialog.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
 import '../../services/cart_badge_notifier.dart';
@@ -29,44 +30,6 @@ import '../../utils/app_snackbar.dart';
 import '../../utils/cpf_utils.dart';
 import '../../utils/horario_brasil.dart';
 import '../../core/theme/app_colors.dart';
-
-class _ResumoCartoesSalvos extends StatelessWidget {
-  const _ResumoCartoesSalvos({required this.cartoes});
-
-  final List<Map<String, String>> cartoes;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(cartoes.length == 1
-              ? 'Deseja usar este cartão salvo neste estabelecimento?'
-              : 'Escolha um dos cartões salvos na próxima tela:'),
-          const SizedBox(height: 12),
-          for (final cartao in cartoes)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  const Icon(Icons.credit_card),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${cartao['bandeira']!.toUpperCase()} •••• ${cartao['final']!.isEmpty ? 'final indisponível' : cartao['final']}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 class EscolhaPagamentoScreen extends StatefulWidget {
   final Loja loja;
@@ -1243,14 +1206,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           if (cadastro['customer_id'] != null && ids.isNotEmpty && detalhes.isNotEmpty && mounted) {
             final usarSalvo = await showDialog<bool>(
               context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('Cartão salvo'),
-                content: _ResumoCartoesSalvos(cartoes: detalhes),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Outro cartão')),
-                  FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Usar cartão salvo')),
-                ],
-              ),
+              builder: (context) => CartaoSalvoDialog(cartoes: detalhes),
             );
             if (usarSalvo == null) return;
             if (usarSalvo) {
@@ -1392,12 +1348,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       bool salvarNovo = false;
       if (chaveVendedor != null && chaveVendedor.isNotEmpty) {
         if (cartoes.isNotEmpty) {
-          usarSalvo = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-            title: const Text('Cartão salvo'),
-            content: _ResumoCartoesSalvos(cartoes: cartoes),
-            actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Outro cartão')),
-              FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Usar cartão salvo'))],
-          )) ?? false;
+          usarSalvo = await showDialog<bool>(context: context, builder: (context) =>
+              CartaoSalvoDialog(cartoes: cartoes)) ?? false;
         }
         if (!usarSalvo && mounted) {
           salvarNovo = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
