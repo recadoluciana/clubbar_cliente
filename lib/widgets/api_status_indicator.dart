@@ -137,9 +137,11 @@ class _ApiStatusIndicatorState extends State<ApiStatusIndicator> {
                 const Text(
                   'Cora responde',
                   maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.black87,
-                    fontSize: 10,
+                    fontSize: 12,
                     height: 1,
                     fontWeight: FontWeight.w500,
                   ),
