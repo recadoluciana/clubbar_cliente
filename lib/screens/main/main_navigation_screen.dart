@@ -138,7 +138,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: corTexto,
-                                fontSize: 10,
+                                fontSize: 12,
                                 height: 1,
                                 fontWeight: selecionado
                                     ? FontWeight.w700
