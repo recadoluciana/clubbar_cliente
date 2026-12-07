@@ -1710,6 +1710,16 @@ class ApiService {
     return Map<String, dynamic>.from(jsonDecode(response.body));
   }
 
+  Future<void> cancelarPixMercadoPago({required String pagamentoId}) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/pagamentos/mercado-pago/pix/${Uri.encodeComponent(pagamentoId)}/cancelar'),
+      headers: await _headersAutenticado(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+  }
+
   Future<Map<String, dynamic>> consultarCheckoutMercadoPagoPorReferencia({
     required String referencia,
   }) async {
