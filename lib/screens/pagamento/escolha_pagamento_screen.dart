@@ -1155,6 +1155,29 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     return endereco;
   }
 
+  Future<Map<String, dynamic>> _cartoesParaCheckout() async {
+    Map<String, dynamic> central = {};
+    Map<String, dynamic> local = {};
+    try { central = await apiService.listarCartoesGlobais(widget.loja.id); } catch (_) {}
+    try { local = await apiService.listarCartoesMercadoPagoTeste(widget.loja.id); } catch (_) {}
+    final temCentral = (central['cards'] as List? ?? []).isNotEmpty;
+    final temLocal = (local['cards'] as List? ?? []).isNotEmpty;
+    var escolherCentral = temCentral || !temLocal;
+    if (temCentral && temLocal && mounted) {
+      final escolha = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: const Text('Meus cartões'),
+        content: const Text('Você tem cartões salvos no Clubbar e nesta loja. Qual deseja usar?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cartões desta loja')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cartões Clubbar')),
+        ],
+      ));
+      if (escolha == null) return {'cancelado': true};
+      escolherCentral = escolha;
+    }
+    return {'central': central, 'selecionado': escolherCentral ? central : local, 'global': escolherCentral};
+  }
+
   Future<void> _abrirCheckoutMercadoPago({
     required String metodo,
     required int clienteId,
@@ -1183,12 +1206,15 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       String? clienteMercadoPagoTeste;
       String? chaveLojaTeste;
       bool salvarNovoCartao = false;
+      bool usarCartaoGlobal = false;
       List<String> cartoesTeste = [];
       List<Map<String, String>> detalhesCartoesTeste = [];
       if (widget.reservaIngressoId == null) {
         try {
-          final cadastro = await apiService.listarCartoesMercadoPagoTeste(widget.loja.id);
-          final chaveVendedor = cadastro['public_key']?.toString();
+          final fontes = await _cartoesParaCheckout();
+          if (fontes['cancelado'] == true) return;
+          final cadastro = fontes['selecionado'] as Map<String, dynamic>;
+          final central = fontes['central'] as Map<String, dynamic>;
           final ids = (cadastro['cards'] as List? ?? [])
               .whereType<Map>()
               .map((card) => card['id']?.toString() ?? '')
@@ -1206,7 +1232,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           if (cadastro['customer_id'] != null && ids.isNotEmpty && detalhes.isNotEmpty && mounted) {
             final usarSalvo = await showDialog<bool>(
               context: context,
-              builder: (context) => CartaoSalvoDialog(cartoes: detalhes),
+              builder: (context) => CartaoSalvoDialog(cartoes: detalhes, global: fontes['global'] == true),
             );
             if (usarSalvo == null) return;
             if (usarSalvo) {
@@ -1218,21 +1244,23 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               cartoesTeste = ids;
               detalhesCartoesTeste = detalhes;
               chaveLojaTeste = chave;
+              usarCartaoGlobal = fontes['global'] == true;
             }
           }
-          if (clienteMercadoPagoTeste == null && chaveVendedor != null && chaveVendedor.isNotEmpty && mounted) {
+          final chaveCentral = central['public_key']?.toString();
+          if (clienteMercadoPagoTeste == null && chaveCentral != null && chaveCentral.isNotEmpty && mounted) {
             salvarNovoCartao = await showDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
                 title: const Text('Salvar cartão'),
-                content: const Text('Deseja salvar este cartão no Mercado Pago para compras futuras neste estabelecimento? Você precisará informar o código de segurança para pagar.'),
+                content: const Text('Deseja salvar este cartão no Mercado Pago para compras futuras nas lojas do Clubbar? Você precisará informar o código de segurança para pagar.'),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Não salvar')),
                   FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar cartão')),
                 ],
               ),
             ) ?? false;
-            if (salvarNovoCartao) chaveLojaTeste = chaveVendedor;
+            if (salvarNovoCartao) chaveLojaTeste = chaveCentral;
           }
         } catch (_) {
           // A opção de teste pode não estar habilitada para este cliente e loja.
@@ -1262,7 +1290,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (salvarNovoCartao) {
         final token = dados['token']?.toString() ?? '';
         if (token.isEmpty) throw Exception('Não foi possível obter o cartão tokenizado.');
-        final cartao = await apiService.salvarCartaoMercadoPagoTeste(widget.loja.id, token);
+        final cartao = await apiService.salvarCartaoGlobal(widget.loja.id, token);
         final customerId = cartao['customer_id']?.toString() ?? '';
         final cardId = cartao['id']?.toString() ?? '';
         final bandeira = cartao['bandeira']?.toString() ?? '';
@@ -1270,6 +1298,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           throw Exception('Cartão salvo, mas não foi possível preparar o pagamento.');
         }
         clienteMercadoPagoTeste = customerId;
+        usarCartaoGlobal = true;
         dados = await Navigator.of(context, rootNavigator: true).push<Map<String, dynamic>>(
           MaterialPageRoute(builder: (_) => MercadoPagoBrickScreen(
             publicKey: chaveLojaTeste!, amount: valorCheckout,
@@ -1315,7 +1344,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               paymentMethodId: dados['payment_method_id']?.toString(),
               issuerId: dados['issuer_id']?.toString(),
               installments: int.tryParse('${dados['installments']}'),
-              usarCartaoSalvo: clienteMercadoPagoTeste != null,
+              usarCartaoSalvo: clienteMercadoPagoTeste != null && !usarCartaoGlobal,
+              usarCartaoGlobal: clienteMercadoPagoTeste != null && usarCartaoGlobal,
               payerEmail: payer['email']?.toString(),
               payerDocument: identification['number']?.toString(),
             );
@@ -1332,10 +1362,16 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       final perfil = await apiService.buscarMeuPerfil();
       if (!mounted) return;
       String? chaveVendedor;
+      String? chaveCentral;
+      bool cartaoGlobal = false;
       List<Map<String, String>> cartoes = [];
       if (widget.reservaIngressoId == null) {
         try {
-          final cadastro = await apiService.listarCartoesMercadoPagoTeste(widget.loja.id);
+          final fontes = await _cartoesParaCheckout();
+          if (fontes['cancelado'] == true) return;
+          final cadastro = fontes['selecionado'] as Map<String, dynamic>;
+          chaveCentral = (fontes['central'] as Map<String, dynamic>)['public_key']?.toString();
+          cartaoGlobal = fontes['global'] == true;
           chaveVendedor = cadastro['public_key']?.toString();
           cartoes = (cadastro['cards'] as List? ?? []).whereType<Map>().map((card) => {
             'id': card['id']?.toString() ?? '', 'final': card['final']?.toString() ?? '',
@@ -1346,15 +1382,15 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (!mounted) return;
       bool usarSalvo = false;
       bool salvarNovo = false;
-      if (chaveVendedor != null && chaveVendedor.isNotEmpty) {
-        if (cartoes.isNotEmpty) {
+      if ((chaveVendedor != null && chaveVendedor.isNotEmpty) || (chaveCentral != null && chaveCentral.isNotEmpty)) {
+        if (cartoes.isNotEmpty && chaveVendedor != null && chaveVendedor.isNotEmpty) {
           usarSalvo = await showDialog<bool>(context: context, builder: (context) =>
-              CartaoSalvoDialog(cartoes: cartoes)) ?? false;
+              CartaoSalvoDialog(cartoes: cartoes, global: cartaoGlobal)) ?? false;
         }
-        if (!usarSalvo && mounted) {
+        if (!usarSalvo && mounted && chaveCentral != null && chaveCentral.isNotEmpty) {
           salvarNovo = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
             title: const Text('Salvar cartão'),
-            content: const Text('Salvar este cartão no Mercado Pago para compras futuras neste estabelecimento?'),
+            content: const Text('Salvar este cartão no Mercado Pago para compras futuras nas lojas do Clubbar?'),
             actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Não salvar')),
               FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar cartão'))],
           )) ?? false;
@@ -1367,7 +1403,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       ).push<MercadoPagoCardData>(
         MaterialPageRoute(
           builder: (_) => usarSalvo ? MercadoPagoCartaoSalvoScreen(publicKey: chaveVendedor!, cards: cartoes) : MercadoPagoCardScreen(
-            publicKey: salvarNovo ? chaveVendedor! : publicKey,
+            publicKey: salvarNovo ? chaveCentral! : publicKey,
             payerEmail: perfil['emailcliente']?.toString() ?? '',
             payerDocument: perfil['nrcpfcliente']?.toString() ?? '',
             amount: valorCheckout,
@@ -1379,17 +1415,18 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       );
       if (tokenizado == null) return;
       if (salvarNovo) {
-        final card = await apiService.salvarCartaoMercadoPagoTeste(widget.loja.id, tokenizado.token);
+        final card = await apiService.salvarCartaoGlobal(widget.loja.id, tokenizado.token);
         final id = card['id']?.toString() ?? '';
         final bandeira = card['bandeira']?.toString() ?? '';
         if (id.isEmpty || bandeira.isEmpty || !mounted) throw Exception('Cartão salvo, mas não foi possível preparar o pagamento.');
         tokenizado = await Navigator.of(context, rootNavigator: true).push<MercadoPagoCardData>(
-          MaterialPageRoute(builder: (_) => MercadoPagoCartaoSalvoScreen(publicKey: chaveVendedor!, cards: [
+          MaterialPageRoute(builder: (_) => MercadoPagoCartaoSalvoScreen(publicKey: chaveCentral!, cards: [
             {'id': id, 'bandeira': bandeira, 'final': card['final']?.toString() ?? ''},
           ])),
         );
         if (tokenizado == null) return;
         usarSalvo = true;
+        cartaoGlobal = true;
       }
       final clienteToken = await authStorage.obterClienteId();
       if (clienteToken == null || clienteToken == 0) {
@@ -1424,7 +1461,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               paymentMethodId: tokenizado.paymentMethodId,
               issuerId: tokenizado.issuerId,
               installments: tokenizado.installments,
-              usarCartaoSalvo: usarSalvo,
+              usarCartaoSalvo: usarSalvo && !cartaoGlobal,
+              usarCartaoGlobal: usarSalvo && cartaoGlobal,
             );
       await _confirmarMercadoPago(respostaTransparente, clienteToken);
       return;
