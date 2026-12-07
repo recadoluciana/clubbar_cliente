@@ -82,7 +82,8 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
     super.initState();
     _expiraEm = obterExpiracaoPix(
       widget.pagamento,
-      respeitarPrazoInformado: widget.mercadoPago && widget.reservaIngressoId != null,
+      respeitarPrazoInformado:
+          widget.mercadoPago && widget.reservaIngressoId != null,
       duracaoMaxima: widget.mercadoPago
           ? const Duration(minutes: 30)
           : _compraDeIngresso
@@ -277,7 +278,7 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
     }
   }
 
-  Future<void> _adicionarItens() async {
+  Future<void> _cancelarPix({required bool adicionarItens}) async {
     if (_cancelandoPix || _confirmacaoProcessada) return;
     setState(() => _cancelandoPix = true);
     try {
@@ -288,14 +289,21 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
       _timerExpiracao?.cancel();
       MainNavigationController.irParaHome();
       MainNavigationController.abrirTela(DetalheLojaScreen(loja: widget.loja));
-      MainNavigationController.abrirTela(ProdutosLojaScreen(loja: widget.loja));
+      if (adicionarItens) {
+        MainNavigationController.abrirTela(
+          ProdutosLojaScreen(loja: widget.loja),
+        );
+      }
       Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
         (_) => false,
       );
     } catch (erro) {
       if (!mounted) return;
-      AppSnackBar.erro(context, erro.toString().replaceFirst('Exception: ', ''));
+      AppSnackBar.erro(
+        context,
+        erro.toString().replaceFirst('Exception: ', ''),
+      );
     } finally {
       if (mounted) setState(() => _cancelandoPix = false);
     }
@@ -438,87 +446,68 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
   }
 
   Widget _informacoesPagamento() {
-    return ListView(
+    return Padding(
       padding: const EdgeInsets.all(14),
-      children: [
-        const Text(
-          'Pagamento iniciado',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-        const Text('Aguardando pagamento'),
-        const SizedBox(height: 12),
-
-        if (_pixDeTeste) ...[
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.amber.shade50,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.amber.shade300),
-            ),
-            child: const Text(
-              'Ambiente de teste do Mercado Pago. Este QR Code valida a criação do Pix, mas não permite concluir ou aprovar o pagamento. Não use seu banco para pagá-lo. A compra só será liberada após uma confirmação válida do Mercado Pago.',
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-
-        _barraExpiracao(),
-        const SizedBox(height: 8),
-        Text(
-          _compraDeIngresso
-              ? 'Os ingressos serão confirmados após a aprovação do pagamento.'
-              : 'A compra será confirmada após a aprovação do pagamento.',
-        ),
-        if (_podeAdicionarItens) ...[
-          const SizedBox(height: 8),
-          const Text('Para adicionar itens, o Pix atual será cancelado e você poderá gerar outro com o novo valor.'),
-        ],
-
-        if (_verificandoAposExpiracao) ...[
-          const SizedBox(height: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           const Text(
-            'O tempo do QR Code terminou, mas a confirmação do pagamento ainda não foi verificada. Não pague novamente até conferir a compra na carteira.',
-            style: TextStyle(color: Colors.deepOrange),
+            'Pagamento iniciado',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
-        ],
+          const Text('Aguardando pagamento'),
+          const SizedBox(height: 12),
 
-        if (widget.mercadoPago || _verificandoAposExpiracao)
-          TextButton.icon(
-            onPressed: _consultando
-                ? null
-                : () => _consultarPagamento(
-                    validacaoFinal: _verificandoAposExpiracao,
-                    manual: true,
-                  ),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Verificar pagamento agora'),
-          ),
-
-        const SizedBox(height: 12),
-        const Text(
-          'Ou copie o código PIX',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-        ),
-
-        const SizedBox(height: 10),
-
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: SelectableText(
-            codigoPix.trim().isEmpty ? 'Código PIX não disponível' : codigoPix,
-            style: TextStyle(
-              color: Colors.grey.shade800,
-              height: 1.3,
-              fontSize: 13,
+          if (_pixDeTeste) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade50,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.amber.shade300),
+              ),
+              child: const Text(
+                'Ambiente de teste do Mercado Pago. Este QR Code valida a criação do Pix, mas não permite concluir ou aprovar o pagamento. Não use seu banco para pagá-lo. A compra só será liberada após uma confirmação válida do Mercado Pago.',
+              ),
             ),
+            const SizedBox(height: 12),
+          ],
+
+          _barraExpiracao(),
+          const SizedBox(height: 8),
+          Text(
+            _compraDeIngresso
+                ? 'Os ingressos serão confirmados após a aprovação do pagamento.'
+                : 'A compra será confirmada após a aprovação do pagamento.',
           ),
-        ),
-      ],
+          if (_podeAdicionarItens) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Para adicionar itens ou cancelar a compra, o Pix atual será cancelado. Os itens permanecem na sua sacola.',
+            ),
+          ],
+
+          if (_verificandoAposExpiracao) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'O tempo do QR Code terminou, mas a confirmação do pagamento ainda não foi verificada. Não pague novamente até conferir a compra na carteira.',
+              style: TextStyle(color: Colors.deepOrange),
+            ),
+          ],
+
+          if (widget.mercadoPago || _verificandoAposExpiracao)
+            TextButton.icon(
+              onPressed: _consultando
+                  ? null
+                  : () => _consultarPagamento(
+                      validacaoFinal: _verificandoAposExpiracao,
+                      manual: true,
+                    ),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Verificar pagamento agora'),
+            ),
+        ],
+      ),
     );
   }
 
@@ -570,100 +559,105 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
     return PopScope(
       canPop: !_podeAdicionarItens,
       child: Scaffold(
-      backgroundColor: const Color(0xFFF6F6F6),
-      appBar: ClubbarAppBar(
-        titulo: widget.loja.nome,
-        mostrarVoltar: !_podeAdicionarItens,
-        mostrarSessao: false,
-        onVoltar: () {
-          Navigator.pop(context);
-        },
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClubbarPageHeader(
-            titulo: 'Pagamento via Pix',
-            subtitulo: _pixDeTeste
-                ? 'Pix de teste: QR Code gerado para validar a integração'
-                : 'Use o QR Code para concluir sua compra',
-            icone: Icons.pix,
-            corIcone: Colors.green,
-            corTitulo: Colors.blue,
-            conteudoInferior: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                children: [
-                  const Icon(Icons.payments_outlined, color: Colors.green),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Valor total',
-                      style: TextStyle(
+        backgroundColor: const Color(0xFFF6F6F6),
+        appBar: ClubbarAppBar(
+          titulo: widget.loja.nome,
+          mostrarVoltar: !_podeAdicionarItens,
+          mostrarSessao: false,
+          onVoltar: () {
+            Navigator.pop(context);
+          },
+        ),
+        body: SafeArea(
+          top: false,
+          child: ListView(
+            children: [
+              ClubbarPageHeader(
+                titulo: 'Pagamento via Pix',
+                subtitulo: _pixDeTeste
+                    ? 'Pix de teste: QR Code gerado para validar a integração'
+                    : 'Use o QR Code para concluir sua compra',
+                icone: Icons.pix,
+                corIcone: Colors.green,
+                corTitulo: Colors.blue,
+                conteudoInferior: Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.payments_outlined, color: Colors.green),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Valor total',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        valorTotalFormatado,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.green,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_podeAdicionarItens)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.amber,
+                      foregroundColor: Colors.black,
+                      minimumSize: const Size.fromHeight(48),
+                      textStyle: const TextStyle(
+                        fontWeight: FontWeight.bold,
                         fontSize: 16,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                  Text(
-                    valorTotalFormatado,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.green,
+                    onPressed: _cancelandoPix
+                        ? null
+                        : () => _cancelarPix(adicionarItens: true),
+                    icon: const Icon(Icons.add_shopping_cart),
+                    label: Text(
+                      _cancelandoPix
+                          ? 'Cancelando Pix...'
+                          : 'Adicionar + itens',
                     ),
                   ),
-                ],
+                ),
+              if (_podeAdicionarItens)
+                Center(
+                  child: TextButton(
+                    onPressed: _cancelandoPix
+                        ? null
+                        : () => _cancelarPix(adicionarItens: false),
+                    child: const Text('Cancelar compra'),
+                  ),
+                ),
+              _informacoesPagamento(),
+              _areaQrCode(200, mostrarTitulo: true),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                child: SelectableText(
+                  codigoPix.trim().isEmpty
+                      ? 'Código PIX não disponível'
+                      : codigoPix,
+                  style: TextStyle(
+                    color: Colors.grey.shade800,
+                    height: 1.3,
+                    fontSize: 13,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-          if (_podeAdicionarItens)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-              child: OutlinedButton.icon(
-                onPressed: _cancelandoPix ? null : _adicionarItens,
-                icon: const Icon(Icons.add_shopping_cart),
-                label: Text(_cancelandoPix ? 'Cancelando Pix...' : 'Adicionar + itens'),
-              ),
-            ),
-          Expanded(
-            child: SafeArea(
-              top: false,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final ladoALado = constraints.maxWidth >= 600;
-                  final mostrarTitulo = constraints.maxHeight >= 300;
-                  final tamanhoQr =
-                      (ladoALado
-                              ? constraints.maxHeight -
-                                    (mostrarTitulo ? 116 : 74)
-                              : constraints.maxHeight * .4)
-                          .clamp(ladoALado ? 48.0 : 96.0, 200.0);
-                  final qrCode = _areaQrCode(
-                    tamanhoQr,
-                    mostrarTitulo: mostrarTitulo,
-                  );
-                  if (ladoALado) {
-                    return Row(
-                      children: [
-                        Expanded(child: _informacoesPagamento()),
-                        SizedBox(width: 300, child: Center(child: qrCode)),
-                      ],
-                    );
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: _informacoesPagamento()),
-                      qrCode,
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
       ),
     );
   }
