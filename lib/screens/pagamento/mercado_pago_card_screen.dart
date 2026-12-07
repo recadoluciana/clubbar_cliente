@@ -273,7 +273,7 @@ class _MercadoPagoCardScreenState extends State<MercadoPagoCardScreen> {
                 _campoPci(
                   SecurityCodeField(
                     controller: _security,
-                    label: 'Código de segurança',
+                    label: 'Código de segurança (CVV/CVC)',
                     enabled: !_loading,
                     expectedLength: _method?.securityCodeLength,
                     decoration: const material_legado.InputDecoration(
