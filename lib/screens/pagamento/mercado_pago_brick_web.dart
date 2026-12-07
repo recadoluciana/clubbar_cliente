@@ -109,7 +109,7 @@ async function start() { try {
       select.appendChild(option);
     }
     const cvvLabel = document.createElement('label');
-    cvvLabel.textContent = 'Código de segurança';
+    cvvLabel.textContent = 'Código de segurança (CVV/CVC)';
     const cvv = document.createElement('div');
     cvv.id = 'clubbar-security-code';
     cvv.style.cssText = 'height:42px;border:1px solid #aaa;border-radius:5px;padding:8px;box-sizing:border-box';

@@ -180,7 +180,7 @@ void main() {
       );
       expect(find.text('Número do cartão'), findsOneWidget);
       expect(find.text('Validade'), findsOneWidget);
-      expect(find.text('Código de segurança'), findsOneWidget);
+      expect(find.text('Código de segurança (CVV/CVC)'), findsOneWidget);
       expect(find.text('Card number'), findsNothing);
       expect(find.text('Expiration'), findsNothing);
       expect(find.text('Security code'), findsNothing);

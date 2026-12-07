@@ -83,7 +83,7 @@ class _MercadoPagoCartaoSalvoScreenState extends State<MercadoPagoCartaoSalvoScr
       // ignore: deprecated_member_use
       MaterialUiCompatibilityBridge(child: material_legado.Material(
         type: material_legado.MaterialType.transparency,
-        child: SecurityCodeField(controller: _cvv, label: 'Código de segurança', enabled: !_loading,
+        child: SecurityCodeField(controller: _cvv, label: 'Código de segurança (CVV/CVC)', enabled: !_loading,
           decoration: const material_legado.InputDecoration(border: material_legado.OutlineInputBorder())),
       )),
       if (_error != null) Text(_error!),
