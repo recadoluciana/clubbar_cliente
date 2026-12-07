@@ -35,7 +35,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Produto teste'), findsOneWidget);
       expect(find.text('Girar roleta'), findsNothing);
-      expect(find.text('Finalizar pagamento'), findsOneWidget);
+      expect(find.text('Escolher forma de pagamento'), findsOneWidget);
       expect(caminhos.where((path) => path.contains('/roletas') || path.endsWith('/girar')), isEmpty);
       expect(find.textContaining('8,00'), findsWidgets);
       expect(tester.takeException(), isNull);
