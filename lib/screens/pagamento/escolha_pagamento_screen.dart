@@ -81,7 +81,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _provedorConfirmado = false;
   bool _falhaProvedor = false;
   String? _mercadoPagoPublicKey;
-  bool receberNoEndereco = false;
+  bool receberNoEndereco = true;
+  Map<String, dynamic>? _perfilEntrega;
+  bool _carregandoEndereco = false;
+  bool _erroEndereco = false;
   Map<String, dynamic>? campanhaDoacao;
   Timer? _timerReserva;
   final ValueNotifier<Duration> _tempoReservaNotifier = ValueNotifier(
@@ -168,6 +171,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       _carregarCashback();
     }
     _carregarCampanhaDoacao();
+    if (entregaDisponivel) _carregarEnderecoEntrega();
     if (widget.reservaIngressoId != null) {
       _carregarResumoIngresso();
     } else {
@@ -434,6 +438,62 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
   bool get entregaDisponivel => compraDeProdutos && widget.loja.permiteEntrega;
   bool get entregaSelecionada => entregaDisponivel && receberNoEndereco;
+
+  Future<void> _carregarEnderecoEntrega() async {
+    if (mounted) setState(() { _carregandoEndereco = true; _erroEndereco = false; });
+    try {
+      final perfil = await apiService.buscarMeuPerfil();
+      if (mounted) setState(() => _perfilEntrega = perfil);
+    } catch (_) {
+      if (mounted) setState(() { _perfilEntrega = null; _erroEndereco = true; });
+    } finally {
+      if (mounted) setState(() => _carregandoEndereco = false);
+    }
+  }
+
+  Future<void> _editarEnderecoEntrega() async {
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(builder: (_) => const DadosPessoaisScreen(
+        abertaComoRota: true, mostrarEndereco: true,
+      )),
+    );
+    if (mounted) await _carregarEnderecoEntrega();
+  }
+
+  Widget _enderecoEntrega() {
+    final perfil = _perfilEntrega;
+    String campo(String nome) => (perfil?[nome] ?? '').toString().trim();
+    String exibir(String valor) => valor.isEmpty ? 'não informado' : valor;
+    final complemento = campo('complcliente');
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Endereço de entrega', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 8),
+          if (_carregandoEndereco)
+            const Text('Carregando endereço...')
+          else if (_erroEndereco)
+            const Text('Não foi possível carregar seu endereço.')
+          else ...[
+            Text('${exibir(campo('endcliente'))}, ${exibir(campo('nrendcliente'))}${complemento.isEmpty ? '' : ' • $complemento'}'),
+            Text('Bairro: ${exibir(campo('bairrocliente'))}'),
+            Text('${exibir(campo('cidadecliente'))} - ${exibir(campo('ufcliente'))}'),
+            Text('CEP: ${exibir(campo('cepcliente'))}'),
+            if (perfil == null || !_temEnderecoCobrancaCompleto(perfil))
+              const Text('Complete o endereço para receber seu pedido.'),
+          ],
+          TextButton.icon(
+            onPressed: carregandoPagamento || _carregandoEndereco ? null : _editarEnderecoEntrega,
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Editar endereço cadastrado'),
+          ),
+          if (_erroEndereco)
+            TextButton(onPressed: _carregarEnderecoEntrega, child: const Text('Tentar novamente')),
+        ]),
+      ),
+    );
+  }
 
   String get _mensagemPagamentoNaoConcluido => compraDeProdutos
       ? 'Pagamento não concluído. Os produtos selecionados foram mantidos.'
@@ -909,7 +969,13 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         'O cashback não é aplicado em pedidos pagos na entrega.',
       );
     }
-    final perfil = await apiService.buscarMeuPerfil();
+    Map<String, dynamic> perfil;
+    try {
+      perfil = await apiService.buscarMeuPerfil();
+    } catch (_) {
+      if (mounted) AppSnackBar.erro(context, 'Não foi possível carregar seu endereço. Tente novamente.');
+      return;
+    }
     if (!mounted) return;
 
     final formKey = GlobalKey<FormState>();
@@ -932,7 +998,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     final uf = TextEditingController(text: '${perfil['ufcliente'] ?? ''}');
     final observacao = TextEditingController();
 
-    final dados = await showDialog<Map<String, String>>(
+    final dialogo = DialogRoute<Map<String, String>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Entrega e pagamento'),
@@ -1069,6 +1135,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         ],
       ),
     );
+    final dados = await Navigator.of(context, rootNavigator: true).push(dialogo);
+    await dialogo.completed;
     for (final controller in [
       cep,
       endereco,
@@ -1085,6 +1153,19 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
     setState(() => _metodoPagamentoProcessando = 'ENTREGA');
     try {
+      String atual(String campo) => (perfil[campo] ?? '').toString().trim();
+      final mudouEndereco = dados['cep'] != atual('cepcliente').replaceAll(RegExp(r'[^0-9]'), '') ||
+          dados['endereco'] != atual('endcliente') || dados['numero'] != atual('nrendcliente') ||
+          dados['complemento'] != atual('complcliente') || dados['bairro'] != atual('bairrocliente') ||
+          dados['cidade'] != atual('cidadecliente') || dados['uf'] != atual('ufcliente').toUpperCase();
+      if (mudouEndereco) {
+        await apiService.salvarEnderecoCobranca(
+          cep: dados['cep']!, endereco: dados['endereco']!, numero: dados['numero']!,
+          complemento: dados['complemento'], bairro: dados['bairro']!,
+          cidade: dados['cidade']!, uf: dados['uf']!,
+        );
+        await _carregarEnderecoEntrega();
+      }
       final clienteId = await authStorage.obterClienteId();
       if (clienteId == null) throw Exception('Cliente não identificado.');
       await apiService.criarPedidoEntrega(
@@ -2135,28 +2216,25 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                     const Divider(height: 24),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      value: receberNoEndereco,
+                      value: !receberNoEndereco,
                       onChanged: carregandoPagamento
                           ? null
-                          : (valor) => setState(() => receberNoEndereco = valor),
+                          : (valor) => setState(() => receberNoEndereco = !valor),
                       secondary: Icon(
-                        receberNoEndereco
-                            ? Icons.delivery_dining_rounded
-                            : Icons.storefront_outlined,
+                        Icons.storefront_outlined,
                         color: Colors.amber.shade800,
                       ),
-                      title: Text(
-                        receberNoEndereco
-                            ? 'Receber no endereço'
-                            : 'Retirar no estabelecimento',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      title: const Text(
+                        'Retirar no estabelecimento',
+                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
                         receberNoEndereco
                             ? 'O pedido será enviado após o aceite do estabelecimento.'
-                            : 'Ative para solicitar entrega no endereço cadastrado.',
+                            : 'Você retirará o pedido no estabelecimento.',
                       ),
                     ),
+                    if (entregaSelecionada) _enderecoEntrega(),
                   ],
                   if (cashbackAtivo) ...[
                     const Divider(height: 24),
@@ -2205,7 +2283,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                   const Padding(
                     padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
                     child: Text(
-                      'O estabelecimento confirma o pedido antes de enviá-lo. Você paga ao receber.',
+                      'O estabelecimento confirma o pedido antes de enviá-lo.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.black54, fontSize: 12),
                     ),
