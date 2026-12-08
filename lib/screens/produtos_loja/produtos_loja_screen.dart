@@ -1032,8 +1032,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     String prazoCampanha(Map<String, dynamic> campanha) {
       final fim = HorarioBrasil.deTextoBrasil(campanha['dthrfim'])!;
       String dois(int valor) => valor.toString().padLeft(2, '0');
+      final restantes = int.tryParse('${campanha['restantes']}');
+      final quantidade = restantes == null
+          ? ''
+          : ' ($restantes ${restantes == 1 ? 'restante' : 'restantes'})';
       return 'Válida até ${dois(fim.day)}/${dois(fim.month)}/${fim.year} '
-          'às ${dois(fim.hour)}:${dois(fim.minute)}';
+          'às ${dois(fim.hour)}:${dois(fim.minute)}$quantidade';
     }
 
     bool exibePrazo(Map<String, dynamic>? campanha) =>
