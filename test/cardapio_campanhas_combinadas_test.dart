@@ -98,7 +98,7 @@ void main() {
       expect(tester.getCenter(pacote).dy, closeTo(tester.getCenter(cortesia).dy, 3));
       expect(tester.getCenter(pacote).dx, lessThan(tester.getCenter(cortesia).dx));
       final prazoPacote = find.text('Válida até 30/12/2026 às 20:00');
-      final prazoCortesia = find.text('Válida até 15/12/2026 às 14:32');
+      final prazoCortesia = find.text('Válida até 15/12/2026 às 14:32 (5 restantes)');
       final prazoRoleta = find.text('Válida até 31/12/2026 às 17:41');
       final prazoDesconto = find.text('Válida até 25/12/2026 às 18:00');
       expect(prazoPacote, findsOneWidget);

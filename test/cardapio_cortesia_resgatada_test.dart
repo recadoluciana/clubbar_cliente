@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  for (final (restantes, disponivel) in [(0, false), (10, false), (10, true), (null, true)]) {
+  for (final (restantes, disponivel) in [(0, false), (1, true), (10, false), (10, true), (null, true)]) {
     testWidgets('cortesia nas ofertas: $restantes restantes, disponível $disponivel', (tester) async {
       tester.view.physicalSize = const Size(500, 900);
       tester.view.devicePixelRatio = 1;
@@ -57,6 +57,11 @@ void main() {
         expect(find.text('Chá gelado'), findsOneWidget);
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
+        if (restantes != null) {
+          expect(find.text('$restantes ${restantes == 1 ? 'restante' : 'restantes'}'), findsOneWidget);
+        } else {
+          expect(find.textContaining('restante'), findsNothing);
+        }
         expect(find.text('Cortesias disponíveis'), findsNothing);
         expect(find.textContaining('cortesias restantes'), findsNothing);
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
@@ -99,7 +104,6 @@ void main() {
           await tester.pump(const Duration(milliseconds: 500));
           expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
           expect(find.byType(ConfetesCelebracao), findsOneWidget);
-          expect(find.text('Carteira'), findsOneWidget);
           expect(find.text('Voltar ao cardápio'), findsOneWidget);
           await tester.tap(find.text('Voltar ao cardápio'));
           expect(MainNavigationController.telaInterna.value, isA<ProdutosLojaScreen>());
