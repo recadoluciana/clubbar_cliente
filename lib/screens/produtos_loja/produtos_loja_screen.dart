@@ -1030,20 +1030,22 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
     final imagem = produto.urlfotoproduto ?? '';
     String prazoCampanha(Map<String, dynamic> campanha) {
-      final fim = HorarioBrasil.deTextoBrasil(campanha['dthrfim'])!;
+      final fim = campanha['mostrar_fim_cardapio'] == true
+          ? HorarioBrasil.deTextoBrasil(campanha['dthrfim'])
+          : null;
       String dois(int valor) => valor.toString().padLeft(2, '0');
       final restantes = int.tryParse('${campanha['restantes']}');
       final quantidade = restantes == null
-          ? ''
-          : ' ($restantes ${restantes == 1 ? 'restante' : 'restantes'})';
-      return 'Válida até ${dois(fim.day)}/${dois(fim.month)}/${fim.year} '
-          'às ${dois(fim.hour)}:${dois(fim.minute)}$quantidade';
+          ? null
+          : '$restantes ${restantes == 1 ? 'restante' : 'restantes'}';
+      if (fim == null) return quantidade ?? '';
+      final prazo = 'Válida até ${dois(fim.day)}/${dois(fim.month)}/${fim.year} '
+          'às ${dois(fim.hour)}:${dois(fim.minute)}';
+      return quantidade == null ? prazo : '$prazo ($quantidade)';
     }
 
     bool exibePrazo(Map<String, dynamic>? campanha) =>
-        campanha != null &&
-        campanha['mostrar_fim_cardapio'] == true &&
-        HorarioBrasil.deTextoBrasil(campanha['dthrfim']) != null;
+        campanha != null && prazoCampanha(campanha).isNotEmpty;
 
     Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao) => Column(
       mainAxisSize: MainAxisSize.min,
