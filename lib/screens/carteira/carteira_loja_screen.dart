@@ -64,6 +64,14 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
     return (item['tipo_operacao'] ?? '').toString().toUpperCase() == 'DELIVERY';
   }
 
+  String _dataHoraPedido(Map<String, dynamic> item) {
+    final data = (item['dtpedidoentrega'] ?? item['dtcriacao'] ?? '')
+        .toString().trim();
+    if (data.isNotEmpty) return DateFormatters.dataHoraSimples(data);
+    final formatada = (item['dtcriacao_fmt'] ?? '').toString().trim();
+    return formatada.isEmpty ? 'Não informado' : formatada;
+  }
+
   bool _ehCortesia(Map<String, dynamic> item) =>
       double.tryParse(
         (item['vrunititvenda'] ?? '').toString().trim().replaceAll(',', '.'),
@@ -438,7 +446,7 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 52),
                       child: Text(
                         _isDelivery(item)
-                            ? 'Pedido para entrega'
+                            ? 'Meu Pedido'
                             : (item['nmproduto'] ?? '').toString(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -467,6 +475,35 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                   child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (_isDelivery(item)) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          (item['nmproduto'] ?? 'Produto').toString(),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      if ((item['dsproduto'] ?? '').toString().trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text((item['dsproduto'] ?? '').toString().trim()),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text('Cliente: ${(item['nmcliente'] ?? widget.nomeCliente).toString()}'),
+                      ),
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Pedido em: ${_dataHoraPedido(item)}',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     if (!_isDelivery(item)) ...[
                       Semantics(
                         label: 'Foto do produto',

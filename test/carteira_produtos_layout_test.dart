@@ -2,8 +2,39 @@ import 'package:clubbar_cliente/screens/carteira/carteira_loja_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  testWidgets('pedido de entrega mostra detalhes e QR quando está em rota', (tester) async {
+    await initializeDateFormatting('pt_BR');
+    tester.view.physicalSize = const Size(320, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final tela = GlobalKey<CarteiraLojaScreenState>();
+    final item = <String, dynamic>{
+      'itvenda_id': 7, 'nmproduto': 'Xeque Mate',
+      'dsproduto': 'Bebida gelada', 'nmcliente': 'Luciana',
+      'dtpedidoentrega': '2026-12-07T20:15:00-03:00',
+      'dtcriacao': '2026-12-07T19:00:00-03:00',
+      'tipo_operacao': 'DELIVERY', 'situacaoentrega': 'EM_ROTA',
+      'situacaovenda': 'PAGA', 'qrcodeentrega': 'pedido-token',
+    };
+    await tester.pumpWidget(MaterialApp(home: CarteiraLojaScreen(
+      key: tela, nomeLoja: 'Loja', logoLoja: '', nomeCliente: 'Cliente',
+      itens: [item], onAtualizar: null, onVoltar: () {},
+    )));
+    tela.currentState!.abrirQr(item);
+    await tester.pumpAndSettle();
+    expect(find.text('Meu Pedido'), findsOneWidget);
+    expect(find.descendant(of: find.byType(Dialog), matching: find.text('Xeque Mate')), findsOneWidget);
+    expect(find.text('Bebida gelada'), findsOneWidget);
+    expect(find.text('Cliente: Luciana'), findsOneWidget);
+    expect(find.text('Pedido em: 07/12/2026 às 20h15'), findsOneWidget);
+    expect(tester.widget<QrImageView>(find.byType(QrImageView)).key, const ValueKey('CLUBBAR-PRODUTO:pedido-token'));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('agrupa produtos e usa o QR da unidade escolhida', (
     tester,
   ) async {
