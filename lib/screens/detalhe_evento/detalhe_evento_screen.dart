@@ -456,6 +456,7 @@ class _ModalidadesIngressoScreenState
   bool _consultandoCortesia = false;
   bool _cortesiaResgatada = false;
   bool _erroConsultaCortesia = false;
+  bool _sessaoCortesiaExpirada = false;
   Timer? _timerTopbar;
 
   @override
@@ -473,13 +474,15 @@ class _ModalidadesIngressoScreenState
   }
 
   Future<void> _consultarCortesia() async {
-    if (mounted) setState(() { _consultandoCortesia = true; _erroConsultaCortesia = false; });
+    if (mounted) setState(() { _consultandoCortesia = true; _erroConsultaCortesia = false; _sessaoCortesiaExpirada = false; });
     try {
       final clienteId = await AuthStorage().obterClienteId();
       final resgatada = clienteId != null && clienteId > 0
           ? await ApiService().cortesiaEventoJaResgatada(widget.eventoId)
           : false;
       if (mounted) setState(() => _cortesiaResgatada = resgatada);
+    } on SessaoCortesiaExpirada {
+      if (mounted) setState(() { _erroConsultaCortesia = true; _sessaoCortesiaExpirada = true; });
     } catch (_) {
       if (mounted) setState(() => _erroConsultaCortesia = true);
     } finally {
@@ -925,7 +928,7 @@ class _ModalidadesIngressoScreenState
                               ),
                           ],
                         ),
-                      if (ehCortesia && _erroConsultaCortesia)
+                      if (ehCortesia && _erroConsultaCortesia && !_sessaoCortesiaExpirada)
                         Text('Não foi possível verificar. Toque em Atualizar.', style: TextStyle(fontSize: 11, color: Colors.red.shade700)),
                       if (!(ehCortesia && _cortesiaResgatada)) Container(
                         padding: const EdgeInsets.symmetric(
@@ -957,6 +960,21 @@ class _ModalidadesIngressoScreenState
                 if (ehCortesia) botaoAdicionar,
               ],
             ),
+            if (ehCortesia && _sessaoCortesiaExpirada) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Sua sessão expirou. Entre novamente para resgatar a cortesia.',
+                style: TextStyle(fontSize: 13, color: Colors.red.shade700),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  await direcionarParaLogin(context, mensagem: 'Entre novamente para resgatar a cortesia.');
+                  if (mounted) await _consultarCortesia();
+                },
+                icon: const Icon(Icons.login),
+                label: const Text('Entrar novamente'),
+              ),
+            ],
           ],
         ),
       ),

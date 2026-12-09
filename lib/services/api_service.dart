@@ -18,6 +18,10 @@ import 'package:clubbar_cliente/config/app_config.dart';
 
 typedef ResultadoGiro = ({int resgateId, int percentual});
 
+class SessaoCortesiaExpirada implements Exception {
+  const SessaoCortesiaExpirada();
+}
+
 class ApiService {
   static final String baseUrl = AppConfig.apiBaseUrl;
 
@@ -1154,10 +1158,18 @@ class ApiService {
   }
 
   Future<bool> cortesiaEventoJaResgatada(int eventoId) async {
+    final token = await AuthStorage().obterToken();
+    if (token == null || token.isEmpty) {
+      throw const SessaoCortesiaExpirada();
+    }
     final response = await http.get(
       Uri.parse('$baseUrl/reservas-ingressos/eventos/$eventoId/cortesia/status'),
-      headers: await _headersAutenticado(),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
     );
+    if (response.statusCode == 401) throw const SessaoCortesiaExpirada();
     if (response.statusCode != 200) throw Exception(_extrairMensagemHttp(response));
     final dados = jsonDecode(response.body);
     if (dados is! Map || dados['resgatada'] is! bool) {
