@@ -19,6 +19,7 @@ import '../produtos_loja/produto_compartilhado_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
+import 'altura_banner_evento.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -37,6 +38,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Timer? _timer;
   Timer? _timerHorarios;
   final Map<int, Future<List<LojaHorario>>> _horariosLojas = {};
+  final Map<String, double> _proporcoesBanners = {};
+  final Map<String, (ImageStream, ImageStreamListener)> _bannersEmLeitura = {};
+  final Set<String> _bannersComErro = {};
   bool _abrindoLoja = false;
   late final AnimationController _animacaoCortesias;
   late final Animation<double> _opacidadeCortesias;
@@ -107,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       try {
         eventos = await eventosFuture;
         eventosCarrossel = List.unmodifiable(eventos);
+        if (mounted) _lerProporcoesBanners(eventosCarrossel.take(2).toList());
       } catch (e) {
         eventos = [];
         eventosCarrossel = [];
@@ -123,18 +128,25 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       final lojasDisponiveis = <Loja>[];
       for (var inicio = 0; inicio < lojas.length; inicio += 8) {
         final lote = lojas.skip(inicio).take(8);
-        final resultados = await Future.wait(lote.map((loja) async {
-          try {
-            final ofertas = await apiService.beneficiosProdutosAtivos(
-              lojaId: loja.id,
-              clienteId: clienteId,
-            );
-            return ofertas.any((oferta) => oferta['tipo'] == 'CORTESIA' &&
-                oferta['disponivel_para_cliente'] != false) ? loja : null;
-          } catch (_) {
-            return null;
-          }
-        }));
+        final resultados = await Future.wait(
+          lote.map((loja) async {
+            try {
+              final ofertas = await apiService.beneficiosProdutosAtivos(
+                lojaId: loja.id,
+                clienteId: clienteId,
+              );
+              return ofertas.any(
+                    (oferta) =>
+                        oferta['tipo'] == 'CORTESIA' &&
+                        oferta['disponivel_para_cliente'] != false,
+                  )
+                  ? loja
+                  : null;
+            } catch (_) {
+              return null;
+            }
+          }),
+        );
         lojasDisponiveis.addAll(resultados.whereType<Loja>());
       }
       lojasComCortesias = lojasDisponiveis;
@@ -208,6 +220,40 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   List<Evento> get destaquesFiltrados {
     if (termoBusca.trim().isEmpty) return eventosCarrossel;
     return eventosFiltrados;
+  }
+
+  void _lerProporcoesBanners(List<Evento> eventos) {
+    for (final evento in eventos) {
+      final url = evento.bannerUrl.trim();
+      if (url.isEmpty ||
+          _proporcoesBanners.containsKey(url) ||
+          _bannersEmLeitura.containsKey(url) ||
+          _bannersComErro.contains(url)) {
+        continue;
+      }
+      final stream = NetworkImage(url)
+          .resolve(createLocalImageConfiguration(context));
+      late final ImageStreamListener listener;
+      void finalizar() {
+        stream.removeListener(listener);
+        _bannersEmLeitura.remove(url);
+      }
+
+      listener = ImageStreamListener(
+        (imagem, _) {
+          final proporcao = imagem.image.width / imagem.image.height;
+          imagem.dispose();
+          finalizar();
+          if (mounted) setState(() => _proporcoesBanners[url] = proporcao);
+        },
+        onError: (erro, pilha) {
+          finalizar();
+          _bannersComErro.add(url);
+        },
+      );
+      _bannersEmLeitura[url] = (stream, listener);
+      stream.addListener(listener);
+    }
   }
 
   List<Loja> get lojasFiltradas {
@@ -294,6 +340,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void dispose() {
     _timer?.cancel();
     _timerHorarios?.cancel();
+    for (final (stream, listener) in _bannersEmLeitura.values) {
+      stream.removeListener(listener);
+    }
+    _bannersEmLeitura.clear();
     _animacaoCortesias.dispose();
     _pageController.dispose();
     _buscaCtrl.dispose();
@@ -955,6 +1005,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             termoBusca = value;
             _paginaAtual = 0;
           });
+          _lerProporcoesBanners(destaquesFiltrados.take(2).toList());
 
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (_pageController.hasClients) {
@@ -977,6 +1028,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       termoBusca = '';
                       _paginaAtual = 0;
                     });
+                    _lerProporcoesBanners(destaquesFiltrados.take(2).toList());
 
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (_pageController.hasClients) {
@@ -1022,7 +1074,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => MainNavigationController.abrirTela(
-              CortesiasDisponiveisScreen(eventos: eventosComCortesias, lojas: lojasComCortesias),
+              CortesiasDisponiveisScreen(
+                eventos: eventosComCortesias,
+                lojas: lojasComCortesias,
+              ),
             ),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1102,7 +1157,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 children: [
                   _campoBusca(),
                   if (termoBusca.trim().isEmpty &&
-                      (eventosComCortesias.isNotEmpty || lojasComCortesias.isNotEmpty))
+                      (eventosComCortesias.isNotEmpty ||
+                          lojasComCortesias.isNotEmpty))
                     _indicadorCortesias(),
                   const SizedBox(height: 15),
 
@@ -1113,8 +1169,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     if (erroEventos != null)
                       _cardErro(erroEventos!, carregarHome)
                     else
-                      SizedBox(
-                        height: 210,
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeInOut,
+                        height: alturaBannerEvento(
+                          largura: MediaQuery.sizeOf(context).width - 14,
+                          alturaTela: MediaQuery.sizeOf(context).height,
+                          proporcao:
+                              _proporcoesBanners[destaquesFiltrados[_paginaAtual
+                                      .clamp(0, destaquesFiltrados.length - 1)]
+                                  .bannerUrl
+                                  .trim()],
+                        ),
                         child: Stack(
                           children: [
                             PageView.builder(
@@ -1124,6 +1190,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 setState(() {
                                   _paginaAtual = index;
                                 });
+                                _lerProporcoesBanners(
+                                  destaquesFiltrados.skip(index).take(2).toList(),
+                                );
                               },
                               itemBuilder: (context, index) {
                                 final evento = destaquesFiltrados[index];
@@ -1464,13 +1533,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                           Wrap(
                                             spacing: 8,
                                             runSpacing: 4,
-                                            crossAxisAlignment: WrapCrossAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
                                             children: [
                                               if (loja.nrtelloja
                                                   .trim()
                                                   .isNotEmpty)
                                                 Row(
-                                                  mainAxisSize: MainAxisSize.min,
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
                                                   children: [
                                                     const Icon(
                                                       Icons.phone_outlined,
@@ -1478,9 +1549,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                     ),
                                                     const SizedBox(width: 5),
                                                     Text(
-                                                      _telefoneFormatado(loja.nrtelloja),
+                                                      _telefoneFormatado(
+                                                        loja.nrtelloja,
+                                                      ),
                                                       style: TextStyle(
-                                                        color: Colors.grey.shade700,
+                                                        color: Colors
+                                                            .grey
+                                                            .shade700,
                                                         fontSize: 11,
                                                       ),
                                                     ),
