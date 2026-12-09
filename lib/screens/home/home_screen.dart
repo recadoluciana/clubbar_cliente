@@ -19,7 +19,6 @@ import '../produtos_loja/produto_compartilhado_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
-import 'altura_banner_evento.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -38,9 +37,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Timer? _timer;
   Timer? _timerHorarios;
   final Map<int, Future<List<LojaHorario>>> _horariosLojas = {};
-  final Map<String, double> _proporcoesBanners = {};
-  final Map<String, (ImageStream, ImageStreamListener)> _bannersEmLeitura = {};
-  final Set<String> _bannersComErro = {};
   bool _abrindoLoja = false;
   late final AnimationController _animacaoCortesias;
   late final Animation<double> _opacidadeCortesias;
@@ -111,7 +107,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       try {
         eventos = await eventosFuture;
         eventosCarrossel = List.unmodifiable(eventos);
-        if (mounted) _lerProporcoesBanners(eventosCarrossel.take(2).toList());
       } catch (e) {
         eventos = [];
         eventosCarrossel = [];
@@ -222,40 +217,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return eventosFiltrados;
   }
 
-  void _lerProporcoesBanners(List<Evento> eventos) {
-    for (final evento in eventos) {
-      final url = evento.bannerUrl.trim();
-      if (url.isEmpty ||
-          _proporcoesBanners.containsKey(url) ||
-          _bannersEmLeitura.containsKey(url) ||
-          _bannersComErro.contains(url)) {
-        continue;
-      }
-      final stream = NetworkImage(url)
-          .resolve(createLocalImageConfiguration(context));
-      late final ImageStreamListener listener;
-      void finalizar() {
-        stream.removeListener(listener);
-        _bannersEmLeitura.remove(url);
-      }
-
-      listener = ImageStreamListener(
-        (imagem, _) {
-          final proporcao = imagem.image.width / imagem.image.height;
-          imagem.dispose();
-          finalizar();
-          if (mounted) setState(() => _proporcoesBanners[url] = proporcao);
-        },
-        onError: (erro, pilha) {
-          finalizar();
-          _bannersComErro.add(url);
-        },
-      );
-      _bannersEmLeitura[url] = (stream, listener);
-      stream.addListener(listener);
-    }
-  }
-
   List<Loja> get lojasFiltradas {
     if (termoBusca.trim().isEmpty) return lojas;
 
@@ -340,10 +301,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void dispose() {
     _timer?.cancel();
     _timerHorarios?.cancel();
-    for (final (stream, listener) in _bannersEmLeitura.values) {
-      stream.removeListener(listener);
-    }
-    _bannersEmLeitura.clear();
     _animacaoCortesias.dispose();
     _pageController.dispose();
     _buscaCtrl.dispose();
@@ -1005,7 +962,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             termoBusca = value;
             _paginaAtual = 0;
           });
-          _lerProporcoesBanners(destaquesFiltrados.take(2).toList());
 
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (_pageController.hasClients) {
@@ -1028,7 +984,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       termoBusca = '';
                       _paginaAtual = 0;
                     });
-                    _lerProporcoesBanners(destaquesFiltrados.take(2).toList());
 
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (_pageController.hasClients) {
@@ -1169,18 +1124,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     if (erroEventos != null)
                       _cardErro(erroEventos!, carregarHome)
                     else
-                      AnimatedContainer(
+                      Center(
+                        child: SizedBox(
+                          width: min(MediaQuery.sizeOf(context).width, 734),
+                          child: AnimatedContainer(
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.easeInOut,
-                        height: alturaBannerEvento(
-                          largura: MediaQuery.sizeOf(context).width - 14,
-                          alturaTela: MediaQuery.sizeOf(context).height,
-                          proporcao:
-                              _proporcoesBanners[destaquesFiltrados[_paginaAtual
-                                      .clamp(0, destaquesFiltrados.length - 1)]
-                                  .bannerUrl
-                                  .trim()],
-                        ),
+                        height:
+                            (min(MediaQuery.sizeOf(context).width, 734) - 14) * 9 / 16 +
+                            112,
                         child: Stack(
                           children: [
                             PageView.builder(
@@ -1190,9 +1142,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 setState(() {
                                   _paginaAtual = index;
                                 });
-                                _lerProporcoesBanners(
-                                  destaquesFiltrados.skip(index).take(2).toList(),
-                                );
                               },
                               itemBuilder: (context, index) {
                                 final evento = destaquesFiltrados[index];
@@ -1219,117 +1168,122 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                     ),
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(21),
-                                      child: Stack(
-                                        fit: StackFit.expand,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
                                         children: [
-                                          Opacity(
-                                            opacity: 0.25,
-                                            child: _imagemSegura(
-                                              url: evento.bannerUrl,
-                                              width: double.infinity,
-                                              height: double.infinity,
-                                              fallbackIcon:
-                                                  Icons.image_not_supported,
-                                              fit: BoxFit.cover,
-                                            ),
-                                          ),
-                                          _imagemSegura(
-                                            url: evento.bannerUrl,
-                                            width: double.infinity,
-                                            height: double.infinity,
-                                            fallbackIcon:
-                                                Icons.image_not_supported,
-                                            fit: BoxFit.contain,
-                                          ),
-                                          Container(
-                                            decoration: const BoxDecoration(
-                                              gradient: LinearGradient(
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                                colors: [
-                                                  Colors.transparent,
-                                                  Colors.black54,
-                                                  Colors.black87,
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                          if (evento.atracoes.isNotEmpty)
-                                            Positioned(
-                                              top: 10,
-                                              left: 10,
-                                              right: 10,
-                                              child: _atracoesDoEvento(evento),
-                                            ),
-                                          Positioned(
-                                            left: 15,
-                                            right: 15,
-                                            bottom: 10,
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
+                                          AspectRatio(
+                                            aspectRatio: 16 / 9,
+                                            child: Stack(
+                                              fit: StackFit.expand,
                                               children: [
-                                                Text(
-                                                  evento.titulo,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 19,
-                                                    fontWeight: FontWeight.bold,
+                                                Opacity(
+                                                  opacity: 0.25,
+                                                  child: _imagemSegura(
+                                                    url: evento.bannerUrl,
+                                                    width: double.infinity,
+                                                    height: double.infinity,
+                                                    fallbackIcon: Icons
+                                                        .image_not_supported,
+                                                    fit: BoxFit.cover,
                                                   ),
                                                 ),
-                                                const SizedBox(height: 5),
-                                                Row(
-                                                  children: [
-                                                    const Icon(
-                                                      Icons.calendar_month,
-                                                      color: Colors.white,
-                                                      size: 16,
-                                                    ),
-                                                    const SizedBox(width: 5),
-                                                    Expanded(
-                                                      child: Text(
-                                                        formatarDataEvento(
-                                                          evento.data,
-                                                        ),
-                                                        style: TextStyle(
-                                                          color: Colors
-                                                              .grey
-                                                              .shade200,
-                                                          fontSize: 12,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
+                                                _imagemSegura(
+                                                  url: evento.bannerUrl,
+                                                  width: double.infinity,
+                                                  height: double.infinity,
+                                                  fallbackIcon:
+                                                      Icons.image_not_supported,
+                                                  fit: BoxFit.contain,
                                                 ),
-                                                const SizedBox(height: 4),
-                                                Row(
-                                                  children: [
-                                                    const Icon(
-                                                      Icons
-                                                          .location_on_outlined,
-                                                      color: Colors.white,
-                                                      size: 16,
+                                                if (evento.atracoes.isNotEmpty)
+                                                  Positioned(
+                                                    top: 10,
+                                                    left: 10,
+                                                    right: 10,
+                                                    child: _atracoesDoEvento(
+                                                      evento,
                                                     ),
-                                                    const SizedBox(width: 5),
-                                                    Expanded(
-                                                      child: Text(
-                                                        evento.local.isEmpty
-                                                            ? 'Local não informado'
-                                                            : evento.local,
-                                                        style: TextStyle(
-                                                          color: Colors
-                                                              .grey
-                                                              .shade300,
-                                                          fontSize: 12,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
+                                                  ),
                                               ],
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    15,
+                                                    8,
+                                                    15,
+                                                    8,
+                                                  ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    evento.titulo,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 19,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 5),
+                                                  Row(
+                                                    children: [
+                                                      const Icon(
+                                                        Icons.calendar_month,
+                                                        color: Colors.white,
+                                                        size: 16,
+                                                      ),
+                                                      const SizedBox(width: 5),
+                                                      Expanded(
+                                                        child: Text(
+                                                          formatarDataEvento(
+                                                            evento.data,
+                                                          ),
+                                                          style: TextStyle(
+                                                            color: Colors
+                                                                .grey
+                                                                .shade200,
+                                                            fontSize: 12,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    children: [
+                                                      const Icon(
+                                                        Icons
+                                                            .location_on_outlined,
+                                                        color: Colors.white,
+                                                        size: 16,
+                                                      ),
+                                                      const SizedBox(width: 5),
+                                                      Expanded(
+                                                        child: Text(
+                                                          evento.local.isEmpty
+                                                              ? 'Local não informado'
+                                                              : evento.local,
+                                                          style: TextStyle(
+                                                            color: Colors
+                                                                .grey
+                                                                .shade300,
+                                                            fontSize: 12,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -1366,6 +1320,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               ),
                             ],
                           ],
+                        ),
+                          ),
                         ),
                       ),
 
