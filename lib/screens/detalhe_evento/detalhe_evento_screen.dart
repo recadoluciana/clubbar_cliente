@@ -2832,23 +2832,32 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Container(
+                          Center(
+                            child: Container(
                             width: double.infinity,
+                            constraints: const BoxConstraints(maxWidth: 800),
                             clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
                               color: const Color(0xFF181818),
                               borderRadius: BorderRadius.circular(24),
                             ),
-                            child: SizedBox(
-                              height: 200,
+                            child: AspectRatio(
+                              aspectRatio: 16 / 9,
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
+                                  if (ev.bannerUrl.trim().isNotEmpty)
+                                    Opacity(
+                                      opacity: 0.25,
+                                      child: Image.network(ev.bannerUrl, fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                                    ),
                                   if (ev.bannerUrl.trim().isNotEmpty)
                                     Image.network(
                                       ev.bannerUrl,
                                       width: double.infinity,
                                       fit: BoxFit.contain,
+                                      errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported, size: 48),
                                     )
                                   else
                                     Container(
@@ -2866,6 +2875,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                     ),
                                 ],
                               ),
+                            ),
                             ),
                           ),
                           const SizedBox(height: 14),
