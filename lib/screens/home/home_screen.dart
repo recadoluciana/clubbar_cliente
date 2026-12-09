@@ -1153,13 +1153,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
+                                          Opacity(
+                                            opacity: 0.25,
+                                            child: _imagemSegura(
+                                              url: evento.bannerUrl,
+                                              width: double.infinity,
+                                              height: double.infinity,
+                                              fallbackIcon:
+                                                  Icons.image_not_supported,
+                                              fit: BoxFit.cover,
+                                            ),
+                                          ),
                                           _imagemSegura(
                                             url: evento.bannerUrl,
                                             width: double.infinity,
                                             height: double.infinity,
                                             fallbackIcon:
                                                 Icons.image_not_supported,
-                                            fit: BoxFit.fill,
+                                            fit: BoxFit.contain,
                                           ),
                                           Container(
                                             decoration: const BoxDecoration(
