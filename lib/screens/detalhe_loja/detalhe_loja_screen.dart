@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -258,6 +259,10 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
               const SizedBox(width: 8),
               Expanded(
                 child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF25D366),
+                    foregroundColor: Colors.white,
+                  ),
                   onPressed: () async {
                     try {
                       final abriu = await launchUrl(
@@ -282,10 +287,10 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                       }
                     }
                   },
-                  icon: const Icon(Icons.send),
+                  icon: const FaIcon(FontAwesomeIcons.whatsapp),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('Compartilhar WhatsApp', maxLines: 1),
+                    child: Text('WhatsApp', maxLines: 1),
                   ),
                 ),
               ),
