@@ -2998,14 +2998,13 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                             ),
                           ),
                           const SizedBox(height: 18),
+                          if (lotes.any((lote) =>
+                              !_ehCortesia(lote) &&
+                              lote.podeComprarEm(HorarioBrasil.agora()))) ...[
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(
-                              onPressed: lotes.any((lote) =>
-                                      !_ehCortesia(lote) &&
-                                      lote.podeComprarEm(HorarioBrasil.agora()))
-                                  ? () => _abrirSelecaoIngressos()
-                                  : null,
+                              onPressed: () => _abrirSelecaoIngressos(),
                               icon: const Icon(Icons.confirmation_number_outlined, size: 20),
                               label: const Text('Comprar ingresso'),
                               style: FilledButton.styleFrom(
@@ -3018,13 +3017,21 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                             ),
                           ),
                           const SizedBox(height: 4),
+                          ],
                           Row(children: [
                             Expanded(child: TextButton.icon(
                               onPressed: _produtosDisponiveis
                                   ? () => MainNavigationController.abrirTela(ProdutosLojaScreen(loja: widget.loja))
                                   : null,
                               icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                              label: const Text('Ver cardápio', textAlign: TextAlign.center),
+                              label: const Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text('Comprar produto', textAlign: TextAlign.center),
+                                  Text('Ver cardápio', textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400)),
+                                ],
+                              ),
                               style: TextButton.styleFrom(
                                 foregroundColor: Colors.amber.shade900,
                                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),

@@ -28,12 +28,14 @@ void main() {
             'dtinicioevento': '2099-12-13T13:00:00',
             'statusevento': 'ATIVO',
           };
-        } else if (request.url.path == '/eventos/10/lotes' && largura == 375.0) {
+        } else if (request.url.path == '/eventos/10/lotes') {
           resposta = [
             {
               'lote_id': 1, 'loteglobal_id': 1, 'evento_id': 10,
               'nmlote': 'Lote 1', 'nmsetor': 'Pista', 'qttotallote': 50,
-              'precos': [{'lotepreco_id': 1, 'nmpreco': 'Inteira', 'tipopreco': 'INTEIRA', 'vrpreco': 10}],
+              'precos': [{'lotepreco_id': 1, 'nmpreco': 'Inteira',
+                'tipopreco': largura == 375.0 ? 'INTEIRA' : 'CORTESIA',
+                'vrpreco': largura == 375.0 ? 10 : 0}],
             },
           ];
         } else {
@@ -54,13 +56,15 @@ void main() {
         expect(find.text('APRESENTADO POR'), findsOneWidget);
         expect(find.byTooltip('Compartilhar'), findsOneWidget);
         final ingresso = find.widgetWithText(FilledButton, 'Comprar ingresso');
-        expect(ingresso, findsOneWidget);
-        expect(tester.widget<FilledButton>(ingresso).onPressed != null, largura == 375.0);
-        for (final texto in ['Ver cardápio', 'Cortesia indisponível']) {
-          final acao = find.widgetWithText(TextButton, texto);
-          expect(acao, findsOneWidget);
-          expect(tester.widget<TextButton>(acao).onPressed, isNull);
+        expect(ingresso, largura == 375.0 ? findsOneWidget : findsNothing);
+        if (largura == 375.0) {
+          expect(tester.widget<FilledButton>(ingresso).onPressed, isNotNull);
         }
+        final cardapio = find.widgetWithText(TextButton, 'Comprar produto');
+        expect(cardapio, findsOneWidget);
+        expect(find.descendant(of: cardapio, matching: find.text('Ver cardápio')), findsOneWidget);
+        expect(tester.widget<TextButton>(cardapio).onPressed, isNull);
+        expect(find.text(largura == 320.0 ? 'Resgatar cortesia' : 'Cortesia indisponível'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
