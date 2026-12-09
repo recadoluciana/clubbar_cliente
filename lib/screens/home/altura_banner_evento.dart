@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-/// Mantém os banners horizontais na altura original e amplia os verticais,
+/// Mantém os banners horizontais na altura original e amplia os quadrados e verticais,
 /// limitando a altura para que o restante da página continue acessível.
 double alturaBannerEvento({
   required double largura,
@@ -11,7 +11,7 @@ double alturaBannerEvento({
   if (proporcao == null ||
       !proporcao.isFinite ||
       proporcao <= 0 ||
-      proporcao >= 1) {
+      proporcao > 1) {
     return alturaPadrao;
   }
   final limite = math.max(alturaPadrao, alturaTela * 0.65);
