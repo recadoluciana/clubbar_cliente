@@ -2451,7 +2451,95 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
         : lote.nomeModalidade;
   }
 
+  bool _verificandoCortesiaUnica = false;
+
+  Future<void> _resgatarCortesiaUnica(EventoLote lote) async {
+    if (_verificandoCortesiaUnica) return;
+    _verificandoCortesiaUnica = true;
+    try {
+      final clienteId = await _obterClienteIdLogado();
+      if (clienteId == null || !mounted) return;
+      final resgatada = await apiService.cortesiaEventoJaResgatada(widget.eventoId);
+      if (!mounted) return;
+      if (resgatada) {
+        AppSnackBar.aviso(context, 'Você já resgatou esta cortesia.');
+        return;
+      }
+      if (!lote.podeComprarEm(HorarioBrasil.agora())) {
+        AppSnackBar.aviso(context, 'Esta cortesia não está mais disponível.');
+        await atualizarLotes(mostrarConfirmacao: false);
+        return;
+      }
+      await _resgatarCortesia(lote);
+    } on SessaoCortesiaExpirada {
+      if (!mounted) return;
+      final entrar = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+        title: const Text('Sessão expirada'),
+        content: const Text('Sua sessão expirou. Entre novamente para resgatar a cortesia.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Entrar novamente')),
+        ],
+      ));
+      if (entrar == true && mounted) {
+        await direcionarParaLogin(Navigator.of(context, rootNavigator: true).context,
+            mensagem: 'Entre novamente para resgatar a cortesia.');
+      }
+    } catch (_) {
+      if (mounted) AppSnackBar.erro(context, 'Não foi possível verificar a cortesia. Tente novamente.');
+    } finally {
+      _verificandoCortesiaUnica = false;
+    }
+  }
+
+  Future<void> _comprarModalidadeUnica(EventoLote lote) async {
+    final reservados = int.tryParse('${_compraEvento?['quantidade'] ?? 0}') ?? 0;
+    final restanteNaCompra = _limiteIngressosPorTransacao - reservados - _totalSelecionado;
+    if (restanteNaCompra <= 0) {
+      AppSnackBar.aviso(context, _mensagemLimiteIngressosPorTransacao);
+      return;
+    }
+    var quantidade = 1;
+    final taxa = calcularTaxaIngresso(lote.preco, widget.loja.vrtaxaing, widget.loja.vrtaxaminimaingresso);
+    final confirmar = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, atualizar) => AlertDialog(
+        title: const Text('Comprar ingresso'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(_nomeModalidade(lote), style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('Ingresso: ${ValueFormatters.moeda(lote.preco)}'),
+          if (taxa > 0) Text('Taxa por ingresso: ${ValueFormatters.moeda(taxa)}'),
+          const SizedBox(height: 12),
+          const Text('Quantidade'),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            IconButton(onPressed: quantidade > 1 ? () => atualizar(() => quantidade--) : null, icon: const Icon(Icons.remove_circle_outline)),
+            Text('$quantidade'),
+            IconButton(onPressed: quantidade < restanteNaCompra && quantidade < lote.qtDisponivelParaCompra
+                ? () => atualizar(() => quantidade++) : null, icon: const Icon(Icons.add_circle_outline)),
+          ]),
+          Text('Total: ${ValueFormatters.moeda((lote.preco + taxa) * quantidade)}'),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Continuar')),
+        ],
+      ),
+    ));
+    if (confirmar != true || !mounted) return;
+    await _selecionarQuantidade(lote, _quantidadeExibida(lote.lotePrecoId) + quantidade);
+    if (mounted) await _comprarSelecionados();
+  }
+
   Future<void> _abrirSelecaoIngressos({bool somenteCortesia = false}) async {
+    final opcoes = lotes.where((lote) => _ehCortesia(lote) == somenteCortesia).toList();
+    if (lotes.length == 1 && opcoes.length == 1 && opcoes.single.podeComprarEm(HorarioBrasil.agora())) {
+      if (somenteCortesia) {
+        await _resgatarCortesiaUnica(opcoes.single);
+      } else {
+        await _comprarModalidadeUnica(opcoes.single);
+      }
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'setor-ingressos'),

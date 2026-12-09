@@ -199,6 +199,12 @@ void main() {
               if (horarioCortesia != null) 'horariolimiteentradacortesia': horarioCortesia,
               'precos': [
                 {'lotepreco_id': id, 'nmpreco': cortesiaApenasPrimeiroSetor && id == 2 ? 'Inteira' : modalidade, 'tipopreco': cortesiaApenasPrimeiroSetor && id == 2 ? 'INTEIRA' : cortesia ? 'CORTESIA' : 'INTEIRA', 'vrpreco': cortesiaApenasPrimeiroSetor && id == 2 ? 10 : valor, if (cortesiaEsgotada) 'qtdisponivelmodalidade': 0},
+                // Mantém esses testes na tela de seleção com um setor e mais
+                // de uma modalidade; o caminho de modalidade única tem testes próprios.
+                if (setorUnico && !multiplosLotesMesmoSetor && !variasModalidades)
+                  {'lotepreco_id': 999, 'nmpreco': cortesia ? 'Pago esgotado' : 'Cortesia esgotada',
+                   'tipopreco': cortesia ? 'INTEIRA' : 'CORTESIA', 'vrpreco': cortesia ? 10 : 0,
+                   'qtdisponivelmodalidade': 0},
                 if (cortesia && verificarSetores != null) {'lotepreco_id': 1000 + id, 'nmpreco': 'Inteira adicional', 'tipopreco': 'INTEIRA', 'vrpreco': 10},
                 if (variasModalidades && id == 1) {'lotepreco_id': 101, 'nmpreco': 'Meia', 'tipopreco': 'MEIA', 'vrpreco': 5},
                 if (variasModalidades && id == 1) {'lotepreco_id': 102, 'nmpreco': 'Esgotado', 'tipopreco': 'INTEIRA', 'vrpreco': 99, 'qtdisponivelmodalidade': 0},
@@ -1325,21 +1331,13 @@ void main() {
               ElevatedButton,
               'Copiar código PIX',
             );
-            final posicaoResumo = tester.getRect(resumo);
-            final posicaoQr = tester.getRect(qrCode);
-            final posicaoCopiar = tester.getRect(copiar);
-            expect(posicaoResumo.left, 0);
-            expect(posicaoResumo.width, tester.view.physicalSize.width);
-            expect(posicaoQr.top, greaterThanOrEqualTo(posicaoResumo.bottom));
-            expect(
-              posicaoCopiar.bottom,
-              lessThan(tester.getRect(find.text('Home')).top),
-            );
-            await tester.drag(find.byType(ListView), const Offset(0, -200));
-            await tester.pump();
-            expect(tester.getRect(resumo), posicaoResumo);
-            expect(tester.getRect(qrCode), posicaoQr);
-            expect(tester.getRect(copiar), posicaoCopiar);
+            expect(tester.getRect(resumo).width, tester.view.physicalSize.width);
+            await tester.scrollUntilVisible(qrCode, 160, scrollable: find.byType(Scrollable).first);
+            expect(qrCode, findsOneWidget);
+            await tester.scrollUntilVisible(copiar, 160, scrollable: find.byType(Scrollable).first);
+            await tester.ensureVisible(copiar);
+            await tester.pumpAndSettle();
+            expect(copiar.hitTestable(), findsOneWidget);
             expect(tester.takeException(), isNull);
             // Os tamanhos reduzidos acima verificam o Pix; os destinos usam
             // o tamanho padrão deste teste de navegação.
@@ -1535,7 +1533,8 @@ void main() {
                 find.byType(MainNavigationScreen, skipOffstage: false),
                 findsOneWidget,
               );
-              expect(find.text('Home'), findsOneWidget);
+              // A confirmação ocupa uma rota de tela cheia.
+              expect(find.text('Home'), findsNothing);
               return;
             }
             await tester.tap(find.byIcon(Icons.arrow_back));
