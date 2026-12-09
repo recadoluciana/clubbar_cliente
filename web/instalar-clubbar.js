@@ -29,7 +29,7 @@
     const descricao = ios
       ? (incorporado ? 'Abra esta página no Safari. Depois toque em Compartilhar e escolha Adicionar à Tela de Início.' : 'Toque em Compartilhar no Safari e escolha Adicionar à Tela de Início.')
       : 'Tenha acesso rápido ao Clubbar direto pela tela inicial do seu celular.';
-    painel.innerHTML = '<div style="display:flex;gap:12px;align-items:center"><img src="icons/Icon-192.png" alt="" width="48" height="48" style="border-radius:12px"><div><small style="color:#666">ACESSO RÁPIDO</small><br><strong>Adicionar Clubbar à tela inicial</strong></div></div><p></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-acao="adiar">Agora não</button><button type="button" data-acao="instalar"></button></div>';
+    painel.innerHTML = '<div style="display:flex;gap:12px;align-items:center"><img src="icons/clubbar-192.png" alt="" width="48" height="48" style="border-radius:12px"><div><small style="color:#666">ACESSO RÁPIDO</small><br><strong>Adicionar Clubbar à tela inicial</strong></div></div><p></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-acao="adiar">Agora não</button><button type="button" data-acao="instalar"></button></div>';
     painel.querySelector('p').textContent = descricao;
     const botoes = painel.querySelectorAll('button');
     botoes.forEach((botao) => { botao.style.cssText = 'border:0;border-radius:10px;padding:10px 16px;font:600 14px system-ui;cursor:pointer'; });
