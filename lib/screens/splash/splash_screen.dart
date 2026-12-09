@@ -28,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _entradaController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1700),
+      duration: const Duration(milliseconds: 1200),
     );
 
     _vooController = AnimationController(
@@ -73,7 +73,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _iniciarPiscada();
 
-    Future.delayed(const Duration(seconds: 4), () {
+    Future.delayed(const Duration(seconds: 2), () {
       if (!mounted) return;
 
       Navigator.pushReplacement(
@@ -85,7 +85,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _iniciarPiscada() async {
     while (mounted) {
-      await Future.delayed(const Duration(seconds: 2));
+      await Future.delayed(const Duration(milliseconds: 900));
       if (!mounted) return;
 
       setState(() => _olhoFechado = true);
