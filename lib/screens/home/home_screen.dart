@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/evento.dart';
+import '../../models/evento_lote.dart';
 import '../../models/loja.dart';
 import '../../models/loja_horario.dart';
 import '../../models/produto.dart';
@@ -19,6 +20,7 @@ import '../produtos_loja/produto_compartilhado_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
+import 'indicacao_ingressos_evento.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -37,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Timer? _timer;
   Timer? _timerHorarios;
   final Map<int, Future<List<LojaHorario>>> _horariosLojas = {};
+  final Map<int, Future<List<EventoLote>>> _lotesEventos = {};
   bool _abrindoLoja = false;
   late final AnimationController _animacaoCortesias;
   late final Animation<double> _opacidadeCortesias;
@@ -63,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _timerHorarios = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() {});
+      if (mounted) setState(() { _lotesEventos.clear(); });
     });
     _animacaoCortesias = AnimationController(
       vsync: this,
@@ -78,6 +81,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<void> carregarHome() async {
     setState(() {
       _horariosLojas.clear();
+      _lotesEventos.clear();
       carregando = true;
       erro = null;
       erroEventos = null;
@@ -1223,7 +1227,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                 children: [
                                                   Text(
                                                     evento.titulo,
-                                                    maxLines: 2,
+                                                    maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                     style: const TextStyle(
@@ -1272,6 +1276,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                           evento.local.isEmpty
                                                               ? 'Local não informado'
                                                               : evento.local,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
                                                           style: TextStyle(
                                                             color: Colors
                                                                 .grey
@@ -1281,6 +1287,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                         ),
                                                       ),
                                                     ],
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  FutureBuilder<List<EventoLote>>(
+                                                    future: _lotesEventos.putIfAbsent(
+                                                      evento.id,
+                                                      () => apiService.buscarLotesDoEvento(evento.id),
+                                                    ),
+                                                    builder: (context, snapshot) {
+                                                      if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData || snapshot.hasError) return const SizedBox.shrink();
+                                                      final texto = indicacaoIngressosEvento(snapshot.data!, HorarioBrasil.agora());
+                                                      return Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700));
+                                                    },
                                                   ),
                                                 ],
                                               ),
