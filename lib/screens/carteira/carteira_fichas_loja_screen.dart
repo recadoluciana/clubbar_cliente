@@ -332,6 +332,23 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         ClubbarPageHeader(
           titulo: widget.nomeLoja,
           subtitulo: 'Clique no item para exibir o QR Code',
+          subtituloWidget: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.qr_code_rounded, size: 18, color: Color(0xFF126E36)),
+              SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  'Clique no item para exibir o QR Code',
+                  style: TextStyle(
+                    color: Color(0xFF126E36),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
           icone: Icons.storefront_rounded,
           imagemAvatarUrl: widget.logoLoja,
           tamanhoAvatar: 48,
