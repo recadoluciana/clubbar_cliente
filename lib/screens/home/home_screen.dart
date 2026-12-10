@@ -1298,7 +1298,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                       if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData || snapshot.hasError) return const SizedBox.shrink();
                                                       final texto = indicacaoIngressosEvento(snapshot.data!, HorarioBrasil.agora());
                                                       return Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700));
+                                                        style: TextStyle(
+                                                          color: texto == indicacaoIngressoGratuito
+                                                              ? const Color(0xFF66D88A)
+                                                              : Colors.white,
+                                                          fontSize: 12,
+                                                          fontWeight: FontWeight.w700,
+                                                        ),
+                                                      );
                                                     },
                                                   ),
                                                 ],
