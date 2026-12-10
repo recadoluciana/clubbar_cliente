@@ -27,7 +27,18 @@ void main() {
   test('prioriza venda paga quando há opções pagas e gratuitas', () {
     expect(
       indicacaoIngressosEvento([lote(), lote(preco: 12)], agora),
-      'Comprar ingresso',
+      'Ingressos a partir de R\$ 12,00',
+    );
+  });
+  test('mostra o menor preço disponível formatado em reais', () {
+    expect(
+      indicacaoIngressosEvento([
+        lote(preco: 1500),
+        lote(preco: 5, total: 0),
+        lote(preco: 1234.5),
+        lote(preco: 10, inicio: '2099-01-01T00:00:00'),
+      ], agora),
+      'Ingressos a partir de R\$ 1.234,50',
     );
   });
   test('mostra gratuito para preço zero ou modalidade cortesia', () {
@@ -50,5 +61,26 @@ void main() {
       'Ingressos indisponíveis',
     );
     expect(indicacaoIngressosEvento([], agora), 'Ingressos indisponíveis');
+  });
+  test('indica esgotamento de ingressos pagos e de cortesias', () {
+    expect(
+      indicacaoIngressosEvento([lote(preco: 15, total: 0)], agora),
+      'Ingressos esgotados',
+    );
+    expect(
+      indicacaoIngressosEvento([lote(tipo: 'CORTESIA', total: 0)], agora),
+      'Ingressos esgotados',
+    );
+    expect(
+      indicacaoIngressosEvento([lote(status: 'ESGOTADO')], agora),
+      'Ingressos esgotados',
+    );
+    expect(
+      indicacaoIngressosEvento([
+        lote(total: 0),
+        lote(preco: 15, inicio: '2099-01-01T00:00:00'),
+      ], agora),
+      'Ingressos indisponíveis',
+    );
   });
 }
