@@ -80,6 +80,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   String _provedorPagamento = 'ASAAS';
   bool _provedorConfirmado = false;
   bool _falhaProvedor = false;
+  bool _conexaoMercadoPagoPendente = false;
   String? _mercadoPagoPublicKey;
   bool receberNoEndereco = true;
   Map<String, dynamic>? _perfilEntrega;
@@ -104,6 +105,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       _verificandoReserva ||
       _carregandoResumoIngresso ||
       _erroResumoIngresso ||
+      !_provedorConfirmado ||
       (_reservaExpiracaoAtual != null &&
           _tempoReservaRestante <= Duration.zero);
   bool get _usaMercadoPago => _provedorPagamento == 'MERCADO_PAGO';
@@ -349,6 +351,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             .toUpperCase();
         _provedorConfirmado = true;
         _falhaProvedor = false;
+        _conexaoMercadoPagoPendente = false;
         if (_provedorPagamento == 'MERCADO_PAGO') {
           _mercadoPagoPublicKey = dados['mercado_pago_public_key']?.toString();
         }
@@ -358,11 +361,14 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         setState(() {
           _provedorConfirmado = false;
           _falhaProvedor = true;
+          final mensagem = erro.toString().toLowerCase();
+          _conexaoMercadoPagoPendente = mensagem.contains('mercado pago') &&
+              mensagem.contains('conect');
           usarCashback = false;
         });
       }
       if (obrigatorio) rethrow;
-      // Segurança por compatibilidade: se a consulta falhar, preserva Asaas.
+      // Uma falha na consulta não confirma o provedor nem permite pagamento.
     }
   }
 
@@ -2170,7 +2176,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                 ] else if (_carregandoResumoIngresso) ...[
                   const Center(child: CircularProgressIndicator()),
                 ] else if (_erroResumoIngresso) ...[
-                  const Text('Não foi possível carregar o resumo da compra.'),
+                  Text(_conexaoMercadoPagoPendente
+                      ? 'Pagamento temporariamente indisponível. O estabelecimento ainda precisa conectar a conta de recebimentos.'
+                      : 'Não foi possível carregar o resumo da compra.'),
                   TextButton(onPressed: _carregarResumoIngresso, child: const Text('Tentar novamente')),
                 ] else ...[
                   _linhaResumoComIcone(
@@ -2414,9 +2422,14 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                     ),
                   ),
                 ),
+                if (compraDeProdutos && _conexaoMercadoPagoPendente)
+                  const Text(
+                    'Pagamento temporariamente indisponível. O estabelecimento ainda precisa conectar a conta de recebimentos.',
+                    textAlign: TextAlign.center,
+                  ),
                 _cartaoCampanhaDoacao(),
                 const SizedBox(height: 16),
-                Text(
+                if (_provedorConfirmado) Text(
                   _usaMercadoPago
                       ? 'Os pagamentos são processados com segurança pelo Mercado Pago.'
                       : 'Os pagamentos são processados com segurança pelo Asaas.',
