@@ -351,8 +351,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     final url = _paginaAtual < itens.length ? itens[_paginaAtual].audioUrl : '';
     return _controleAudio.selecionar(url).catchError((Object _) {
         if (mounted && _somAtivo) {
-          _silenciar();
-          AppSnackBar.erro(context, 'Não foi possível reproduzir o áudio deste evento.');
+          AppSnackBar.erro(context, 'Não foi possível reproduzir o áudio deste evento. O som continua ativado.');
         }
     });
   }
