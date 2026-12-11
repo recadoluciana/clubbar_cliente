@@ -886,31 +886,34 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       bottomNavigationBar: ValueListenableBuilder<int>(
         valueListenable: CartBadgeNotifier.itensDaLojaSelecionada,
         builder: (context, quantidade, _) {
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.blue.shade700,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.grey.shade300,
-                  disabledForegroundColor: Colors.grey.shade700,
+          return ColoredBox(
+            color: Colors.black,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.blue.shade700,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    disabledForegroundColor: Colors.grey.shade700,
+                  ),
+                  onPressed: quantidade <= 0 ? null : () async {
+                    final interna = MainNavigationController.telaInterna.value is ProdutosLojaScreen;
+                    final compra = CarrinhoScreen(loja: widget.loja, abertaNaNavegacaoPrincipal: interna);
+                    if (interna) {
+                      MainNavigationController.abrirTela(compra);
+                    } else {
+                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => compra));
+                      if (mounted) await carregarQuantidadeCarrinho();
+                    }
+                  },
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: Text(quantidade > 0
+                      ? 'Minha compra ($quantidade)'
+                      : 'Minha compra'),
                 ),
-                onPressed: quantidade <= 0 ? null : () async {
-                  final interna = MainNavigationController.telaInterna.value is ProdutosLojaScreen;
-                  final compra = CarrinhoScreen(loja: widget.loja, abertaNaNavegacaoPrincipal: interna);
-                  if (interna) {
-                    MainNavigationController.abrirTela(compra);
-                  } else {
-                    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => compra));
-                    if (mounted) await carregarQuantidadeCarrinho();
-                  }
-                },
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: Text(quantidade > 0
-                    ? 'Minha compra ($quantidade)'
-                    : 'Minha compra'),
               ),
             ),
           );
