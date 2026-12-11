@@ -290,10 +290,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     }
   }
 
+  Future<void> _entrarParaContinuarNoCardapio(String mensagem) async {
+    final entrou = await direcionarParaLogin(
+      context,
+      mensagem: mensagem,
+      retornarAoConcluir: true,
+    );
+    if (!entrou || !mounted) return;
+    await carregarDados();
+    if (mounted) await _carregarQuantidadeCarteiraLoja();
+  }
+
   Future<void> _abrirRoleta(Produto produto, int campanhaId) async {
     final cliente = clienteId;
     if (cliente == null || cliente == 0) {
-      await direcionarParaLogin(context, mensagem: 'Entre para girar a roleta.');
+      await _entrarParaContinuarNoCardapio('Entre para girar a roleta.');
       return;
     }
     final cardapioItemId = produto.cardapioItemId;
@@ -383,9 +394,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       return;
     }
     if (clienteId == null || clienteId == 0) {
-      await direcionarParaLogin(
-        context,
-        mensagem: 'Faça login para selecionar produtos para sua compra.',
+      await _entrarParaContinuarNoCardapio(
+        'Faça login para selecionar produtos para sua compra.',
       );
       return;
     }
@@ -435,10 +445,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   ) async {
     if (!vendasHabilitadas) return;
     if (clienteId == null || clienteId == 0) {
-      await direcionarParaLogin(
-        context,
-        mensagem: 'Entre para resgatar a cortesia.',
-      );
+      await _entrarParaContinuarNoCardapio('Entre para resgatar a cortesia.');
       return;
     }
     if (campanha == null && produto.cardapioItemId == null) {
