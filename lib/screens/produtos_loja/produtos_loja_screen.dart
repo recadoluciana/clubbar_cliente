@@ -47,6 +47,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   }
 
   bool carregando = true;
+  bool _emIngles = false;
+  String _nomeProduto(Produto p) => _emIngles && p.nmprodutoEn.trim().isNotEmpty ? p.nmprodutoEn : p.nmproduto;
+  String _descricaoProduto(Produto p) => _emIngles && p.dsprodutoEn.trim().isNotEmpty ? p.dsprodutoEn : p.dsproduto;
   bool semCardapioPublicado = false;
   bool vendasHabilitadas = true;
   String? erro;
@@ -525,6 +528,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
         return produto.nmproduto.toLowerCase().contains(pesquisa) ||
             produto.dsproduto.toLowerCase().contains(pesquisa) ||
+            produto.nmprodutoEn.toLowerCase().contains(pesquisa) ||
+            produto.dsprodutoEn.toLowerCase().contains(pesquisa) ||
             categoria.contains(pesquisa);
       }).toList();
     }
@@ -837,6 +842,15 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         mostrarSessao: false,
         mostrarIconeSessao: false,
         actions: [
+          PopupMenuButton<bool>(
+            tooltip: 'Idioma / Language',
+            icon: const Icon(Icons.language, color: Colors.white),
+            onSelected: (ingles) => setState(() => _emIngles = ingles),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: false, child: Text('Português')),
+              PopupMenuItem(value: true, child: Text('English')),
+            ],
+          ),
           IconButton(
             tooltip: 'Ver todas as categorias',
             onPressed: carregando || erro != null || categorias.isEmpty
@@ -908,6 +922,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           ? Column(children: [Expanded(child: _erroWidget())])
           : Column(
               children: [
+                if (_emIngles && produtos.any((p) => p.nmprodutoEn.trim().isEmpty || (p.dsproduto.trim().isNotEmpty && p.dsprodutoEn.trim().isEmpty)))
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: Text('Some items are shown in Portuguese while translations are unavailable.'),
+                  ),
                 if (!vendasHabilitadas)
                   Container(
                     width: double.infinity,
@@ -1191,7 +1210,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(produto.nmproduto,
+                        child: Text(_nomeProduto(produto),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
@@ -1227,9 +1246,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ],
                     ],
                   ),
-                  if (produto.dsproduto.trim().isNotEmpty) ...[
+                  if (_descricaoProduto(produto).trim().isNotEmpty) ...[
                     const SizedBox(height: 3),
-                    Text(produto.dsproduto,
+                    Text(_descricaoProduto(produto),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
