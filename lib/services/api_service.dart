@@ -345,6 +345,9 @@ class ApiService {
             data: evento.data,
             local: evento.local,
             bannerUrl: banner,
+            audioUrl: evento.audioUrl.isEmpty || evento.audioUrl.startsWith('http')
+                ? evento.audioUrl
+                : '$baseUrl${evento.audioUrl}',
             lojaId: evento.lojaId,
             organizacaoId: evento.organizacaoId,
             nomeLoja: evento.nomeLoja,

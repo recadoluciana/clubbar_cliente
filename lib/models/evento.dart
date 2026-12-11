@@ -41,6 +41,7 @@ class Evento {
   final String data;
   final String local;
   final String bannerUrl;
+  final String audioUrl;
 
   // 🔥 NOVOS CAMPOS IMPORTANTES
   final int lojaId;
@@ -56,6 +57,7 @@ class Evento {
     required this.data,
     required this.local,
     required this.bannerUrl,
+    this.audioUrl = '',
     required this.lojaId,
     required this.organizacaoId,
     required this.nomeLoja,
@@ -77,6 +79,7 @@ class Evento {
       data: (json['dtinicioevento'] ?? json['data'] ?? '').toString(),
       local: (json['nmlocalevento'] ?? json['nmloja'] ?? '').toString(),
       bannerUrl: (json['urlbannerevento'] ?? '').toString().trim(),
+      audioUrl: (json['urlaudioevento'] ?? '').toString().trim(),
 
       // 🔥 AQUI ESTÁ A CORREÇÃO PRINCIPAL
       lojaId: _toInt(json['loja_id'] ?? 0),
