@@ -9,6 +9,9 @@ bool mostrarPrecoCompra(Object? valor) =>
     (num.tryParse('${valor ?? ''}') ?? 0) > 0;
 
 bool exibirItemComprado(Map<String, dynamic> item) {
+  if ('${item['idtipoproduto'] ?? ''}'.trim().toUpperCase() == 'I') {
+    return true;
+  }
   if (item['eh_cortesia'] == true) return false;
   final valor = num.tryParse('${item['vrunititvenda'] ?? ''}');
   return valor == null || valor != 0;
