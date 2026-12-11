@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
 import 'package:clubbar_cliente/screens/pedidos/compras_cortesias_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
+import 'package:clubbar_cliente/utils/classificacao_ingresso.dart';
 
 void main() {
-  test('conta ingressos individuais da loja, sem incluir gratuitos', () {
+  test('conta ingressos pagos e gratuitos da loja', () {
     final compras = <Map<String, dynamic>>[
       {
         'loja_id': 1,
@@ -24,7 +25,7 @@ void main() {
         ],
       },
     ];
-    expect(contarIngressosComprados(compras, 'id:1'), 2);
+    expect(contarIngressosComprados(compras, 'id:1'), 3);
     expect(contarIngressosComprados(compras, 'id:2'), 1);
   });
   test('ingressos da mesma compra permanecem individuais', () {
@@ -67,15 +68,18 @@ void main() {
       isFalse,
     );
   });
-  test('retira da lista produtos e ingressos com preço zero', () {
+  test('inclui ingressos gratuitos e cortesias na lista de ingressos', () {
     expect(
       exibirItemComprado({'idtipoproduto': 'P', 'vrunititvenda': 0}),
       isFalse,
     );
     expect(
       exibirItemComprado({'idtipoproduto': 'I', 'vrunititvenda': '0.00'}),
-      isFalse,
+      isTrue,
     );
+    expect(exibirItemComprado({'idtipoproduto': 'I', 'vrunititvenda': 0, 'eh_cortesia': true}), isTrue);
+    expect(ingressoGratuito({'idtipoproduto': 'I', 'vrunititvenda': 0, 'vrtaxaitvenda': 0}), isTrue);
+    expect(ingressoGratuito({'idtipoproduto': 'I', 'vrunititvenda': 0, 'vrtaxaitvenda': 2.99}), isFalse);
     expect(
       exibirItemComprado({'idtipoproduto': 'P', 'vrunititvenda': 2.4}),
       isTrue,
@@ -101,7 +105,7 @@ void main() {
       ),
     );
     expect(find.text('Copo a Copo'), findsOneWidget);
-    await tester.tap(find.text('Ingressos comprados'));
+    await tester.tap(find.text('Ingressos'));
     final destino =
         MainNavigationController.telaInterna.value as PedidosPorTipoScreen;
     expect(destino.tipo, 'I');

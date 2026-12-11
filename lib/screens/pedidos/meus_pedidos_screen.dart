@@ -12,6 +12,7 @@ import 'package:clubbar_cliente/config/app_config.dart';
 
 import '../perfil/cancelar_transacao_screen.dart';
 import 'compras_produtos_por_loja.dart';
+import '../../utils/classificacao_ingresso.dart';
 import 'compras_cortesias_screen.dart';
 
 class MeusPedidosScreen extends StatelessWidget {
@@ -72,7 +73,7 @@ class MeusPedidosScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 _OpcaoCompras(
-                  titulo: 'Ingressos comprados',
+                  titulo: 'Ingressos',
                   descricao: 'Ingressos, participantes e cancelamentos.',
                   icone: Icons.confirmation_number_outlined,
                   cor: Colors.blue,
@@ -1009,6 +1010,8 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     final numero = '${compra['venda_id'] ?? ''}';
     final usada = compraPossuiItemUtilizado(compra);
     final paga = '${compra['sitvenda'] ?? ''}'.toUpperCase() == 'PAGA';
+    final gratuito = ingressoGratuito(item);
+    final cortesia = item['eh_cortesia'] == true;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
@@ -1065,8 +1068,10 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                 ],
               ),
               const SizedBox(height: 12),
+              if (cortesia || gratuito)
+                Text(cortesia ? 'Cortesia' : 'Ingresso gratuito', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w700)),
               _itemPedido(item, ocultarEvento: true),
-              if (paga) ...[
+              if (paga && !gratuito && !cortesia) ...[
                 OutlinedButton.icon(
                   onPressed: usada ? null : () => _abrirCancelamento(compra),
                   icon: const Icon(Icons.cancel_outlined),
@@ -1225,7 +1230,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                             : _nomeCabecalho,
                         subtitulo: widget.lojaChave != null
                             ? (tipoSelecionado == 'I'
-                                  ? 'Ingressos comprados (${contarIngressosComprados(pedidos, widget.lojaChave!)})'
+                                  ? 'Ingressos (${contarIngressosComprados(pedidos, widget.lojaChave!)})'
                                   : 'Produtos comprados')
                             : _emailCabecalho,
                         imagemAvatarUrl: widget.lojaChave != null

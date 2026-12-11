@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_config.dart';
+import '../../utils/classificacao_ingresso.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import 'carteira_ingressos_screen.dart';
@@ -94,7 +95,8 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
   Widget _ficha(Map<String, dynamic> item) {
     final ingresso = _ingresso(item);
     final cortesia = _cortesia(item);
-    final cor = cortesia == true
+    final gratuito = ingressoGratuito(item) && cortesia != true;
+    final cor = cortesia == true || gratuito
         ? Colors.green.shade700
         : ingresso ? Colors.blue.shade700 : Colors.orange.shade800;
     final nome =
@@ -196,9 +198,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
               ),
               const SizedBox(height: 3),
               Text(
-                cortesia == null ? 'Tipo não informado' : cortesia ? 'Cortesia' : 'Compra',
+                cortesia == true ? 'Cortesia' : gratuito ? 'Ingresso gratuito' : cortesia == null ? 'Tipo não informado' : 'Compra',
                 style: TextStyle(
-                  color: cortesia == true ? Colors.green.shade700 : Colors.grey.shade700,
+                  color: cortesia == true || gratuito ? Colors.green.shade700 : Colors.grey.shade700,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
