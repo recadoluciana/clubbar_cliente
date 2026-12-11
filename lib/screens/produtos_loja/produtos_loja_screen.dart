@@ -842,14 +842,15 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         mostrarSessao: false,
         mostrarIconeSessao: false,
         actions: [
-          PopupMenuButton<bool>(
-            tooltip: 'Idioma / Language',
-            icon: const Icon(Icons.language, color: Colors.white),
-            onSelected: (ingles) => setState(() => _emIngles = ingles),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: false, child: Text('Português')),
-              PopupMenuItem(value: true, child: Text('English')),
-            ],
+          TextButton.icon(
+            onPressed: () => setState(() => _emIngles = !_emIngles),
+            icon: const Icon(Icons.language, size: 19),
+            label: Text(_emIngles ? 'Português' : 'English'),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              visualDensity: VisualDensity.compact,
+            ),
           ),
           IconButton(
             tooltip: 'Ver todas as categorias',
