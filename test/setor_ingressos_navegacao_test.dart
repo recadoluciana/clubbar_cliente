@@ -10,6 +10,7 @@ import 'package:clubbar_cliente/screens/detalhe_evento/detalhe_evento_screen.dar
 import 'package:clubbar_cliente/screens/detalhe_evento/participantes_reserva_screen.dart';
 import 'package:clubbar_cliente/screens/detalhe_loja/detalhe_loja_screen.dart';
 import 'package:clubbar_cliente/screens/home/home_screen.dart';
+import 'package:clubbar_cliente/screens/login/login_screen.dart';
 import 'package:clubbar_cliente/screens/main/main_navigation_screen.dart';
 import 'package:clubbar_cliente/screens/pagamento/escolha_pagamento_screen.dart';
 import 'package:clubbar_cliente/screens/pagamento/mercado_pago_card_screen.dart';
@@ -103,6 +104,8 @@ void main() {
     bool cortesia = false,
     bool cortesiaJaResgatada = false,
     bool falhaConsultaCortesia = false,
+    bool sessaoExpiradaCortesia = false,
+    double larguraTela = 500,
     bool perfilSemCpf = false,
     bool perfilSemNome = false,
     String provedor = 'MERCADO_PAGO',
@@ -129,7 +132,7 @@ void main() {
     bool cancelamentoFalhou = false,
     bool Function()? participantesFalhou,
   }) async {
-    tester.view.physicalSize = const Size(500, 1000);
+    tester.view.physicalSize = Size(larguraTela, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -260,6 +263,7 @@ void main() {
           if (statusPagamento != null) 'status_pagamento': statusPagamento(),
         };
       } else if (path.endsWith('/cortesia/status')) {
+        if (sessaoExpiradaCortesia) return http.Response('{"detail":"Token inválido"}', 401);
         if (falhaConsultaCortesia) return http.Response('{"detail":"Falha"}', 503);
         resposta = {'resgatada': cortesiaJaResgatada};
       } else if (path == '/clientes/me') {
@@ -1137,6 +1141,20 @@ void main() {
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar')).onPressed, isNull);
     }, cortesia: true, falhaConsultaCortesia: true);
   });
+
+  for (final largura in [320.0, 375.0]) {
+  testWidgets('sessão expirada mostra opção de entrar novamente em $largura', (tester) async {
+    await executar(tester, (_) async {
+      expect(find.text('Sua sessão expirou. Entre novamente para resgatar a cortesia.'), findsOneWidget);
+      expect(find.text('Não foi possível verificar. Toque em Atualizar.'), findsNothing);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Resgatar')).onPressed, isNull);
+      await tester.tap(find.widgetWithText(TextButton, 'Entrar novamente'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }, cortesia: true, sessaoExpiradaCortesia: true, larguraTela: largura);
+  });
+  }
 
   testWidgets('visitante pode iniciar resgate e entrar na conta', (tester) async {
     SharedPreferences.setMockInitialValues({});
