@@ -47,9 +47,34 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   late final Animation<double> _opacidadeCortesias;
   int _paginaAtual = 0;
   final AudioPlayer _reprodutor = AudioPlayer();
+  final AudioPlayer _vozEvento = AudioPlayer();
+  StreamSubscription<void>? _fimNarracao;
+  bool _narrando = false;
   late final ControleAudioCarrossel _controleAudio = ControleAudioCarrossel(
     tocar: (url) => _reprodutor.play(UrlSource(url)),
     parar: _reprodutor.stop,
+    definirVolume: _reprodutor.setVolume,
+    pararNarracao: () async {
+      _narrando = false;
+      await _fimNarracao?.cancel();
+      _fimNarracao = null;
+      await _vozEvento.stop();
+    },
+    tocarNarracao: (url, terminou) async {
+      _narrando = true;
+      _fimNarracao = _vozEvento.onPlayerComplete.listen((_) {
+        _narrando = false;
+        terminou();
+      });
+      try {
+        await _vozEvento.play(UrlSource(url));
+      } catch (_) {
+        _narrando = false;
+        await _fimNarracao?.cancel();
+        _fimNarracao = null;
+        rethrow;
+      }
+    },
   );
   bool _somAtivo = false;
 
@@ -267,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
       if (!mounted) return;
       if (destaquesFiltrados.length <= 1) return;
       if (!_pageController.hasClients) return;
+      if (_narrando) return;
 
       _paginaAtual = (_paginaAtual + 1) % destaquesFiltrados.length;
 
@@ -317,7 +343,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     WidgetsBinding.instance.removeObserver(this);
     MainNavigationController.telaInterna.removeListener(_verificarNavegacao);
     MainNavigationController.abaIndex.removeListener(_verificarNavegacao);
-    _controleAudio.encerrar().whenComplete(_reprodutor.dispose).catchError((Object _) {});
+    _controleAudio.encerrar().whenComplete(() async {
+      await _reprodutor.dispose();
+      await _vozEvento.dispose();
+    }).catchError((Object _) {});
     _timer?.cancel();
     _timerHorarios?.cancel();
     _animacaoCortesias.dispose();
@@ -349,7 +378,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   Future<void> _tocarEventoAtual() {
     final itens = destaquesFiltrados;
     final url = _paginaAtual < itens.length ? itens[_paginaAtual].audioUrl : '';
-    return _controleAudio.selecionar(url).catchError((Object _) {
+    final narracao = _paginaAtual < itens.length ? itens[_paginaAtual].narracaoUrl : '';
+    return _controleAudio.selecionar(url, narracao: narracao).catchError((Object _) {
         if (mounted && _somAtivo) {
           AppSnackBar.erro(context, 'Não foi possível reproduzir o áudio deste evento. O som continua ativado.');
         }
@@ -1365,7 +1395,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                                 );
                               },
                             ),
-                            if (destaquesFiltrados.any((evento) => evento.audioUrl.isNotEmpty))
+                            if (destaquesFiltrados.any((evento) => evento.audioUrl.isNotEmpty || evento.narracaoUrl.isNotEmpty))
                               Positioned(
                                 right: 16,
                                 top: 12,
@@ -1385,6 +1415,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                                       }
                                     },
                                   ),
+                                ),
+                              ),
+                            if (_somAtivo && _paginaAtual < destaquesFiltrados.length &&
+                                destaquesFiltrados[_paginaAtual].narracaoUrl.isNotEmpty)
+                              Positioned(
+                                right: 60, top: 20,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(8)),
+                                  child: const Text('Voz gerada por IA', style: TextStyle(color: Colors.white, fontSize: 10)),
                                 ),
                               ),
                             if (destaquesFiltrados.length > 1) ...[
