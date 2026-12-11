@@ -13,9 +13,15 @@ class ControleAudioCarrossel {
     final geracao = ++_geracao;
     return _enfileirar(() async {
       if (_encerrado || geracao != _geracao) return;
-      await parar();
-      if (_encerrado || geracao != _geracao || url.isEmpty) return;
-      await tocar(url);
+      try {
+        await parar();
+        if (_encerrado || geracao != _geracao || url.isEmpty) return;
+        await tocar(url);
+      } catch (_) {
+        // Uma falha de uma seleção já substituída não pertence ao card atual.
+        if (_encerrado || geracao != _geracao) return;
+        rethrow;
+      }
     });
   }
 

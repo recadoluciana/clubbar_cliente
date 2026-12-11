@@ -36,4 +36,36 @@ void main() {
     await controle.encerrar();
     expect(acoes.last, 'parar');
   });
+
+  test('falha de áudio não impede o próximo evento de tocar', () async {
+    final acoes = <String>[];
+    final controle = ControleAudioCarrossel(
+      parar: () async => acoes.add('parar'),
+      tocar: (url) async {
+        acoes.add(url);
+        if (url == 'falha') throw StateError('áudio indisponível');
+      },
+    );
+    await expectLater(controle.selecionar('falha'), throwsStateError);
+    await controle.selecionar('proximo');
+    expect(acoes, ['parar', 'falha', 'parar', 'proximo']);
+  });
+
+  test('ignora falha atrasada ao mudar de evento', () async {
+    final espera = Completer<void>();
+    final acoes = <String>[];
+    final controle = ControleAudioCarrossel(
+      parar: () async => acoes.add('parar'),
+      tocar: (url) async {
+        acoes.add(url);
+        if (url == 'anterior') await espera.future;
+      },
+    );
+    final anterior = controle.selecionar('anterior');
+    await Future<void>.delayed(Duration.zero);
+    final proximo = controle.selecionar('proximo');
+    espera.completeError(StateError('falha anterior'));
+    await Future.wait([anterior, proximo]);
+    expect(acoes, ['parar', 'anterior', 'parar', 'proximo']);
+  });
 }
