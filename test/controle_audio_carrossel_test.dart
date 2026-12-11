@@ -23,7 +23,10 @@ void main() {
     final controle = ControleAudioCarrossel(
       parar: () async {
         acoes.add('parar');
-        if (primeira) { primeira = false; await espera.future; }
+        if (primeira) {
+          primeira = false;
+          await espera.future;
+        }
       },
       tocar: (url) async => acoes.add(url),
     );
@@ -68,4 +71,59 @@ void main() {
     await Future.wait([anterior, proximo]);
     expect(acoes, ['parar', 'anterior', 'parar', 'proximo']);
   });
+
+  test('abaixa música durante a fala e restaura ao terminar', () async {
+    final acoes = <String>[];
+    late void Function() terminou;
+    final controle = ControleAudioCarrossel(
+      parar: () async => acoes.add('parar música'),
+      pararNarracao: () async => acoes.add('parar voz'),
+      definirVolume: (v) async => acoes.add('volume $v'),
+      tocar: (url) async => acoes.add('música $url'),
+      tocarNarracao: (url, callback) async {
+        acoes.add('voz $url');
+        terminou = callback;
+      },
+    );
+    await controle.selecionar('musica', narracao: 'voz');
+    expect(acoes, [
+      'parar música',
+      'parar voz',
+      'volume 0.25',
+      'música musica',
+      'voz voz',
+    ]);
+    terminou();
+    await Future<void>.delayed(Duration.zero);
+    expect(acoes.last, 'volume 1.0');
+  });
+
+  test(
+    'narração sem música toca e conclusão antiga não altera novo evento',
+    () async {
+      final acoes = <String>[];
+      late void Function() terminou;
+      final controle = ControleAudioCarrossel(
+        parar: () async {},
+        pararNarracao: () async {},
+        definirVolume: (v) async => acoes.add('volume $v'),
+        tocar: (url) async => acoes.add(url),
+        tocarNarracao: (url, callback) async {
+          acoes.add(url);
+          terminou = callback;
+        },
+      );
+      await controle.selecionar('', narracao: 'voz');
+      expect(acoes, ['volume 0.25', 'voz']);
+      final terminouAnterior = terminou;
+      await controle.selecionar('próxima', narracao: 'nova voz');
+      final antes = List<String>.from(acoes);
+      terminouAnterior();
+      await Future<void>.delayed(Duration.zero);
+      expect(acoes, antes);
+      terminou();
+      await Future<void>.delayed(Duration.zero);
+      expect(acoes.last, 'volume 1.0');
+    },
+  );
 }
