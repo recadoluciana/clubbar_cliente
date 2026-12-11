@@ -23,6 +23,7 @@ import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
 import 'indicacao_ingressos_evento.dart';
 import 'controle_audio_carrossel.dart';
+import 'reprodutor_web.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -48,20 +49,37 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   int _paginaAtual = 0;
   final AudioPlayer _reprodutor = AudioPlayer();
   final AudioPlayer _vozEvento = AudioPlayer();
+  final ReprodutorWeb? _reprodutorWeb = criarReprodutorWeb();
   StreamSubscription<void>? _fimNarracao;
   bool _narrando = false;
   late final ControleAudioCarrossel _controleAudio = ControleAudioCarrossel(
-    tocar: (url) => _reprodutor.play(UrlSource(url)),
-    parar: _reprodutor.stop,
-    definirVolume: _reprodutor.setVolume,
+    tocar: (url) => _reprodutorWeb?.tocarMusica(url) ?? _reprodutor.play(UrlSource(url)),
+    parar: () => _reprodutorWeb?.pararMusica() ?? _reprodutor.stop(),
+    definirVolume: (valor) => _reprodutorWeb?.definirVolume(valor) ?? _reprodutor.setVolume(valor),
     pararNarracao: () async {
       _narrando = false;
+      if (_reprodutorWeb != null) {
+        await _reprodutorWeb.pararVoz();
+        return;
+      }
       await _fimNarracao?.cancel();
       _fimNarracao = null;
       await _vozEvento.stop();
     },
     tocarNarracao: (url, terminou) async {
       _narrando = true;
+      if (_reprodutorWeb != null) {
+        try {
+          await _reprodutorWeb.tocarVoz(url, () {
+            _narrando = false;
+            terminou();
+          });
+        } catch (_) {
+          _narrando = false;
+          rethrow;
+        }
+        return;
+      }
       _fimNarracao = _vozEvento.onPlayerComplete.listen((_) {
         _narrando = false;
         terminou();
@@ -346,6 +364,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     _controleAudio.encerrar().whenComplete(() async {
       await _reprodutor.dispose();
       await _vozEvento.dispose();
+      await _reprodutorWeb?.encerrar();
     }).catchError((Object _) {});
     _timer?.cancel();
     _timerHorarios?.cancel();
@@ -1409,6 +1428,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                                       if (_somAtivo) {
                                         _silenciar();
                                       } else {
+                                        _reprodutorWeb?.ativar();
                                         setState(() => _somAtivo = true);
                                         iniciarCarousel();
                                         _tocarEventoAtual();
