@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 import '../../models/evento.dart';
 import '../../models/evento_lote.dart';
@@ -21,6 +22,7 @@ import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
 import 'indicacao_ingressos_evento.dart';
+import 'controle_audio_carrossel.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -29,7 +31,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
   final authStorage = AuthStorage();
   final apiService = ApiService();
 
@@ -44,6 +46,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late final AnimationController _animacaoCortesias;
   late final Animation<double> _opacidadeCortesias;
   int _paginaAtual = 0;
+  final AudioPlayer _reprodutor = AudioPlayer();
+  late final ControleAudioCarrossel _controleAudio = ControleAudioCarrossel(
+    tocar: (url) => _reprodutor.play(UrlSource(url)),
+    parar: _reprodutor.stop,
+  );
+  bool _somAtivo = false;
 
   bool carregando = true;
   bool logado = false;
@@ -65,6 +73,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    MainNavigationController.telaInterna.addListener(_verificarNavegacao);
+    MainNavigationController.abaIndex.addListener(_verificarNavegacao);
     _timerHorarios = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() { _lotesEventos.clear(); });
     });
@@ -252,7 +263,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     if (destaquesFiltrados.length <= 1) return;
 
-    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _timer = Timer.periodic(Duration(seconds: _somAtivo ? 15 : 4), (_) {
       if (!mounted) return;
       if (destaquesFiltrados.length <= 1) return;
       if (!_pageController.hasClients) return;
@@ -303,12 +314,47 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    MainNavigationController.telaInterna.removeListener(_verificarNavegacao);
+    MainNavigationController.abaIndex.removeListener(_verificarNavegacao);
+    _controleAudio.encerrar().whenComplete(_reprodutor.dispose).catchError((Object _) {});
     _timer?.cancel();
     _timerHorarios?.cancel();
     _animacaoCortesias.dispose();
     _pageController.dispose();
     _buscaCtrl.dispose();
     super.dispose();
+  }
+
+  void _verificarNavegacao() {
+    if (MainNavigationController.telaInterna.value != null ||
+        MainNavigationController.abaIndex.value != 0) {
+      _silenciar();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _silenciar();
+  }
+
+  void _silenciar() {
+    _controleAudio.silenciar().catchError((Object _) {});
+    if (_somAtivo && mounted) {
+      setState(() => _somAtivo = false);
+      iniciarCarousel();
+    }
+  }
+
+  Future<void> _tocarEventoAtual() {
+    final itens = destaquesFiltrados;
+    final url = _paginaAtual < itens.length ? itens[_paginaAtual].audioUrl : '';
+    return _controleAudio.selecionar(url).catchError((Object _) {
+        if (mounted && _somAtivo) {
+          _silenciar();
+          AppSnackBar.erro(context, 'Não foi possível reproduzir o áudio deste evento.');
+        }
+    });
   }
 
   Widget _statusFuncionamento(Loja loja) {
@@ -1146,6 +1192,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 setState(() {
                                   _paginaAtual = index;
                                 });
+                                if (_somAtivo) _tocarEventoAtual();
                               },
                               itemBuilder: (context, index) {
                                 final evento = destaquesFiltrados[index];
@@ -1319,6 +1366,28 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 );
                               },
                             ),
+                            if (destaquesFiltrados.any((evento) => evento.audioUrl.isNotEmpty))
+                              Positioned(
+                                right: 16,
+                                top: 12,
+                                child: Material(
+                                  color: Colors.black54,
+                                  shape: const CircleBorder(),
+                                  child: IconButton(
+                                    tooltip: _somAtivo ? 'Desativar som' : 'Ativar som dos eventos',
+                                    icon: Icon(_somAtivo ? Icons.volume_up : Icons.volume_off, color: Colors.white),
+                                    onPressed: () {
+                                      if (_somAtivo) {
+                                        _silenciar();
+                                      } else {
+                                        setState(() => _somAtivo = true);
+                                        iniciarCarousel();
+                                        _tocarEventoAtual();
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
                             if (destaquesFiltrados.length > 1) ...[
                               Positioned(
                                 left: 12,
