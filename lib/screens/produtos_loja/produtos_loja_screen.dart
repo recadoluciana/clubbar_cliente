@@ -1644,7 +1644,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       color: Colors.white,
                       child: Image.network(
                         imagem,
-                        fit: BoxFit.contain,
+                        fit: BoxFit.cover,
                         filterQuality: FilterQuality.medium,
                         errorBuilder: (_, _, _) => ColoredBox(
                           color: Colors.grey.shade100,
