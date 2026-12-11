@@ -57,14 +57,10 @@ void main() {
         )));
         await tester.pumpAndSettle();
         expect(find.text('Produto 1'), findsOneWidget);
-        await tester.tap(find.byTooltip('Idioma / Language'));
-        await tester.pumpAndSettle();
         await tester.tap(find.text('English'));
         await tester.pumpAndSettle();
         expect(find.text('Product 1'), findsOneWidget);
         expect(find.text('Description 1'), findsOneWidget);
-        await tester.tap(find.byTooltip('Idioma / Language'));
-        await tester.pumpAndSettle();
         await tester.tap(find.text('Português'));
         await tester.pumpAndSettle();
         expect(find.text('Produto 1'), findsOneWidget);
