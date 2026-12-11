@@ -28,6 +28,9 @@ void main() {
           'cardapioitem_id': i + 1,
           'categoria_id': i + 1,
           'nmproduto': 'Produto ${i + 1}',
+          'nmproduto_en': 'Product ${i + 1}',
+          'dsproduto': 'Descrição ${i + 1}',
+          'dsproduto_en': 'Description ${i + 1}',
           'sitproduto': 'ATIVO',
           'vrprecoprod': 10,
         }],
@@ -52,6 +55,17 @@ void main() {
         await tester.pumpWidget(MaterialApp(home: ProdutosLojaScreen(
           loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Copo a Copo'}),
         )));
+        await tester.pumpAndSettle();
+        expect(find.text('Produto 1'), findsOneWidget);
+        await tester.tap(find.byTooltip('Idioma / Language'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('English'));
+        await tester.pumpAndSettle();
+        expect(find.text('Product 1'), findsOneWidget);
+        expect(find.text('Description 1'), findsOneWidget);
+        await tester.tap(find.byTooltip('Idioma / Language'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Português'));
         await tester.pumpAndSettle();
         expect(find.text('Produto 1'), findsOneWidget);
         final botaoCategorias = find.byTooltip('Ver todas as categorias');

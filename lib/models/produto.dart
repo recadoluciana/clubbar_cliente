@@ -8,6 +8,8 @@ class Produto {
   final int categoriaId;
   final String nmproduto;
   final String dsproduto;
+  final String nmprodutoEn;
+  final String dsprodutoEn;
   final double vrprecoprod;
   final String sitproduto;
   final String nmcategoria;
@@ -33,6 +35,8 @@ class Produto {
     required this.categoriaId,
     required this.nmproduto,
     required this.dsproduto,
+    this.nmprodutoEn = '',
+    this.dsprodutoEn = '',
     required this.vrprecoprod,
     required this.sitproduto,
     required this.nmcategoria,
@@ -68,6 +72,8 @@ class Produto {
       categoriaId: _toInt(json['categoria_id']),
       nmproduto: json['nmproduto'] ?? '',
       dsproduto: json['dsproduto'] ?? '',
+      nmprodutoEn: (json['nmproduto_en'] ?? '').toString(),
+      dsprodutoEn: (json['dsproduto_en'] ?? '').toString(),
       vrprecoprod: _toDouble(json['vrprecoprod']),
       sitproduto: json['sitproduto'] ?? '',
       nmcategoria: json['nmcategoria'] ?? '',
