@@ -77,7 +77,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   double cashbackUtilizavel = 0;
   double saldoCashback = 0;
   bool falhaConsultaCashback = false;
-  String _provedorPagamento = 'ASAAS';
+  String _provedorPagamento = 'MERCADO_PAGO';
   bool _provedorConfirmado = false;
   bool _falhaProvedor = false;
   bool _conexaoMercadoPagoPendente = false;
@@ -346,7 +346,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _provedorPagamento = (dados['provedor_pagamento'] ?? 'ASAAS')
+        _provedorPagamento = (dados['provedor_pagamento'] ?? 'MERCADO_PAGO')
             .toString()
             .toUpperCase();
         _provedorConfirmado = true;
