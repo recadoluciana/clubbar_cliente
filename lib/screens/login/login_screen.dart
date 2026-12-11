@@ -26,8 +26,9 @@ bool loginAppleCanceladoNoNavegador(SignInWithAppleCredentialsException erro) =>
 
 class LoginScreen extends StatefulWidget {
   final bool mostrarVoltar;
+  final bool retornarAoConcluir;
 
-  const LoginScreen({super.key, this.mostrarVoltar = true});
+  const LoginScreen({super.key, this.mostrarVoltar = true, this.retornarAoConcluir = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -259,6 +260,10 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     AppSnackBar.sucesso(context, 'Login realizado com sucesso!');
+    if (widget.retornarAoConcluir && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(true);
+      return;
+    }
     MainNavigationController.irParaHome();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
@@ -417,6 +422,10 @@ class _LoginScreenState extends State<LoginScreen> {
         mostrarVoltar: true,
         mostrarSessao: false,
         onVoltar: () {
+          if (widget.retornarAoConcluir && Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(false);
+            return;
+          }
           MainNavigationController.irParaHome();
           Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
