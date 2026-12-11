@@ -1263,7 +1263,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     children: [
                       SizedBox(
                         width: 80,
-                        height: 90,
+                        height: 80,
                         child: _imagemProdutoCard(
                           imagem: imagem,
                           temDesconto: temDesconto,
@@ -1621,52 +1621,48 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     required String seloDesconto,
     required VoidCallback onTap,
   }) {
-    return SizedBox(
-      width: 104,
-      child: InkWell(
-        onTap: onTap,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            imagem.isEmpty
-                ? Container(
-                    color: Colors.grey.shade100,
-                    child: const Icon(Icons.fastfood_outlined, size: 34),
-                  )
-                : ColoredBox(
-                    color: Colors.grey.shade50,
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: SizedBox.square(
-                            dimension: 88,
-                            child: Image.network(
-                              imagem,
-                              fit: BoxFit.contain,
-                              filterQuality: FilterQuality.medium,
-                              errorBuilder: (_, _, _) => Container(
-                                color: Colors.grey.shade100,
-                                child: const Icon(
-                                  Icons.image_not_supported_outlined,
-                                  size: 30,
-                                ),
-                              ),
-                            ),
+    final borda = BorderRadius.circular(10);
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: borda,
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: ClipRRect(
+        borderRadius: borda,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              imagem.isEmpty
+                  ? ColoredBox(
+                      color: Colors.grey.shade100,
+                      child: const Icon(Icons.fastfood_outlined, size: 34),
+                    )
+                  : ColoredBox(
+                      color: Colors.white,
+                      child: Image.network(
+                        imagem,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (_, _, _) => ColoredBox(
+                          color: Colors.grey.shade100,
+                          child: const Icon(
+                            Icons.image_not_supported_outlined,
+                            size: 30,
                           ),
                         ),
                       ),
                     ),
-                  ),
-            if (temDesconto)
-              Positioned(
-                left: 7,
-                top: 7,
-                child: _seloProduto(seloDesconto, Colors.red),
-              ),
-          ],
+              if (temDesconto)
+                Positioned(
+                  left: 7,
+                  top: 7,
+                  child: _seloProduto(seloDesconto, Colors.red),
+                ),
+            ],
+          ),
         ),
       ),
     );
