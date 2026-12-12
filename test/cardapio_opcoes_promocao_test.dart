@@ -32,7 +32,7 @@ void main() {
             {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
               {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
                'loja_id': 2, 'organizacao_id': 1, 'nmproduto': 'Produto teste',
-               'dsproduto': 'Descrição longa do produto para verificar o limite de uma única linha no cardápio', 'sitproduto': 'ATIVO', 'vrprecoprod': 9.0}
+               'dsproduto': 'Descrição longa do produto para verificar o limite de duas linhas no cardápio', 'sitproduto': 'ATIVO', 'vrprecoprod': 9.0}
             ]}
           ]};
         } else if (path.endsWith('/ofertas')) {
@@ -65,8 +65,9 @@ void main() {
           loja: Loja.fromJson({'loja_id': 2, 'organizacao_id': 1, 'nmloja': 'Teste'}))));
         await tester.pumpAndSettle();
         expect(find.text('Produto teste'), findsOneWidget);
-        final descricao = find.text('Descrição longa do produto para verificar o limite de uma única linha no cardápio');
-        expect(tester.widget<Text>(descricao).maxLines, 1);
+        final descricao = find.text('Descrição longa do produto para verificar o limite de duas linhas no cardápio');
+        expect(tester.widget<Text>(descricao).maxLines, 2);
+        expect(tester.getSize(descricao).height, greaterThan(12));
         expect(tester.widget<Text>(descricao).overflow, TextOverflow.ellipsis);
         expect(tester.getTopLeft(descricao).dy, greaterThan(tester.getTopLeft(find.text('Produto teste')).dy));
         if (tipo == 'ROLETA') {

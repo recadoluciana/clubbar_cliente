@@ -1299,7 +1299,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   if (_descricaoProduto(produto).trim().isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(_descricaoProduto(produto),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
                   ],
