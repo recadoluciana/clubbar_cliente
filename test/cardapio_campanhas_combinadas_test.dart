@@ -92,9 +92,7 @@ void main() {
       expect(botaoVazio.onPressed, isNull);
       expect(botaoVazio.style?.backgroundColor?.resolve({WidgetState.disabled}), Colors.grey.shade300);
       expect(find.textContaining('Válida até'), findsNWidgets(4));
-      final preco = find.byWidgetPredicate((widget) => widget is Text &&
-        widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(3)) == true &&
-        widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(2.7)) == true);
+      final preco = find.text('Promoção: ${ValueFormatters.moeda(2.7)}');
       expect(preco, findsOneWidget);
       expect(find.text('Girar'), findsOneWidget);
       expect(find.text('Cortesia'), findsOneWidget);
@@ -105,9 +103,9 @@ void main() {
       expect(tester.getCenter(quantidade).dy, lessThan(tester.getCenter(adicionar).dy));
       expect(tester.getTopLeft(adicionar).dx, greaterThan(tester.getTopLeft(aviso).dx));
       expect(tester.getTopLeft(adicionar).dy, lessThan(tester.getBottomLeft(aviso).dy));
-      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Resgatar cortesia')).onPressed, isNull);
+      expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Resgatar cortesia (5 restantes)')).onPressed, isNull);
       final pacote = find.textContaining('3 por ${ValueFormatters.moeda(7)}');
-      final cortesia = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');
+      final cortesia = find.widgetWithText(ElevatedButton, 'Resgatar cortesia (5 restantes)');
       expect(pacote, findsOneWidget);
       expect(tester.getCenter(pacote).dx, lessThan(tester.getCenter(cortesia).dx));
       expect(find.text('Tipo de benefício: Promoção por quantidade'), findsNothing);
@@ -115,7 +113,7 @@ void main() {
       final botaoPacote = find.widgetWithText(TextButton, 'Comprar promoção');
       final botaoCompreGanhe = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       final prazoPacote = find.text('Válida até 30/12/2026 às 20:00');
-      final prazoCortesia = find.text('Válida até 15/12/2026 às 14:32 (5 restantes)');
+      final prazoCortesia = find.text('Válida até 15/12/2026 às 14:32');
       final prazoRoleta = find.text('Válida até 31/12/2026 às 17:41');
       final prazoDesconto = find.text('Válida até 25/12/2026 às 18:00');
       expect(prazoPacote, findsOneWidget);

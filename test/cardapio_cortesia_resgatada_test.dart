@@ -57,10 +57,11 @@ void main() {
         expect(find.text('Chá gelado'), findsOneWidget);
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
+        final textoBotao = restantes == null ? 'Resgatar cortesia' :
+            'Resgatar cortesia ($restantes ${restantes == 1 ? 'restante' : 'restantes'})';
+        expect(find.text(textoBotao), findsOneWidget);
         if (restantes != null) {
-          expect(find.text('$restantes ${restantes == 1 ? 'restante' : 'restantes'}'), findsOneWidget);
-        } else {
-          expect(find.textContaining('restante'), findsNothing);
+          expect(find.text('$restantes ${restantes == 1 ? 'restante' : 'restantes'}'), findsNothing);
         }
         expect(find.text('Cortesias disponíveis'), findsNothing);
         expect(find.textContaining('cortesias restantes'), findsNothing);
@@ -74,7 +75,7 @@ void main() {
           expect(tester.widget<Text>(find.text('Você já resgatou esta cortesia.')).style!.color,
               Colors.red.shade700);
         }
-        final botao = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');
+        final botao = find.widgetWithText(ElevatedButton, textoBotao);
         final resgate = tester.widget<ElevatedButton>(botao);
         expect(resgate.onPressed, disponivel ? isNotNull : isNull);
         expect(resgate.style!.backgroundColor!.resolve(disponivel ? {} : {WidgetState.disabled}),
