@@ -1098,6 +1098,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final temPacote = quantidadePacote >= 2 && valorPacote > 0;
     final ehCortesiaLegada = precoAtual <= 0;
     final ehCortesia = campanhaCortesia != null || ehCortesiaLegada;
+    final acoesCombinadas = _categoriaOfertasSelecionada &&
+        temPromocaoPercentual && temPacote && campanhaCortesia != null &&
+        campanhaRoletaId != null && produto.cardapioItemId != null && precoAtual > 0;
     final cortesiaBloqueadaParaCliente =
         campanhaCortesia?['disponivel_para_cliente'] == false;
     final cortesiaDisponivel = campanhaCortesia != null
@@ -1254,7 +1257,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                       ),
-                      if (precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null) ...[
+                      if (!acoesCombinadas && precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null) ...[
                         const SizedBox(width: 8),
                         SizedBox(
                           width: 112,
@@ -1321,10 +1324,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           ),
                         ),
                       ),
-                      if (temPromocaoPercentual ||
+                      if (!acoesCombinadas && (temPromocaoPercentual ||
                           (!ehCortesia &&
                               !(_categoriaOfertasSelecionada &&
-                                  (campanhaCompreGanhe != null || temPacote)))) ...[
+                                  (campanhaCompreGanhe != null || temPacote))))) ...[
                       const SizedBox(width: 6),
                       ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 90),
@@ -1355,7 +1358,55 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ],
               ),
             ),
-            if (temPacote || ehCortesia)
+            if (acoesCombinadas)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    acaoComPrazo(campanhaPercentual, ElevatedButton.icon(
+                      onPressed: vendasHabilitadas && !resgatandoCortesia
+                          ? () => adicionarProdutoAoCarrinho(produto, quantidade: 1,
+                              campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'))
+                          : null,
+                      icon: const Icon(Icons.add_circle_outline, size: 16),
+                      label: Text('Comprar 1 por ${ValueFormatters.moeda(precoPromocional)}'),
+                      style: _estiloBotaoProduto(fundo: Colors.green.shade700, texto: Colors.white, tamanhoFonte: 12),
+                    )),
+                    const SizedBox(height: 6),
+                    acaoComPrazo(campanhaCortesia, _acoesDoProduto(
+                      produto: produto, campanhaPacote: campanhaPacote,
+                      campanhaPercentual: campanhaPercentual, quantidadePacote: quantidadePacote,
+                      valorPacote: valorPacote, temPacote: false, temPromocaoPercentual: false,
+                      ehCortesia: true, cortesiaDisponivel: cortesiaDisponivel,
+                      resgatandoCortesia: resgatandoCortesia, campanhaCortesia: campanhaCortesia,
+                    ), incluirRestantes: false),
+                    const SizedBox(height: 6),
+                    acaoComPrazo(campanhaPacote, ElevatedButton.icon(
+                      onPressed: vendasHabilitadas && !resgatandoCortesia
+                          ? () => adicionarProdutoAoCarrinho(produto, quantidade: 1,
+                              campanhaId: int.tryParse('${campanhaPacote?['campanha_id']}'))
+                          : null,
+                      icon: const Icon(Icons.add_circle_outline, size: 16),
+                      label: Text('Comprar $quantidadePacote por ${ValueFormatters.moeda(valorPacote)}'),
+                      style: _estiloBotaoProduto(fundo: Colors.green.shade700, texto: Colors.white, tamanhoFonte: 12),
+                    )),
+                    const SizedBox(height: 6),
+                    acaoComPrazo(_ofertasRoletaPorProduto[produto.produtoId], OutlinedButton.icon(
+                      onPressed: vendasHabilitadas && !resgatandoCortesia
+                          ? () => _abrirRoleta(produto, campanhaRoletaId)
+                          : null,
+                      icon: Image.asset(imagemRoleta, width: 20, height: 20, semanticLabel: 'Roleta de descontos'),
+                      label: Text(_resultadosRoleta[produto.produtoId] == null
+                          ? 'Girar roleta'
+                          : _resultadosRoleta[produto.produtoId]!.percentual == 0
+                              ? 'Roleta: sem desconto'
+                              : 'Roleta: ${_resultadosRoleta[produto.produtoId]!.percentual}% OFF'),
+                    )),
+                  ],
+                ),
+              ),
+            if (!acoesCombinadas && (temPacote || ehCortesia))
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Row(
