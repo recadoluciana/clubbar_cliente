@@ -1203,6 +1203,20 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         alignment: Alignment.centerLeft,
         child: ehCortesia && precoAtual <= 0
                                         ? const SizedBox.shrink()
+                                        : _categoriaOfertasSelecionada && temPacote && !temPromocaoPercentual
+                                        ? Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${ValueFormatters.moeda(precoAtual)} por unidade',
+                                                style: const TextStyle(color: Colors.grey, fontSize: 11, decoration: TextDecoration.lineThrough),
+                                              ),
+                                              Text(
+                                                'Promoção: $quantidadePacote por ${ValueFormatters.moeda(valorPacote)}',
+                                                style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.w900),
+                                              ),
+                                            ],
+                                          )
                                         : temPromocaoPercentual
                                         ? Text.rich(
                                             TextSpan(
@@ -1562,8 +1576,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       children: [
         const Text('Tipo de benefício: Promoção por quantidade',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-        Text('$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}',
-            style: const TextStyle(fontSize: 12)),
+        if (!_categoriaOfertasSelecionada || temPromocaoPercentual)
+          Text('$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}',
+              style: const TextStyle(fontSize: 12)),
         const SizedBox(height: 6),
         pacote(),
       ],
