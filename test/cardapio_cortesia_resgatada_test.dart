@@ -94,9 +94,13 @@ void main() {
         await tester.tap(find.text('Bebidas sem álcool'));
         await tester.pumpAndSettle();
         expect(find.text('Chá gelado'), findsOneWidget);
-        expect(tester.widget<ElevatedButton>(botao).onPressed, disponivel ? isNotNull : isNull);
+        expect(botao, findsNothing);
+        expect(find.text('Cortesia'), findsNothing);
+        expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
         expect(requisicoes.where((path) => path.endsWith('/resgatar')), isEmpty);
         if (disponivel && restantes == null) {
+          await tester.tap(find.text('Promoções/Cortesias'));
+          await tester.pumpAndSettle();
           await tester.tap(botao);
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(ElevatedButton, 'Resgatar'));

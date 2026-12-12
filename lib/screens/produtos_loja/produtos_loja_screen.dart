@@ -1078,7 +1078,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final temDesconto = produto.descontoativo;
 
     final precoAtual = temDesconto ? produto.vrprecofinal : produto.vrprecoprod;
-    final campanhaCortesia = _cortesiasPorProduto[produto.produtoId];
+    final campanhaCortesia = _categoriaOfertasSelecionada || precoAtual <= 0
+        ? _cortesiasPorProduto[produto.produtoId]
+        : null;
     final campanhaPercentual = _categoriaOfertasSelecionada
         ? _promocoesPercentuaisPorProduto[produto.produtoId]
         : null;
