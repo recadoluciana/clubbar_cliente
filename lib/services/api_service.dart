@@ -594,14 +594,15 @@ class ApiService {
   Future<List<Map<String, dynamic>>> beneficiosProdutosAtivos({
     required int lojaId,
     int? clienteId,
+    int? cardapioId,
   }) async {
     final token = await AuthStorage().obterToken();
     final clienteValido = clienteId != null && clienteId > 0;
     final response = await http.get(
-      Uri.parse(
-        '$baseUrl/beneficios-produtos/lojas/$lojaId/ofertas'
-        '${clienteValido ? '?cliente_id=$clienteId' : ''}',
-      ),
+      Uri.parse('$baseUrl/beneficios-produtos/lojas/$lojaId/ofertas').replace(queryParameters: {
+        if (clienteValido) 'cliente_id': '$clienteId',
+        if (cardapioId != null) 'cardapio_id': '$cardapioId',
+      }),
       headers: {if (token != null) 'Authorization': 'Bearer $token'},
     );
     if (response.statusCode != 200) {
@@ -615,6 +616,7 @@ class ApiService {
   Future<Map<String, dynamic>> resgatarCortesiaDaCampanha({
     required int campanhaId,
     required int clienteId,
+    int? cardapioItemId,
   }) async {
     final token = await AuthStorage().obterToken();
     final response = await http.post(
@@ -623,7 +625,7 @@ class ApiService {
         'Content-Type': 'application/json',
         if (token != null) 'Authorization': 'Bearer $token',
       },
-      body: jsonEncode({'cliente_id': clienteId}),
+      body: jsonEncode({'cliente_id': clienteId, 'cardapioitem_id': cardapioItemId}),
     );
     if (response.statusCode != 200) {
       throw Exception(_extrairMensagemHttp(response));

@@ -33,7 +33,7 @@ void main() {
       final path = request.url.path;
       Object resposta = <String, dynamic>{};
       if (path.endsWith('/cardapio-publicado')) {
-        resposta = {'vendas_habilitadas': true, 'categorias': [
+        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'categorias': [
           {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
             {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
               'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Chá gelado',
@@ -41,6 +41,7 @@ void main() {
           ]}
         ]};
       } else if (path.endsWith('/ofertas')) {
+        expect(request.url.queryParameters['cardapio_id'], '10');
         resposta = [
           {'produto_id': 10, 'tipo': 'PERCENTUAL', 'campanha_id': 41, 'percentual_desconto': 10, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-25T18:00:00', 'consumo_inicio': '17:00', 'consumo_fim': '20:00', 'consumo_dias': [4]},
           {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-30T20:00:00'},
