@@ -394,7 +394,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         if (!mounted) return;
 
         MainNavigationController.abrirTela(
-          eventoId != null
+          eventoId != null && abrirCardapio
+              ? ProdutosLojaScreen(loja: loja, eventoId: eventoId)
+              : eventoId != null
               ? DetalheEventoScreen(eventoId: eventoId, loja: loja)
               : abrirCardapio
               ? ProdutosLojaScreen(loja: loja)
