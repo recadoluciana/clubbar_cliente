@@ -1044,6 +1044,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
   bool atualizandoLotes = false;
   bool processandoCompra = false;
   bool _produtosDisponiveis = false;
+  bool _cardapioEspecifico = false;
   int _consultaProdutos = 0;
   String? erro;
 
@@ -1437,7 +1438,14 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
   Future<void> _verificarProdutosDisponiveis() async {
     final consulta = ++_consultaProdutos;
     try {
-      final cardapio = await apiService.buscarCardapioPublicado(widget.loja.id);
+      Map<String, dynamic> cardapio;
+      var especifico = true;
+      try {
+        cardapio = await apiService.buscarCardapioPublicado(widget.loja.id, eventoId: widget.eventoId);
+      } catch (_) {
+        especifico = false;
+        cardapio = await apiService.buscarCardapioPublicado(widget.loja.id);
+      }
       final categorias = cardapio['categorias'] as List? ?? const [];
       final disponivel = cardapio['vendas_habilitadas'] != false &&
           categorias.whereType<Map>().any((categoria) =>
@@ -1445,7 +1453,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                 (item) => '${item['sitproduto'] ?? ''}'.toUpperCase() == 'ATIVO',
               ));
       if (mounted && consulta == _consultaProdutos) {
-        setState(() => _produtosDisponiveis = disponivel);
+        setState(() { _produtosDisponiveis = disponivel; _cardapioEspecifico = especifico; });
       }
     } catch (_) {
       if (mounted && consulta == _consultaProdutos) {
@@ -3109,7 +3117,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                           Row(children: [
                             Expanded(child: TextButton.icon(
                               onPressed: _produtosDisponiveis
-                                  ? () => MainNavigationController.abrirTela(ProdutosLojaScreen(loja: widget.loja))
+                                  ? () => MainNavigationController.abrirTela(ProdutosLojaScreen(loja: widget.loja, eventoId: _cardapioEspecifico ? widget.eventoId : null))
                                   : null,
                               icon: const Icon(Icons.shopping_bag_outlined, size: 18),
                               label: const Column(

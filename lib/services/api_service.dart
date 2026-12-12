@@ -410,10 +410,14 @@ class ApiService {
   Future<Map<String, dynamic>> buscarCardapioPublicado(
     int lojaId, {
     bool somenteDisponibilidade = false,
+    int? eventoId,
   }) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/lojas/$lojaId/cardapio-publicado${somenteDisponibilidade ? '?somente_disponibilidade=true' : ''}'),
+        Uri.parse('$baseUrl/lojas/$lojaId/cardapio-publicado').replace(queryParameters: {
+          if (somenteDisponibilidade) 'somente_disponibilidade': 'true',
+          if (eventoId != null) 'evento_id': '$eventoId',
+        }),
         headers: {'Content-Type': 'application/json'},
       );
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/categoria.dart';
@@ -23,9 +25,10 @@ import '../carrinho/carrinho_screen.dart';
 
 class ProdutosLojaScreen extends StatefulWidget {
   final Loja loja;
+  final int? eventoId;
   final VoidCallback? onVoltar;
 
-  const ProdutosLojaScreen({super.key, required this.loja, this.onVoltar});
+  const ProdutosLojaScreen({super.key, required this.loja, this.eventoId, this.onVoltar});
 
   @override
   State<ProdutosLojaScreen> createState() => _ProdutosLojaScreenState();
@@ -48,6 +51,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   }
 
   bool carregando = true;
+  Timer? _fimEventoTimer;
+  bool _eventoEncerrado = false;
   bool _emIngles = false;
   String _nomeCategoria(Categoria categoria, {bool ofertas = false}) =>
       _emIngles && ofertas ? 'Promotions/Complimentary' :
@@ -124,6 +129,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   @override
   void dispose() {
+    _fimEventoTimer?.cancel();
     CarteiraBadgeNotifier.refresh.removeListener(
       _carregarQuantidadeCarteiraLoja,
     );
@@ -163,7 +169,28 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     try {
       clienteId = await authStorage.obterClienteId();
 
-      final cardapio = await apiService.buscarCardapioPublicado(widget.loja.id);
+      final cardapio = await apiService.buscarCardapioPublicado(widget.loja.id, eventoId: widget.eventoId);
+      _fimEventoTimer?.cancel();
+      _eventoEncerrado = false;
+      final segundosRestantes = (cardapio['evento_segundos_restantes'] as num?)?.toDouble();
+      if (widget.eventoId != null && segundosRestantes != null) {
+        final intervalo = segundosRestantes.clamp(0, 86400).toDouble();
+        _fimEventoTimer = Timer(Duration(milliseconds: (intervalo * 1000).ceil()), () {
+          if (!mounted) return;
+          if (segundosRestantes > intervalo) {
+            carregarDados();
+          } else {
+            _eventoEncerrado = true;
+            setState(() {
+              produtos.clear();
+              categorias.clear();
+              semCardapioPublicado = true;
+              erro = 'O cardápio deste evento não está mais disponível.';
+              carregando = false;
+            });
+          }
+        });
+      }
       _cardapioAtualId = int.tryParse('${cardapio['cardapio_id']}');
       categorias = (cardapio['categorias'] as List? ?? const [])
           .map((item) => Categoria.fromJson(item))
@@ -185,6 +212,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         clienteId: clienteId,
         cardapioId: _cardapioAtualId,
       );
+      if (_eventoEncerrado) return;
       for (final oferta in ofertas) {
         final produtoId = int.tryParse('${oferta['produto_id']}');
         if (produtoId == null) continue;
@@ -241,11 +269,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       final mensagem = apiService.mensagemErroAmigavel(e);
       final semCardapio = mensagem.toLowerCase().contains(
         'nenhum cardápio publicado',
-      );
+      ) || mensagem.toLowerCase().contains('cardápio deste evento não está disponível');
       setState(() {
         semCardapioPublicado = semCardapio;
         erro = semCardapio
-            ? 'Este estabelecimento ainda não possui cardápio publicado.'
+            ? widget.eventoId == null
+                ? 'Este estabelecimento ainda não possui cardápio publicado.'
+                : 'O cardápio deste evento não está mais disponível.'
             : mensagem.replaceFirst('Exception: ', '');
         carregando = false;
       });
@@ -1099,7 +1129,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           Text(
             prazoCampanha(campanha),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
+            style: const TextStyle(fontSize: 10, color: Colors.black),
           ),
         ],
       ],
@@ -1176,7 +1206,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                                 const TextSpan(text: ' por '),
                                                 TextSpan(
                                                   text: ValueFormatters.moeda(precoPromocional),
-                                                  style: TextStyle(color: Colors.red.shade700, fontSize: 16, fontWeight: FontWeight.w900),
+                                                  style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.w900),
                                                 ),
                                               ],
                                             ),
@@ -1433,7 +1463,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       condicoes.length == 1 ? entry.key : '${entry.value.join(' / ')} — ${entry.key}',
-                      style: TextStyle(fontSize: 12, color: Colors.red.shade800, fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: 12, color: Colors.black, fontWeight: FontWeight.w700),
                     ),
                   )).toList(),
                 ),
