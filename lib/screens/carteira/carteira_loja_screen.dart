@@ -100,7 +100,7 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
         grupos.add([item]);
         continue;
       }
-      final chave = id;
+      final chave = '$id|${item['consumo_inicio'] ?? ''}|${item['consumo_fim'] ?? ''}';
       final indice = indices[chave];
       if (indice == null) {
         indices[chave] = grupos.length;
@@ -715,6 +715,10 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                               if (entrega) _chipStatusEntrega(item),
                             ],
                           ),
+
+                          if (item['consumo_inicio'] != null && item['consumo_fim'] != null)
+                            Text('Consumo diário: ${item['consumo_inicio']} às ${item['consumo_fim']}',
+                              style: TextStyle(fontSize: 12, color: Colors.red.shade800, fontWeight: FontWeight.w700)),
 
                           if (entrega && obs.trim().isNotEmpty) ...[
                             const SizedBox(height: 10),

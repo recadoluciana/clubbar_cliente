@@ -42,7 +42,7 @@ void main() {
         ]};
       } else if (path.endsWith('/ofertas')) {
         resposta = [
-          {'produto_id': 10, 'tipo': 'PERCENTUAL', 'campanha_id': 41, 'percentual_desconto': 10, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-25T18:00:00'},
+          {'produto_id': 10, 'tipo': 'PERCENTUAL', 'campanha_id': 41, 'percentual_desconto': 10, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-25T18:00:00', 'consumo_inicio': '17:00', 'consumo_fim': '20:00'},
           {'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 3, 'vrpacote': 7, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-30T20:00:00'},
           {'produto_id': 10, 'tipo': 'ROLETA', 'campanha_id': 43, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-31T17:41:00'},
           {'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 44, 'disponivel_para_cliente': false, 'restantes': 5, 'mostrar_fim_cardapio': true, 'dthrfim': '2026-12-15T14:32:00'},
@@ -70,6 +70,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Chá gelado'), findsOneWidget);
+      expect(find.text('Consumo diário: 17:00 às 20:00'), findsOneWidget);
       expect(find.text('Home'), findsNothing);
       expect(find.text('Carteira'), findsNothing);
       expect(find.text('Cora responde'), findsNothing);

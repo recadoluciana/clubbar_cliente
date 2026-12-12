@@ -219,6 +219,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11),
                 ),
+              if (!ingresso && item['consumo_inicio'] != null && item['consumo_fim'] != null)
+                Text('Consumo: ${item['consumo_inicio']} às ${item['consumo_fim']}',
+                  style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontWeight: FontWeight.w700)),
               if (!ingresso && quantidade > 1)
                 Text(
                   '$quantidade unidades',
