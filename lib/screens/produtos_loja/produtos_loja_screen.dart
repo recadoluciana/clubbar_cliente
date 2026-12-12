@@ -9,6 +9,7 @@ import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../utils/value_formatters.dart';
 import '../../utils/horario_brasil.dart';
+import '../../utils/consumo_promocao.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/login_redirect.dart';
 import '../../widgets/clubbar_app_bar.dart';
@@ -1078,16 +1079,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     }
 
     bool exibePrazo(Map<String, dynamic>? campanha) =>
-        campanha != null && (prazoCampanha(campanha).isNotEmpty ||
-            (campanha['consumo_inicio'] != null && campanha['consumo_fim'] != null));
+        campanha != null && (prazoCampanha(campanha).isNotEmpty || condicaoConsumo(campanha, emIngles: _emIngles).isNotEmpty);
 
     String horarioConsumo(Map<String, dynamic> campanha) {
-      final inicio = campanha['consumo_inicio']?.toString();
-      final fim = campanha['consumo_fim']?.toString();
-      if (inicio == null || fim == null || inicio.length < 5 || fim.length < 5) return '';
-      return _emIngles
-          ? 'Use daily from ${inicio.substring(0, 5)} to ${fim.substring(0, 5)}'
-          : 'Consumo diário: ${inicio.substring(0, 5)} às ${fim.substring(0, 5)}';
+      return condicaoConsumo(campanha, emIngles: _emIngles);
     }
 
     Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao) => Column(

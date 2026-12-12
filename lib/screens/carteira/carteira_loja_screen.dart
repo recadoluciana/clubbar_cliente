@@ -7,6 +7,7 @@ import '../../widgets/clubbar_app_bar.dart';
 import '../../utils/app_snackbar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../utils/date_formatters.dart';
+import '../../utils/consumo_promocao.dart';
 
 import 'package:share_plus/share_plus.dart';
 
@@ -100,7 +101,7 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
         grupos.add([item]);
         continue;
       }
-      final chave = '$id|${item['consumo_inicio'] ?? ''}|${item['consumo_fim'] ?? ''}';
+      final chave = '$id|${item['consumo_inicio'] ?? ''}|${item['consumo_fim'] ?? ''}|${item['consumo_dias'] ?? ''}';
       final indice = indices[chave];
       if (indice == null) {
         indices[chave] = grupos.length;
@@ -716,8 +717,8 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
                             ],
                           ),
 
-                          if (item['consumo_inicio'] != null && item['consumo_fim'] != null)
-                            Text('Consumo diário: ${item['consumo_inicio']} às ${item['consumo_fim']}',
+                          if (condicaoConsumo(item).isNotEmpty)
+                            Text(condicaoConsumo(item),
                               style: TextStyle(fontSize: 12, color: Colors.red.shade800, fontWeight: FontWeight.w700)),
 
                           if (entrega && obs.trim().isNotEmpty) ...[
