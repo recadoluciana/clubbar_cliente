@@ -67,10 +67,15 @@ void main() {
       expect(condicao, findsOneWidget);
       final botoesBusca = find.widgetWithText(ElevatedButton, 'Comprar');
       expect(botoesBusca, findsNWidgets(2));
+      final quantidadesBusca = find.byTooltip('Aumentar quantidade');
+      expect(quantidadesBusca, findsNWidgets(2));
+      await tester.tap(quantidadesBusca.first);
+      await tester.pump();
       await tester.tap(botoesBusca.last);
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], isNull);
       expect(envios.single['ignorar_beneficio_automatico'], true);
+      expect(envios.single['qt'], 1);
       envios.clear();
       await tester.tap(find.byTooltip('Limpar pesquisa'));
       await tester.pumpAndSettle();

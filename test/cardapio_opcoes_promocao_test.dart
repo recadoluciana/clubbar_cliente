@@ -142,11 +142,14 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Bebidas'));
           await tester.pumpAndSettle();
+          expect(find.text('Comprar promoção (3 por ${ValueFormatters.moeda(24)})'), findsNothing);
+          expect(find.text(ValueFormatters.moeda(9)), findsOneWidget);
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();
           await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], isNull);
+          expect(enviados.last['preco_normal'], isTrue);
           expect(enviados.last['qt'], 2);
         } else {
           expect(amarelo, findsNothing);

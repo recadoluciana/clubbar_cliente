@@ -564,6 +564,7 @@ class ApiService {
     int? beneficioResgateId,
     int? campanhaId,
     bool ignorarBeneficioAutomatico = false,
+    bool precoNormal = false,
   }) async {
     try {
       final response = await http.post(
@@ -584,6 +585,7 @@ class ApiService {
           'beneficio_resgate_id': beneficioResgateId,
           'campanha_id': campanhaId,
           'ignorar_beneficio_automatico': ignorarBeneficioAutomatico,
+          'preco_normal': precoNormal,
         }),
       );
 
