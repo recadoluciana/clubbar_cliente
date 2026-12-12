@@ -1360,6 +1360,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           ),
                         ),
                       ),
+                      if (!ehCortesia || temPromocaoPercentual) ...[
                       const SizedBox(width: 6),
                       ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 90),
@@ -1384,6 +1385,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           ],
                         ),
                       ),
+                      ],
                     ],
                   ),
                 ],

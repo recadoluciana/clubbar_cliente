@@ -67,8 +67,9 @@ void main() {
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
         expect(tester.getTopLeft(find.text('Cortesia')).dy,
             greaterThan(tester.getTopLeft(find.text(ValueFormatters.moeda(3))).dy));
-        expect(tester.getTopLeft(find.text('Cortesia')).dy,
-            lessThan(tester.getTopLeft(find.text('Comprar')).dy));
+        expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
+        expect(find.byTooltip('Aumentar quantidade'), findsNothing);
+        expect(find.byTooltip('Diminuir quantidade'), findsNothing);
         if (!disponivel) {
           expect(tester.widget<Text>(find.text('Você já resgatou esta cortesia.')).style!.color,
               Colors.red.shade700);
@@ -79,7 +80,6 @@ void main() {
         expect(resgate.style!.backgroundColor!.resolve(disponivel ? {} : {WidgetState.disabled}),
             disponivel ? Colors.green.shade700 : Colors.grey.shade300);
         expect(tester.widget<Text>(find.text('Cortesia')).style!.color, Colors.green.shade700);
-        expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Comprar')).onPressed, isNotNull);
         if (disponivel) {
           await tester.tap(botao);
           await tester.pumpAndSettle();
