@@ -110,7 +110,7 @@ void main() {
       final cortesia = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');
       expect(pacote, findsOneWidget);
       expect(tester.getCenter(pacote).dx, lessThan(tester.getCenter(cortesia).dx));
-      expect(find.text('Tipo de benefício: Promoção por quantidade'), findsOneWidget);
+      expect(find.text('Tipo de benefício: Promoção por quantidade'), findsNothing);
       expect(find.text('Tipo de benefício: Compre e ganhe'), findsOneWidget);
       final botaoPacote = find.widgetWithText(TextButton, 'Comprar promoção');
       final botaoCompreGanhe = find.widgetWithText(ElevatedButton, 'Comprar promoção');

@@ -1574,8 +1574,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Tipo de benefício: Promoção por quantidade',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
         if (!_categoriaOfertasSelecionada || temPromocaoPercentual)
           Text('$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}',
               style: const TextStyle(fontSize: 12)),
