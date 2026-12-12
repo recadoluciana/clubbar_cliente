@@ -109,6 +109,7 @@ void main() {
           widget.decoration is BoxDecoration &&
           (widget.decoration as BoxDecoration).color == const Color(0xFFFFD166));
         expect(find.textContaining('Promoção:'), findsNothing);
+        if (tipo != 'PACOTE') {
         expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
             lessThan(tester.getCenter(find.text('Comprar')).dy));
         final quantidade = tester.getRect(find.byTooltip('Aumentar quantidade'));
@@ -118,6 +119,7 @@ void main() {
             closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 10));
         expect(tester.getRect(find.byTooltip('Aumentar quantidade')).right,
             closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar')).right, 12));
+        }
         if (tipo == 'PACOTE') {
           final botaoVerde = find.widgetWithText(TextButton, 'Comprar promoção');
           expect(botaoVerde, findsOneWidget);
@@ -128,12 +130,15 @@ void main() {
               closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 8));
           expect(tester.getTopLeft(precoNormal).dy,
               greaterThan(tester.getTopLeft(descricao).dy));
-          expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
+          expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
+          expect(find.byTooltip('Aumentar quantidade'), findsNothing);
           await tester.tap(botaoVerde);
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], 42);
           expect(enviados.last['qt'], 1);
           ScaffoldMessenger.of(tester.element(find.text('Produto teste'))).hideCurrentSnackBar();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Bebidas'));
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();

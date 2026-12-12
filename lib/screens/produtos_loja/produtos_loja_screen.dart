@@ -1362,7 +1362,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ),
                       if (temPromocaoPercentual ||
                           (!ehCortesia &&
-                              !(_categoriaOfertasSelecionada && campanhaCompreGanhe != null))) ...[
+                              !(_categoriaOfertasSelecionada &&
+                                  (campanhaCompreGanhe != null || temPacote)))) ...[
                       const SizedBox(width: 6),
                       ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 90),
