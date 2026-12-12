@@ -64,6 +64,8 @@ void main() {
         await tester.pumpWidget(MaterialApp(home: ProdutosLojaScreen(
           loja: Loja.fromJson({'loja_id': 2, 'organizacao_id': 1, 'nmloja': 'Teste'}))));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Produto teste'));
+        await tester.pumpAndSettle();
         expect(find.text('Produto teste'), findsOneWidget);
         final descricao = find.text('Descrição longa do produto para verificar o limite de duas linhas no cardápio');
         expect(tester.widget<Text>(descricao).maxLines, 2);
