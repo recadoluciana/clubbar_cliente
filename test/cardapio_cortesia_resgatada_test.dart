@@ -66,8 +66,11 @@ void main() {
         expect(find.text('Cortesias disponíveis'), findsNothing);
         expect(find.textContaining('cortesias restantes'), findsNothing);
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
+        final precoOriginal = find.text('${ValueFormatters.moeda(3)} por unidade');
+        expect(precoOriginal, findsOneWidget);
+        expect(tester.widget<Text>(precoOriginal).style!.decoration, TextDecoration.lineThrough);
         expect(tester.getTopLeft(find.text('Cortesia')).dy,
-            greaterThan(tester.getTopLeft(find.text(ValueFormatters.moeda(3))).dy));
+            greaterThan(tester.getTopLeft(precoOriginal).dy));
         expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
         expect(find.byTooltip('Aumentar quantidade'), findsNothing);
         expect(find.byTooltip('Diminuir quantidade'), findsNothing);

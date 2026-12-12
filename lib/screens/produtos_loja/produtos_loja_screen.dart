@@ -1216,6 +1216,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         alignment: Alignment.centerLeft,
         child: ehCortesia && precoAtual <= 0
                                         ? const SizedBox.shrink()
+                                        : _categoriaOfertasSelecionada && ehCortesia &&
+                                            !temPacote && !temPromocaoPercentual &&
+                                            campanhaCompreGanhe == null && campanhaRoletaId == null
+                                        ? Text('${ValueFormatters.moeda(precoAtual)} por unidade',
+                                            style: const TextStyle(color: Colors.grey, fontSize: 11, decoration: TextDecoration.lineThrough))
                                         : _categoriaOfertasSelecionada && temPacote && !temPromocaoPercentual
                                         ? precoPromocionalEmDuasLinhas(precoAtual, '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}')
                                         : temPromocaoPercentual
