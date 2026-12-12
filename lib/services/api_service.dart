@@ -563,6 +563,7 @@ class ApiService {
     String? cpfparticipante,
     int? beneficioResgateId,
     int? campanhaId,
+    int? grupoItemId,
     bool ignorarBeneficioAutomatico = false,
     bool precoNormal = false,
   }) async {
@@ -584,6 +585,7 @@ class ApiService {
           'cpfparticipante': cpfparticipante,
           'beneficio_resgate_id': beneficioResgateId,
           'campanha_id': campanhaId,
+          'grupoitem_id': grupoItemId,
           'ignorar_beneficio_automatico': ignorarBeneficioAutomatico,
           'preco_normal': precoNormal,
         }),
@@ -619,6 +621,17 @@ class ApiService {
     return (jsonDecode(response.body) as List)
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> gruposPromocionaisAtivos({required int lojaId, int? cardapioId}) async {
+    final uri = Uri.parse('$baseUrl/beneficios-produtos/grupos/lojas/$lojaId/ativas').replace(
+      queryParameters: {if (cardapioId != null) 'cardapio_id': '$cardapioId'});
+    final resposta = await http.get(uri);
+    if (resposta.statusCode == 404) return [];
+    if (resposta.statusCode != 200) throw Exception(_extrairMensagemHttp(resposta));
+    final dados = jsonDecode(resposta.body);
+    if (dados is! List) return [];
+    return dados.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
   Future<Map<String, dynamic>> resgatarCortesiaDaCampanha({
@@ -950,6 +963,7 @@ class ApiService {
     required int produtoId,
     int? cardapioItemId,
     int? campanhaId,
+    int? grupoItemId,
     int? beneficioResgateId,
     int? produtoBrindeId,
     required String observacao,
@@ -963,6 +977,7 @@ class ApiService {
                   if (cardapioItemId != null)
                     'cardapioitem_id': cardapioItemId.toString(),
                   if (campanhaId != null) 'campanha_id': campanhaId.toString(),
+                  if (grupoItemId != null) 'grupoitem_id': grupoItemId.toString(),
                   if (produtoBrindeId != null) 'produto_brinde_id': produtoBrindeId.toString(),
                   if (beneficioResgateId != null) 'beneficio_resgate_id': beneficioResgateId.toString(),
                 },

@@ -53,6 +53,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   bool carregando = true;
   Timer? _fimEventoTimer;
   Timer? _viradaDiaTimer;
+  Timer? _gruposTimer;
   bool _eventoEncerrado = false;
   String? _validadeEvento;
   bool _emIngles = false;
@@ -78,6 +79,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final Map<int, int> _quantidadesCompreGanhe = {};
   final Set<int> produtosEmAlteracao = {};
   final Map<int, Map<String, dynamic>> _promocoesPercentuaisPorProduto = {};
+  final Map<int, Map<String, dynamic>> _gruposPorProduto = {};
   final Map<int, Map<String, dynamic>> _cortesiasPorProduto = {};
   final Map<int, Map<String, dynamic>> _pacotesPorProduto = {};
   final Map<int, Map<String, dynamic>> _compreGanhePorProduto = {};
@@ -93,7 +95,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   int _chaveItemCardapio(Produto produto) =>
       produto.cardapioItemId ?? produto.produtoId;
 
-  bool _temOfertaDisponivel(Produto produto) {
+  bool _temOfertaIndividual(Produto produto) {
     final percentual =
         double.tryParse(
           '${_promocoesPercentuaisPorProduto[produto.produtoId]?['percentual_desconto']}',
@@ -120,9 +122,27 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         (preco <= 0 && produto.cortesiaDisponivel == true);
   }
 
+  bool _grupoDisponivel(Produto produto) {
+    final grupo = _gruposPorProduto[produto.produtoId];
+    if (grupo == null || produto.vrprecoprod <= 0) return false;
+    final agora = HorarioBrasil.agora();
+    final inicio = HorarioBrasil.deTextoBrasil(grupo['inicio']);
+    final fim = HorarioBrasil.deTextoBrasil(grupo['fim']);
+    final preco = double.tryParse('${(grupo['item_grupo'] as Map?)?['preco_promocional']}');
+    return (inicio == null || !agora.isBefore(inicio)) &&
+        (fim == null || !agora.isAfter(fim)) &&
+        (preco == null || (preco > 0 && preco <= produto.vrprecoprod));
+  }
+
+  bool _temOfertaDisponivel(Produto produto) =>
+      _grupoDisponivel(produto) || _temOfertaIndividual(produto);
+
   @override
   void initState() {
     super.initState();
+    _gruposTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _gruposPorProduto.isNotEmpty) setState(() {});
+    });
     CartBadgeNotifier.atualizarItensDaLojaSelecionada(0);
     CarteiraBadgeNotifier.atualizarItensDaLojaSelecionada(0);
     carregarQuantidadeCarrinho();
@@ -145,6 +165,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   @override
   void dispose() {
+    _gruposTimer?.cancel();
     _fimEventoTimer?.cancel();
     _viradaDiaTimer?.cancel();
     CarteiraBadgeNotifier.refresh.removeListener(
@@ -223,6 +244,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           .where((produto) => produto.sitproduto.toUpperCase() == 'ATIVO')
           .toList();
       _promocoesPercentuaisPorProduto.clear();
+      _gruposPorProduto.clear();
       _cortesiasPorProduto.clear();
       _pacotesPorProduto.clear();
       _compreGanhePorProduto.clear();
@@ -258,6 +280,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               _resultadosRoleta[produtoId] = (resgateId: id, percentual: percentual);
             }
           }
+        }
+      }
+      final grupos = await apiService.gruposPromocionaisAtivos(lojaId: widget.loja.id, cardapioId: _cardapioAtualId);
+      for (final grupo in grupos) {
+        for (final item in (grupo['itens'] as List? ?? const [])) {
+          final produtoId = int.tryParse('${item['produto_id']}');
+          if (produtoId != null) _gruposPorProduto[produtoId] = {...grupo, 'item_grupo': item};
         }
       }
       final categoriasComProdutos = produtos
@@ -444,6 +473,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     String observacao = '',
     int? beneficioResgateId,
     int? campanhaId,
+    int? grupoItemId,
     bool ignorarBeneficioAutomatico = false,
     bool precoNormal = false,
     Map<int, int>? quantidadesParaResetar,
@@ -478,6 +508,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         observacao: observacao,
         beneficioResgateId: beneficioResgateId,
         campanhaId: campanhaId,
+        grupoItemId: grupoItemId,
         ignorarBeneficioAutomatico: ignorarBeneficioAutomatico,
         precoNormal: precoNormal,
       );
@@ -1076,11 +1107,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           _estadoVazio()
                         else ...[
                           ...produtosFiltrados.expand((produto) {
-                            if (termoBusca.trim().isNotEmpty && produto.vrprecoprod > 0 && _temOfertaDisponivel(produto)) {
+                            final busca = termoBusca.trim().isNotEmpty;
+                            if ((busca || _categoriaOfertasSelecionada) && _grupoDisponivel(produto)) {
                               return [
-                                _cardProdutoLista(produto, mostrarOfertas: true),
-                                _cardProdutoLista(produto, mostrarOfertas: false),
+                                _cardProdutoLista(produto, mostrarOfertas: true, somenteGrupo: true),
+                                if (_temOfertaIndividual(produto)) _cardProdutoLista(produto, mostrarOfertas: true),
+                                if (busca) _cardProdutoLista(produto, mostrarOfertas: false),
                               ];
+                            }
+                            if (busca && produto.vrprecoprod > 0 && _temOfertaIndividual(produto)) {
+                              return [_cardProdutoLista(produto, mostrarOfertas: true), _cardProdutoLista(produto, mostrarOfertas: false)];
                             }
                             return [_cardProdutoLista(produto)];
                           }),
@@ -1102,17 +1138,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
   }
 
-  Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas}) {
+  Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas, bool somenteGrupo = false}) {
     final exibirOfertas = mostrarOfertas ?? _categoriaOfertasSelecionada;
+    final grupo = somenteGrupo ? _gruposPorProduto[produto.produtoId] : null;
+    final grupoItem = grupo?['item_grupo'] as Map?;
+    final grupoItemId = int.tryParse('${grupoItem?['grupoitem_id']}');
+    final precoGrupo = double.tryParse('${grupoItem?['preco_promocional']}');
     final quantidadesCard = mostrarOfertas == true ? _quantidadesPromocaoBusca : quantidadesSelecionadas;
-    final campanhaRoletaId = exibirOfertas ? _campanhasRoleta[produto.produtoId] : null;
-    final temDesconto = exibirOfertas && produto.descontoativo;
+    final campanhaRoletaId = exibirOfertas && !somenteGrupo ? _campanhasRoleta[produto.produtoId] : null;
+    final temDesconto = exibirOfertas && !somenteGrupo && produto.descontoativo;
 
-    final precoAtual = temDesconto ? produto.vrprecofinal : produto.vrprecoprod;
-    final campanhaCortesia = exibirOfertas || precoAtual <= 0
+    final precoAtual = somenteGrupo ? (precoGrupo ?? produto.vrprecoprod) : temDesconto ? produto.vrprecofinal : produto.vrprecoprod;
+    final campanhaCortesia = !somenteGrupo && (exibirOfertas || precoAtual <= 0)
         ? _cortesiasPorProduto[produto.produtoId]
         : null;
-    final campanhaPercentual = exibirOfertas
+    final campanhaPercentual = exibirOfertas && !somenteGrupo
         ? _promocoesPercentuaisPorProduto[produto.produtoId]
         : null;
     final percentualPromocao =
@@ -1121,8 +1161,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         percentualPromocao > 0 && percentualPromocao < 100;
     final precoPromocional =
         ((precoAtual * (1 - percentualPromocao / 100)) * 100).round() / 100;
-    final campanhaPacote = exibirOfertas ? _pacotesPorProduto[produto.produtoId] : null;
-    final campanhaCompreGanhe = exibirOfertas ? _compreGanhePorProduto[produto.produtoId] : null;
+    final campanhaPacote = exibirOfertas && !somenteGrupo ? _pacotesPorProduto[produto.produtoId] : null;
+    final campanhaCompreGanhe = exibirOfertas && !somenteGrupo ? _compreGanhePorProduto[produto.produtoId] : null;
     final quantidadePacote =
         int.tryParse('${campanhaPacote?['qtitenspacote']}') ?? 0;
     final valorPacote = double.tryParse('${campanhaPacote?['vrpacote']}') ?? 0;
@@ -1146,6 +1186,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         : '${ValueFormatters.moeda(produto.vrdesconto)} OFF';
 
     final imagem = produto.urlfotoproduto ?? '';
+    final imagensCampanhas = <String>{
+      if (exibirOfertas)
+        for (final campanha in [grupo, campanhaPercentual, campanhaPacote, campanhaCompreGanhe,
+          campanhaCortesia, if (!somenteGrupo) _ofertasRoletaPorProduto[produto.produtoId]])
+          if (campanha?['urlimagem'] != null && '${campanha!['urlimagem']}'.isNotEmpty)
+            '${campanha['urlimagem']}',
+    };
     String prazoCampanha(Map<String, dynamic> campanha, {bool incluirRestantes = true}) {
       final fim = campanha['mostrar_fim_cardapio'] == true
           ? HorarioBrasil.deTextoBrasil(campanha['dthrfim'])
@@ -1256,6 +1303,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                         ? precoPromocionalEmDuasLinhas(precoAtual, '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}')
                                         : temPromocaoPercentual
                                         ? precoPromocionalEmDuasLinhas(precoAtual, ValueFormatters.moeda(precoPromocional))
+                                        : somenteGrupo && precoGrupo != null && precoGrupo < produto.vrprecoprod
+                                        ? precoPromocionalEmDuasLinhas(produto.vrprecoprod, ValueFormatters.moeda(precoAtual))
                                         : temDesconto
                                         ? precoPromocionalEmDuasLinhas(produto.vrprecoprod, ValueFormatters.moeda(precoAtual))
                                         : Text(
@@ -1280,6 +1329,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            for (final url in imagensCampanhas)
+              Image.network(Produto.buildUrl(url)!, height: 100, fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const SizedBox.shrink()),
+            if (grupo != null) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Text('${grupo['nome']}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green))),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: Column(
@@ -1380,8 +1434,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                 temPromocaoPercentual ? campanhaPercentual : null,
                                 _botaoAdicionarProduto(
                                   produto,
-                                  promocao: temPromocaoPercentual,
-                                  precoNormal: !exibirOfertas,
+                                  promocao: temPromocaoPercentual || somenteGrupo,
+                                  grupoItemId: somenteGrupo ? grupoItemId : null,
+                                  precoNormal: !exibirOfertas || somenteGrupo,
                                   quantidades: quantidadesCard,
                                   campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
                                 ),
@@ -1644,12 +1699,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     bool precoNormal = false,
     Map<int, int>? quantidades,
     int? campanhaId,
+    int? grupoItemId,
   }) {
     final chave = _chaveItemCardapio(produto);
     final podeComprar =
         vendasHabilitadas &&
         !produtosEmAlteracao.contains(chave) &&
-        (!promocao || campanhaId != null);
+        (!promocao || campanhaId != null || grupoItemId != null);
     return SizedBox(
       height: 34,
       child: ElevatedButton.icon(
@@ -1659,6 +1715,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 produto,
                 quantidade: (quantidades ?? quantidadesSelecionadas)[chave] ?? 1,
                 campanhaId: campanhaId,
+                grupoItemId: grupoItemId,
                 ignorarBeneficioAutomatico: precoNormal,
                 precoNormal: precoNormal,
                 quantidadesParaResetar: quantidades,

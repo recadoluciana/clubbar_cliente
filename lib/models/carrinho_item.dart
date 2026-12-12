@@ -5,6 +5,7 @@ class ItemCarrinho {
   final int produtoId;
   final int? cardapioItemId;
   final int? campanhaId;
+  final int? grupoItemId;
   final int? beneficioResgateId;
   final String? tipoCampanha;
   final String? nomeBrinde;
@@ -31,6 +32,7 @@ class ItemCarrinho {
     required this.produtoId,
     this.cardapioItemId,
     this.campanhaId,
+    this.grupoItemId,
     this.beneficioResgateId,
     this.tipoCampanha,
     this.nomeBrinde,
@@ -62,6 +64,7 @@ class ItemCarrinho {
       campanhaId: json['campanha_id'] == null
           ? null
           : _toInt(json['campanha_id']),
+      grupoItemId: json['grupoitem_id'] == null ? null : _toInt(json['grupoitem_id']),
       beneficioResgateId: json['beneficio_resgate_id'] == null ? null : _toInt(json['beneficio_resgate_id']),
       tipoCampanha: json['tipo_campanha']?.toString(),
       nomeBrinde: json['nmproduto_brinde']?.toString(),
