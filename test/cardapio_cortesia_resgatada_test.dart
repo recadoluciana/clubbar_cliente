@@ -54,6 +54,8 @@ void main() {
         )));
         await tester.pumpAndSettle();
         expect(find.text('Promoções/Cortesias'), findsOneWidget);
+        await tester.tap(find.text('Chá gelado'));
+        await tester.pumpAndSettle();
         expect(find.text('Chá gelado'), findsOneWidget);
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
@@ -104,6 +106,8 @@ void main() {
         expect(requisicoes.where((path) => path.endsWith('/resgatar')), isEmpty);
         if (disponivel && restantes == null) {
           await tester.tap(find.text('Promoções/Cortesias'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Chá gelado'));
           await tester.pumpAndSettle();
           await tester.tap(botao);
           await tester.pumpAndSettle();

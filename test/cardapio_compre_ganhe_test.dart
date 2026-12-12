@@ -46,6 +46,8 @@ void main() {
         loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Copo a Copo'}),
       )));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Heineken'));
+      await tester.pumpAndSettle();
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
       expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
       expect(find.text('Tipo de benefício: Compre e ganhe'), findsNothing);

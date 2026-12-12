@@ -47,8 +47,8 @@ void main() {
           {'produto_id': 3, 'grupoitem_id': 8, 'preco_promocional': null},
         ]}];
       } else if (path.endsWith('/ofertas')) {
-        resposta = [{'produto_id': 1, 'tipo': 'PERCENTUAL', 'campanha_id': 48, 'percentual_desconto': 10},
-          {'produto_id': 4, 'tipo': 'VALOR', 'campanha_id': 49, 'valor_desconto': 5}];
+        resposta = [{'produto_id': 1, 'tipo': 'PERCENTUAL', 'campanha_id': 48, 'nmcampanha': 'Desconto Pastel', 'percentual_desconto': 10},
+          {'produto_id': 4, 'tipo': 'VALOR', 'campanha_id': 49, 'nmcampanha': 'Desconto Batata', 'valor_desconto': 5}];
       } else if (path == '/entregas/pendentes') {
         resposta = [];
       } else if (path == '/carrinho/adicionar') {
@@ -66,26 +66,24 @@ void main() {
           {'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Oh! Madalena'})));
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
-      expect(find.text('Pastel'), findsOneWidget);
-      expect(find.text('Coxinha'), findsOneWidget);
-      expect(find.text('Campanha Mini'), findsNWidgets(3));
+      expect(find.text('Pastel'), findsNothing);
+      expect(find.text('Campanha Mini'), findsOneWidget);
       expect(find.byWidgetPredicate((widget) => widget is Image &&
           widget.image is NetworkImage &&
-          (widget.image as NetworkImage).url.endsWith('/uploads/campanhas/8/test.png')), findsNWidgets(3));
-      expect(find.text('Promoção: ${ValueFormatters.moeda(29.7)}'), findsOneWidget);
-      expect(find.text('Calabresa'), findsOneWidget);
-      expect(find.text('Promoção: ${ValueFormatters.moeda(44.9)}'), findsOneWidget);
-      expect(find.text('Batata'), findsOneWidget);
-      expect(find.text('Promoção: ${ValueFormatters.moeda(34.9)}'), findsOneWidget);
-      await tester.tap(find.text('Comprar pela campanha: ${ValueFormatters.moeda(25)}'));
+          (widget.image as NetworkImage).url.endsWith('/uploads/campanhas/8/test.png')), findsOneWidget);
+      await tester.tap(find.text('Campanha Mini'));
       await tester.pumpAndSettle();
-      expect(envios.single['grupoitem_id'], 6);
-      expect(envios.single['campanha_id'], isNull);
+      expect(find.text('Pastel'), findsOneWidget);
+      expect(find.text('Coxinha'), findsOneWidget);
+      expect(find.text('Promoção: ${ValueFormatters.moeda(29.7)}'), findsNothing);
+      expect(find.text('Calabresa'), findsOneWidget);
+      expect(find.text('Promoção: ${ValueFormatters.moeda(44.9)}'), findsNothing);
+      expect(find.text('Batata'), findsNothing);
       final card = find.ancestor(of: find.text('Pastel'), matching: find.byType(Material)).first;
       await tester.tap(find.descendant(of: card, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
       await tester.pumpAndSettle();
-      expect(envios.last['campanha_id'], 48);
-      expect(envios.last['grupoitem_id'], isNull);
+      expect(envios.single['campanha_id'], isNull);
+      expect(envios.single['grupoitem_id'], 6);
       final segundoCard = find.ancestor(of: find.text('Coxinha'), matching: find.byType(Material)).first;
       await tester.tap(find.descendant(of: segundoCard, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
       await tester.pumpAndSettle();
@@ -95,6 +93,16 @@ void main() {
       await tester.tap(find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
       await tester.pumpAndSettle();
       expect(envios.last['produto_id'], 3);
+      expect(envios.last['grupoitem_id'], 8);
+      await tester.tap(find.text('Todas as promoções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Desconto Pastel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Promoção: ${ValueFormatters.moeda(29.7)}'), findsOneWidget);
+      expect(find.text('Coxinha'), findsNothing);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
+      await tester.pumpAndSettle();
+      expect(envios.last['campanha_id'], 48);
       expect(envios.last['grupoitem_id'], isNull);
       await tester.tap(find.text('Mini porções'));
       await tester.pumpAndSettle();
