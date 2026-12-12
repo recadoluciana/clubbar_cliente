@@ -90,7 +90,7 @@ void main() {
         expect(find.text('Promoções/Cortesias'), findsNothing);
         expect(find.text('Categoria 1'), findsNothing);
         expect(find.descendant(of: find.byType(RefreshIndicator),
-            matching: find.text('Produto 1')), findsOneWidget);
+            matching: find.text('Produto 1')), findsNWidgets(2));
         expect(find.text('Produto 10'), findsOneWidget);
         await tester.tap(find.byTooltip('Limpar pesquisa'));
         await tester.pumpAndSettle();

@@ -1057,7 +1057,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         if (produtosFiltrados.isEmpty)
                           _estadoVazio()
                         else ...[
-                          ...produtosFiltrados.map(_cardProdutoLista),
+                          ...produtosFiltrados.expand((produto) {
+                            final percentual = double.tryParse('${_promocoesPercentuaisPorProduto[produto.produtoId]?['percentual_desconto']}') ?? 0;
+                            if (termoBusca.trim().isNotEmpty && percentual > 0 && percentual < 100) {
+                              return [
+                                _cardProdutoLista(produto, mostrarOfertas: true),
+                                _cardProdutoLista(produto, mostrarOfertas: false),
+                              ];
+                            }
+                            return [_cardProdutoLista(produto)];
+                          }),
                           const SizedBox(height: 4),
                           Center(
                             child: ClubbarContactLinks(
@@ -1076,15 +1085,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
   }
 
-  Widget _cardProdutoLista(Produto produto) {
-    final campanhaRoletaId = _campanhasRoleta[produto.produtoId];
+  Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas}) {
+    final exibirOfertas = mostrarOfertas ?? _categoriaOfertasSelecionada;
+    final campanhaRoletaId = mostrarOfertas == false ? null : _campanhasRoleta[produto.produtoId];
     final temDesconto = produto.descontoativo;
 
     final precoAtual = temDesconto ? produto.vrprecofinal : produto.vrprecoprod;
-    final campanhaCortesia = _categoriaOfertasSelecionada || precoAtual <= 0
+    final campanhaCortesia = exibirOfertas || precoAtual <= 0
         ? _cortesiasPorProduto[produto.produtoId]
         : null;
-    final campanhaPercentual = _categoriaOfertasSelecionada
+    final campanhaPercentual = exibirOfertas
         ? _promocoesPercentuaisPorProduto[produto.produtoId]
         : null;
     final percentualPromocao =
@@ -1093,15 +1103,15 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         percentualPromocao > 0 && percentualPromocao < 100;
     final precoPromocional =
         ((precoAtual * (1 - percentualPromocao / 100)) * 100).round() / 100;
-    final campanhaPacote = _pacotesPorProduto[produto.produtoId];
-    final campanhaCompreGanhe = _compreGanhePorProduto[produto.produtoId];
+    final campanhaPacote = mostrarOfertas == false ? null : _pacotesPorProduto[produto.produtoId];
+    final campanhaCompreGanhe = mostrarOfertas == false ? null : _compreGanhePorProduto[produto.produtoId];
     final quantidadePacote =
         int.tryParse('${campanhaPacote?['qtitenspacote']}') ?? 0;
     final valorPacote = double.tryParse('${campanhaPacote?['vrpacote']}') ?? 0;
     final temPacote = quantidadePacote >= 2 && valorPacote > 0;
     final ehCortesiaLegada = precoAtual <= 0;
     final ehCortesia = campanhaCortesia != null || ehCortesiaLegada;
-    final acoesCombinadas = _categoriaOfertasSelecionada &&
+    final acoesCombinadas = exibirOfertas &&
         temPromocaoPercentual && temPacote && campanhaCortesia != null &&
         campanhaRoletaId != null && produto.cardapioItemId != null && precoAtual > 0;
     final cortesiaBloqueadaParaCliente =
@@ -1219,12 +1229,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         alignment: Alignment.centerLeft,
         child: ehCortesia && precoAtual <= 0
                                         ? const SizedBox.shrink()
-                                        : _categoriaOfertasSelecionada && ehCortesia &&
+                                        : exibirOfertas && ehCortesia &&
                                             !temPacote && !temPromocaoPercentual &&
                                             campanhaCompreGanhe == null && campanhaRoletaId == null
                                         ? Text('${ValueFormatters.moeda(precoAtual)} por unidade',
                                             style: const TextStyle(color: Colors.grey, fontSize: 11, decoration: TextDecoration.lineThrough))
-                                        : _categoriaOfertasSelecionada && temPacote && !temPromocaoPercentual
+                                        : exibirOfertas && temPacote && !temPromocaoPercentual
                                         ? precoPromocionalEmDuasLinhas(precoAtual, '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}')
                                         : temPromocaoPercentual
                                         ? precoPromocionalEmDuasLinhas(precoAtual, ValueFormatters.moeda(precoPromocional))
@@ -1334,7 +1344,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ),
                       if (!acoesCombinadas && (temPromocaoPercentual ||
                           (!ehCortesia &&
-                              !(_categoriaOfertasSelecionada &&
+                              !(exibirOfertas &&
                                   (campanhaCompreGanhe != null || temPacote))))) ...[
                       const SizedBox(width: 6),
                       ConstrainedBox(
