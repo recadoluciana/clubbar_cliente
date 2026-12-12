@@ -48,7 +48,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
       expect(find.byTooltip('Aumentar quantidade'), findsNothing);
-      final promocao = find.text('Compre 1 e ganhe outro · Comprar');
+      expect(find.text('Tipo de benefício: Compre e ganhe'), findsOneWidget);
+      expect(find.text('Compre 1 e ganhe outro'), findsOneWidget);
+      final promocao = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       expect(promocao, findsOneWidget);
       await tester.tap(promocao);
       await tester.pumpAndSettle();

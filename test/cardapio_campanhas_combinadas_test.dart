@@ -18,8 +18,8 @@ void main() {
   testWidgets('as quatro campanhas ficam visíveis e independentes em $largura', (tester) async {
     final mesmoProduto = largura == 320.0;
     final textoCompreGanhe = mesmoProduto
-        ? 'Compre 1 e ganhe outro · Comprar'
-        : 'Compre 1 e ganhe Chaveiro · Comprar';
+        ? 'Compre 1 e ganhe outro'
+        : 'Compre 1 e ganhe Chaveiro';
     tester.view.physicalSize = Size(largura, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -109,8 +109,11 @@ void main() {
       final pacote = find.textContaining('3 por ${ValueFormatters.moeda(7)}');
       final cortesia = find.widgetWithText(ElevatedButton, 'Resgatar cortesia');
       expect(pacote, findsOneWidget);
-      expect(tester.getCenter(pacote).dy, closeTo(tester.getCenter(cortesia).dy, 3));
       expect(tester.getCenter(pacote).dx, lessThan(tester.getCenter(cortesia).dx));
+      expect(find.text('Tipo de benefício: Promoção por quantidade'), findsOneWidget);
+      expect(find.text('Tipo de benefício: Compre e ganhe'), findsOneWidget);
+      final botaoPacote = find.widgetWithText(TextButton, 'Comprar promoção');
+      final botaoCompreGanhe = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       final prazoPacote = find.text('Válida até 30/12/2026 às 20:00');
       final prazoCortesia = find.text('Válida até 15/12/2026 às 14:32 (5 restantes)');
       final prazoRoleta = find.text('Válida até 31/12/2026 às 17:41');
@@ -121,7 +124,6 @@ void main() {
       expect(tester.getTopLeft(prazoCortesia).dy, greaterThan(tester.getBottomLeft(cortesia).dy));
       expect(tester.getTopLeft(prazoRoleta).dy, greaterThan(tester.getBottomLeft(find.text('Girar')).dy));
       expect(tester.getTopLeft(prazoDesconto).dy, greaterThan(tester.getBottomLeft(adicionar).dy));
-      expect(tester.getCenter(prazoPacote).dx, closeTo(tester.getCenter(pacote).dx, 16));
       expect(tester.getCenter(prazoCortesia).dx, closeTo(tester.getCenter(cortesia).dx, 5));
       expect(find.text(textoCompreGanhe), findsOneWidget);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
@@ -137,14 +139,14 @@ void main() {
       expect(tester.widget<SnackBar>(mensagem).duration, const Duration(seconds: 2));
       ScaffoldMessenger.of(tester.element(mensagem)).hideCurrentSnackBar();
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('3 por ${ValueFormatters.moeda(7)}'));
+      await tester.tap(botaoPacote);
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 42);
       expect(envios.last['qt'], 1);
       ScaffoldMessenger.of(tester.element(find.byType(SnackBar))).hideCurrentSnackBar();
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text(textoCompreGanhe));
-      await tester.tap(find.text(textoCompreGanhe));
+      await tester.ensureVisible(botaoCompreGanhe);
+      await tester.tap(botaoCompreGanhe);
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 45);
       expect(envios.last['qt'], 1);
