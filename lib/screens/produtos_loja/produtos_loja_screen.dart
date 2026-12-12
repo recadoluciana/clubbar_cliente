@@ -52,6 +52,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   bool carregando = true;
   Timer? _fimEventoTimer;
+  Timer? _viradaDiaTimer;
   bool _eventoEncerrado = false;
   String? _validadeEvento;
   bool _emIngles = false;
@@ -126,12 +127,25 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     carregarQuantidadeCarrinho();
     _carregarQuantidadeCarteiraLoja();
     CarteiraBadgeNotifier.refresh.addListener(_carregarQuantidadeCarteiraLoja);
+    _agendarViradaDia();
     carregarDados();
+  }
+
+  void _agendarViradaDia() {
+    _viradaDiaTimer?.cancel();
+    final agora = HorarioBrasil.agora();
+    final proximoDia = DateTime(agora.year, agora.month, agora.day + 1);
+    _viradaDiaTimer = Timer(proximoDia.difference(agora), () {
+      if (!mounted) return;
+      _agendarViradaDia();
+      carregarDados();
+    });
   }
 
   @override
   void dispose() {
     _fimEventoTimer?.cancel();
+    _viradaDiaTimer?.cancel();
     CarteiraBadgeNotifier.refresh.removeListener(
       _carregarQuantidadeCarteiraLoja,
     );
