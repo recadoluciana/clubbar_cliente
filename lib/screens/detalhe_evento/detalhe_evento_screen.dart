@@ -2724,7 +2724,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.red,
+        color: Colors.green.shade700,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
