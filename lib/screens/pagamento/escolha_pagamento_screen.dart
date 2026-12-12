@@ -9,7 +9,6 @@ import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/explicacao_taxas_ingresso.dart';
-import '../../widgets/clubbar_contact_links.dart';
 import '../../widgets/prazo_expirado_dialog.dart';
 import 'politica_compra_screen.dart';
 import 'asaas_checkout_screen.dart';
@@ -2465,14 +2464,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 15),
                     ),
-                  ),
-                if (compraDeProdutos)
-                  ClubbarContactLinks(
-                    emailEstabelecimento: widget.loja.emailContato,
-                    whatsappEstabelecimento: widget.loja.whatsapp,
-                    centralizado: true,
-                    cor: Theme.of(context).colorScheme.primary,
-                    titulo: 'Precisa de ajuda com seu pedido? Fale com o estabelecimento.',
                   ),
               ],
             ),
