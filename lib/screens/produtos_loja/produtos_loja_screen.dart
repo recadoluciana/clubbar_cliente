@@ -1514,17 +1514,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         !podeComprar || pacoteId == null ? null : () => adicionarProdutoAoCarrinho(
           produto, quantidade: 1, campanhaId: pacoteId),
         Colors.white,
-        texto: 'Comprar promoção',
+        texto: 'Comprar promoção ($quantidadePacote por ${ValueFormatters.moeda(valorPacote)})',
       ),
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!_categoriaOfertasSelecionada || temPromocaoPercentual)
-          Text('$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}',
-              style: const TextStyle(fontSize: 12)),
-        const SizedBox(height: 6),
         pacote(),
       ],
     );

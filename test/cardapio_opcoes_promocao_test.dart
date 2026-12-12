@@ -120,9 +120,9 @@ void main() {
             closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar')).right, 12));
         }
         if (tipo == 'PACOTE') {
-          final botaoVerde = find.widgetWithText(TextButton, 'Comprar promoção');
+          final botaoVerde = find.widgetWithText(TextButton, 'Comprar promoção (3 por ${ValueFormatters.moeda(24)})');
           expect(botaoVerde, findsOneWidget);
-          expect(find.textContaining('3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
+          expect(find.text('3 por ${ValueFormatters.moeda(24)}'), findsNothing);
           final precoNormal = find.text('${ValueFormatters.moeda(9)} por unidade');
           expect(precoNormal, findsOneWidget);
           expect(tester.widget<Text>(precoNormal).style!.decoration, TextDecoration.lineThrough);
