@@ -9,11 +9,9 @@ import '../../services/main_navigation_controller.dart';
 import '../../utils/value_formatters.dart';
 import '../pagamento/escolha_pagamento_screen.dart';
 import '../pagamento/pagamento_sucesso_screen.dart';
-import '../pagamento/politica_compra_screen.dart';
 import '../produtos_loja/produtos_loja_screen.dart';
 import '../../utils/app_snackbar.dart';
 import '../../widgets/clubbar_app_bar.dart';
-import '../../widgets/clubbar_contact_links.dart';
 
 class ItemCarrinhoAgrupado {
   final int itCarrinhoId;
@@ -1037,22 +1035,6 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                             ),
                           ),
                           ...itensAgrupados.map(_itemCarrinho),
-                          const SizedBox(height: 16),
-                          TextButton.icon(
-                            onPressed: () => mostrarPoliticaCompra(context),
-                            icon: const Icon(Icons.policy_outlined),
-                            label: const Text(
-                              'Política de compra de ingresso',
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          ClubbarContactLinks(
-                            emailEstabelecimento: widget.loja.emailContato,
-                            whatsappEstabelecimento: widget.loja.whatsapp,
-                            centralizado: true,
-                            cor: Theme.of(context).colorScheme.primary,
-                            titulo: 'Fale com o organizador',
-                          ),
                         ],
                       ],
                     ),
