@@ -1434,7 +1434,17 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
             if (campanhaCompreGanhe != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: acaoComPrazo(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Tipo de benefício: Compre e ganhe',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text(
+                      'Compre 1 e ganhe ${int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId ? 'outro' : campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 6),
+                    acaoComPrazo(
                   campanhaCompreGanhe,
                   SizedBox(
                     width: double.infinity,
@@ -1456,16 +1466,15 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                               ],
                             )
                           : const Icon(Icons.card_giftcard_rounded, size: 18),
-                      label: Text(
-                        'Compre 1 e ganhe ${int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId ? 'outro' : campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'} · Comprar',
-                        textAlign: TextAlign.center,
-                      ),
+                      label: const Text('Comprar promoção', textAlign: TextAlign.center),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green.shade700,
                         foregroundColor: Colors.white,
                       ),
                     ),
                   ),
+                    ),
+                  ],
                 ),
               ),
             if (condicoes.isNotEmpty)
@@ -1543,11 +1552,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         !podeComprar || pacoteId == null ? null : () => adicionarProdutoAoCarrinho(
           produto, quantidade: 1, campanhaId: pacoteId),
         Colors.white,
-        texto: '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)} · Comprar',
+        texto: 'Comprar promoção',
       ),
     );
 
-    return pacote();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Tipo de benefício: Promoção por quantidade',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+        Text('$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}',
+            style: const TextStyle(fontSize: 12)),
+        const SizedBox(height: 6),
+        pacote(),
+      ],
+    );
   }
 
   ButtonStyle _estiloBotaoProduto({

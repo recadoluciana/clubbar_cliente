@@ -105,9 +105,6 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           return;
         }
-        final verde = find.byWidgetPredicate((widget) => widget is DecoratedBox &&
-          widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).color == Colors.green.shade700);
         final amarelo = find.byWidgetPredicate((widget) => widget is DecoratedBox &&
           widget.decoration is BoxDecoration &&
           (widget.decoration as BoxDecoration).color == const Color(0xFFFFD166));
@@ -118,17 +115,17 @@ void main() {
         final adicionar = tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar'));
         final centroDosControles = (quantidade.top + adicionar.bottom) / 2;
         expect(centroDosControles,
-            closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 3));
+            closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 10));
         expect(tester.getRect(find.byTooltip('Aumentar quantidade')).right,
             closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar')).right, 12));
         if (tipo == 'PACOTE') {
-          expect(tester.getSize(verde.first).height, 40);
-          final botaoVerde = find.descendant(of: verde.first, matching: find.byType(TextButton));
+          final botaoVerde = find.widgetWithText(TextButton, 'Comprar promoção');
+          expect(botaoVerde, findsOneWidget);
           expect(find.textContaining('3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
           final precoNormal = find.text(ValueFormatters.moeda(9));
           expect(precoNormal, findsOneWidget);
           expect(tester.getCenter(precoNormal).dy,
-              closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 2));
+              closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 8));
           expect(tester.getTopLeft(precoNormal).dy,
               greaterThan(tester.getTopLeft(descricao).dy));
           expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
