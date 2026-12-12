@@ -101,6 +101,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           '${_promocoesPercentuaisPorProduto[produto.produtoId]?['percentual_desconto']}',
         ) ??
         0;
+    final valorDesconto = double.tryParse('${_promocoesPercentuaisPorProduto[produto.produtoId]?['valor_desconto']}') ?? 0;
     final pacote = _pacotesPorProduto[produto.produtoId];
     final quantidade = int.tryParse('${pacote?['qtitenspacote']}') ?? 0;
     final valor = double.tryParse('${pacote?['vrpacote']}') ?? 0;
@@ -116,6 +117,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     return (_campanhasRoleta.containsKey(produto.produtoId) && preco > 0) ||
         (produto.descontoativo && preco > 0) ||
         (percentual > 0 && percentual < 100) ||
+        (valorDesconto > 0 && valorDesconto < produto.vrprecoprod) ||
         (quantidade >= 2 && valor > 0) ||
         _compreGanhePorProduto.containsKey(produto.produtoId) ||
         cortesiaExibida ||
@@ -260,7 +262,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       for (final oferta in ofertas) {
         final produtoId = int.tryParse('${oferta['produto_id']}');
         if (produtoId == null) continue;
-        if (oferta['tipo'] == 'PERCENTUAL') {
+        if (oferta['tipo'] == 'PERCENTUAL' || oferta['tipo'] == 'VALOR') {
           _promocoesPercentuaisPorProduto[produtoId] = oferta;
         } else if (oferta['tipo'] == 'CORTESIA') {
           _cortesiasPorProduto[produtoId] = oferta;
@@ -1109,9 +1111,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           ...produtosFiltrados.expand((produto) {
                             final busca = termoBusca.trim().isNotEmpty;
                             if ((busca || _categoriaOfertasSelecionada) && _grupoDisponivel(produto)) {
+                              final possuiOfertaIndividual = _temOfertaIndividual(produto);
                               return [
-                                _cardProdutoLista(produto, mostrarOfertas: true, somenteGrupo: true),
-                                if (_temOfertaIndividual(produto)) _cardProdutoLista(produto, mostrarOfertas: true),
+                                _cardProdutoLista(produto, mostrarOfertas: true, somenteGrupo: !possuiOfertaIndividual),
                                 if (busca) _cardProdutoLista(produto, mostrarOfertas: false),
                               ];
                             }
@@ -1140,7 +1142,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas, bool somenteGrupo = false}) {
     final exibirOfertas = mostrarOfertas ?? _categoriaOfertasSelecionada;
-    final grupo = somenteGrupo ? _gruposPorProduto[produto.produtoId] : null;
+    final grupo = exibirOfertas && _grupoDisponivel(produto) ? _gruposPorProduto[produto.produtoId] : null;
     final grupoItem = grupo?['item_grupo'] as Map?;
     final grupoItemId = int.tryParse('${grupoItem?['grupoitem_id']}');
     final precoGrupo = double.tryParse('${grupoItem?['preco_promocional']}');
@@ -1157,9 +1159,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         : null;
     final percentualPromocao =
         double.tryParse('${campanhaPercentual?['percentual_desconto']}') ?? 0;
-    final temPromocaoPercentual =
-        percentualPromocao > 0 && percentualPromocao < 100;
+    final valorPromocao = double.tryParse('${campanhaPercentual?['valor_desconto']}') ?? 0;
+    final promocaoValor = campanhaPercentual?['tipo'] == 'VALOR' && valorPromocao > 0 && valorPromocao < produto.vrprecoprod;
+    final temPromocaoPercentual = promocaoValor || (percentualPromocao > 0 && percentualPromocao < 100);
     final precoPromocional =
+        promocaoValor ? ((produto.vrprecoprod - valorPromocao) * 100).round() / 100 :
         ((precoAtual * (1 - percentualPromocao / 100)) * 100).round() / 100;
     final campanhaPacote = exibirOfertas && !somenteGrupo ? _pacotesPorProduto[produto.produtoId] : null;
     final campanhaCompreGanhe = exibirOfertas && !somenteGrupo ? _compreGanhePorProduto[produto.produtoId] : null;
@@ -1302,7 +1306,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                         : exibirOfertas && temPacote && !temPromocaoPercentual
                                         ? precoPromocionalEmDuasLinhas(precoAtual, '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}')
                                         : temPromocaoPercentual
-                                        ? precoPromocionalEmDuasLinhas(precoAtual, ValueFormatters.moeda(precoPromocional))
+                                        ? precoPromocionalEmDuasLinhas(promocaoValor ? produto.vrprecoprod : precoAtual, ValueFormatters.moeda(precoPromocional))
                                         : somenteGrupo && precoGrupo != null && precoGrupo < produto.vrprecoprod
                                         ? precoPromocionalEmDuasLinhas(produto.vrprecoprod, ValueFormatters.moeda(precoAtual))
                                         : temDesconto
@@ -1451,6 +1455,19 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ],
               ),
             ),
+            if (!somenteGrupo && grupoItemId != null && precoGrupo != null && precoGrupo < produto.vrprecoprod)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: ElevatedButton.icon(
+                  onPressed: vendasHabilitadas && !produtosEmAlteracao.contains(_chaveItemCardapio(produto))
+                      ? () => adicionarProdutoAoCarrinho(produto, quantidade: 1, grupoItemId: grupoItemId,
+                          ignorarBeneficioAutomatico: true, precoNormal: true)
+                      : null,
+                  icon: const Icon(Icons.add_circle_outline, size: 16),
+                  label: Text('Comprar pela campanha: ${ValueFormatters.moeda(precoGrupo)}'),
+                  style: _estiloBotaoProduto(fundo: Colors.green.shade700, texto: Colors.white, tamanhoFonte: 12),
+                ),
+              ),
             if (acoesCombinadas)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
