@@ -22,13 +22,15 @@ void main() {
           consultouDisponibilidade =
               request.url.queryParameters['somente_disponibilidade'] == 'true';
           result = {'disponivel': disponivel};
+        } else if (request.url.path.endsWith('/dados_loja/8')) {
+          result = {'loja_id': 8, 'emailcontato': 'teste@example.com', 'whatsapp': '11999999999'};
         }
         return http.Response(jsonEncode(result), 200,
             headers: {'content-type': 'application/json'});
       });
       await http.runWithClient(() async {
         await tester.pumpWidget(MaterialApp(home: DetalheLojaScreen(
-          loja: Loja.fromJson({'loja_id': 8, 'nmloja': 'Loja', 'emailcontato': 'teste@example.com', 'whatsapp': '11999999999'}),
+          loja: Loja.fromJson({'loja_id': 8, 'nmloja': 'Loja'}),
         )));
         await tester.pumpAndSettle();
         expect(consultouDisponibilidade, isTrue);
