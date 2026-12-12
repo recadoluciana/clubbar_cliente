@@ -1083,11 +1083,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     }
 
     bool exibePrazo(Map<String, dynamic>? campanha) =>
-        campanha != null && (prazoCampanha(campanha).isNotEmpty || condicaoConsumo(campanha, emIngles: _emIngles).isNotEmpty);
-
-    String horarioConsumo(Map<String, dynamic> campanha) {
-      return condicaoConsumo(campanha, emIngles: _emIngles);
-    }
+        campanha != null && prazoCampanha(campanha).isNotEmpty;
 
     Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao) => Column(
       mainAxisSize: MainAxisSize.min,
@@ -1101,13 +1097,22 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
             style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
           ),
         ],
-        if (campanha != null && horarioConsumo(campanha).isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(horarioConsumo(campanha), textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontWeight: FontWeight.w700)),
-        ],
       ],
     );
+
+    final condicoes = <String, Set<String>>{};
+    void incluirCondicao(String nome, Map<String, dynamic>? campanha) {
+      if (campanha == null) return;
+      final texto = condicaoPromocao(campanha, emIngles: _emIngles);
+      if (texto.isNotEmpty) condicoes.putIfAbsent(texto, () => <String>{}).add(nome);
+    }
+    if (temPromocaoPercentual) incluirCondicao(_emIngles ? 'Discount' : 'Desconto', campanhaPercentual);
+    if (temPacote) incluirCondicao(_emIngles ? 'Bundle' : 'Pacote', campanhaPacote);
+    if (ehCortesia) incluirCondicao(_emIngles ? 'Complimentary' : 'Cortesia', campanhaCortesia);
+    if (campanhaCompreGanhe != null) incluirCondicao(_emIngles ? 'Buy and get' : 'Compre e ganhe', campanhaCompreGanhe);
+    if (campanhaRoletaId != null && precoAtual > 0 && produto.cardapioItemId != null) {
+      incluirCondicao(_emIngles ? 'Wheel' : 'Roleta', _ofertasRoletaPorProduto[produto.produtoId]);
+    }
 
     Widget informacoesCortesia() => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1414,6 +1419,20 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                 ),
               ),
+            if (condicoes.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: condicoes.entries.map((entry) => Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      condicoes.length == 1 ? entry.key : '${entry.value.join(' / ')} — ${entry.key}',
+                      style: TextStyle(fontSize: 12, color: Colors.red.shade800, fontWeight: FontWeight.w700),
+                    ),
+                  )).toList(),
+                ),
+              ),
           ],
         ),
       ),
@@ -1460,7 +1479,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
 
     Widget pacote() => faixa(
-      fundo: const Color(0xFFE57373),
+      fundo: Colors.green.shade700,
       conteudo: adicionar(
         !podeComprar || pacoteId == null ? null : () => adicionarProdutoAoCarrinho(
           produto, quantidade: 1, campanhaId: pacoteId),
@@ -1514,7 +1533,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         icon: const Icon(Icons.add_circle_outline, size: 16),
         label: const Text('Comprar'),
         style: _estiloBotaoProduto(
-          fundo: promocao ? const Color(0xFFE57373) : const Color(0xFFFFD166),
+          fundo: promocao ? Colors.green.shade700 : const Color(0xFFFFD166),
           texto: promocao ? Colors.white : Colors.black,
           tamanhoFonte: 11,
         ),
@@ -1573,7 +1592,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       icon: const Icon(Icons.local_offer_rounded, size: 16),
       label: const Text('Comprar promoção'),
       style: _estiloBotaoProduto(
-        fundo: const Color(0xFFE57373),
+        fundo: Colors.green.shade700,
         texto: Colors.white,
         tamanhoFonte: 11,
       ),
@@ -1591,7 +1610,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       icon: const Icon(Icons.percent_rounded, size: 17),
       label: const Text('Comprar promoção'),
       style: _estiloBotaoProduto(
-        fundo: const Color(0xFFE57373),
+        fundo: Colors.green.shade700,
         texto: Colors.white,
         tamanhoFonte: 11,
       ),
