@@ -97,7 +97,7 @@ void main() {
       expect(preco, findsOneWidget);
       expect(find.text('Girar roleta'), findsOneWidget);
       expect(find.text('Cortesia'), findsOneWidget);
-      expect(find.byTooltip('Aumentar quantidade'), findsNothing);
+      expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
       expect(tester.widget<ElevatedButton>(adicionar).style!.backgroundColor!.resolve({}), Colors.green.shade700);
       expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Resgatar cortesia (5 restantes)')).onPressed, isNull);
       final pacote = find.text('Comprar 3 por ${ValueFormatters.moeda(7)}');
@@ -106,7 +106,7 @@ void main() {
       expect(tester.getTopLeft(cortesia).dy, greaterThan(tester.getBottomLeft(adicionar).dy));
       expect(tester.getTopLeft(pacote).dy, greaterThan(tester.getBottomLeft(cortesia).dy));
       expect(find.text('Tipo de benefício: Promoção por quantidade'), findsNothing);
-      expect(find.text('Tipo de benefício: Compre e ganhe'), findsOneWidget);
+      expect(find.text('Tipo de benefício: Compre e ganhe'), findsNothing);
       final botaoPacote = find.widgetWithText(ElevatedButton, 'Comprar 3 por ${ValueFormatters.moeda(7)}');
       final botaoCompreGanhe = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       final prazoPacote = find.text('Válida até 30/12/2026 às 20:00');

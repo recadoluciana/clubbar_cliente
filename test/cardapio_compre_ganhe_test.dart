@@ -47,18 +47,21 @@ void main() {
       )));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
-      expect(find.byTooltip('Aumentar quantidade'), findsNothing);
-      expect(find.text('Tipo de benefício: Compre e ganhe'), findsOneWidget);
+      expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
+      expect(find.text('Tipo de benefício: Compre e ganhe'), findsNothing);
       expect(find.text('Compre 1 e ganhe outro'), findsOneWidget);
       final promocao = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       expect(promocao, findsOneWidget);
+      await tester.tap(find.byTooltip('Aumentar quantidade'));
+      await tester.pump();
       await tester.tap(promocao);
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 45);
+      expect(envios.single['qt'], 2);
       await tester.tap(find.text('Cervejas'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
-      expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
+      expect(find.byTooltip('Aumentar quantidade'), findsNWidgets(2));
     }, () => client);
   });
 }

@@ -73,6 +73,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   int? _cardapioAtualId;
 
   final Map<int, int> quantidadesSelecionadas = {};
+  final Map<int, int> _quantidadesCompreGanhe = {};
   final Set<int> produtosEmAlteracao = {};
   final Map<int, Map<String, dynamic>> _promocoesPercentuaisPorProduto = {};
   final Map<int, Map<String, dynamic>> _cortesiasPorProduto = {};
@@ -165,6 +166,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       erro = null;
       semCardapioPublicado = false;
       quantidadesSelecionadas.clear();
+      _quantidadesCompreGanhe.clear();
     });
 
     try {
@@ -427,6 +429,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     int? beneficioResgateId,
     int? campanhaId,
     bool ignorarBeneficioAutomatico = false,
+    Map<int, int>? quantidadesParaResetar,
   }) async {
     if (!vendasHabilitadas) {
       AppSnackBar.aviso(
@@ -465,7 +468,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       await carregarQuantidadeCarrinho();
 
       if (!mounted) return;
-      setState(() => quantidadesSelecionadas[chaveItem] = 1);
+      setState(() => (quantidadesParaResetar ?? quantidadesSelecionadas)[chaveItem] = 1);
       _confirmarCompra(
         observacao.trim().isEmpty
             ? '"${produto.nmproduto}" incluído na compra. Continue escolhendo ou acesse Minha compra para pagar.'
@@ -1455,11 +1458,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Tipo de benefício: Compre e ganhe',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                     Text(
                       'Compre 1 e ganhe ${int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId ? 'outro' : campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'}',
                       style: const TextStyle(fontSize: 12),
+                    ),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _controleQuantidadeProduto(produto, compacto: true, quantidades: _quantidadesCompreGanhe),
                     ),
                     const SizedBox(height: 6),
                     acaoComPrazo(
@@ -1470,8 +1476,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       onPressed: vendasHabilitadas && !resgatandoCortesia
                           ? () => adicionarProdutoAoCarrinho(
                               produto,
-                              quantidade: 1,
+                              quantidade: _quantidadesCompreGanhe[_chaveItemCardapio(produto)] ?? 1,
                               campanhaId: int.tryParse('${campanhaCompreGanhe['campanha_id']}'),
+                              quantidadesParaResetar: _quantidadesCompreGanhe,
                             )
                           : null,
                       icon: int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId
@@ -1826,9 +1833,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
   }
 
-  Widget _controleQuantidadeProduto(Produto produto, {Color? fundo, Color? cor, bool compacto = false}) {
+  Widget _controleQuantidadeProduto(Produto produto, {Color? fundo, Color? cor, bool compacto = false, Map<int, int>? quantidades}) {
     final chaveItem = _chaveItemCardapio(produto);
-    final quantidade = quantidadesSelecionadas[chaveItem] ?? 1;
+    final selecao = quantidades ?? quantidadesSelecionadas;
+    final quantidade = selecao[chaveItem] ?? 1;
     final alterando = produtosEmAlteracao.contains(chaveItem);
 
     return Container(
@@ -1847,7 +1855,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
             disabledColor: cor?.withValues(alpha: 0.5),
             onPressed: vendasHabilitadas && !alterando && quantidade > 1
                 ? () => setState(
-                    () => quantidadesSelecionadas[chaveItem] = quantidade - 1,
+                    () => selecao[chaveItem] = quantidade - 1,
                   )
                 : null,
             visualDensity: VisualDensity.compact,
@@ -1880,7 +1888,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
             disabledColor: cor?.withValues(alpha: 0.5),
             onPressed: vendasHabilitadas && !alterando
                 ? () => setState(
-                    () => quantidadesSelecionadas[chaveItem] = quantidade + 1,
+                    () => selecao[chaveItem] = quantidade + 1,
                   )
                 : null,
             visualDensity: VisualDensity.compact,
