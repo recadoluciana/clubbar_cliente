@@ -40,7 +40,7 @@ void main() {
       Object resposta = <String, dynamic>{};
       if (request.url.path.endsWith('/cardapio-publicado')) {
         expect(request.url.queryParameters['evento_id'], '9');
-        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'evento_segundos_restantes': 5, 'categorias': [
+        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'evento_fim': '2026-12-13T23:00:00', 'evento_segundos_restantes': 5, 'categorias': [
           {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
             {'produto_id': 3, 'cardapioitem_id': 4, 'categoria_id': 1, 'loja_id': 8,
              'organizacao_id': 6, 'nmproduto': 'Suco do evento', 'sitproduto': 'ATIVO', 'vrprecoprod': 10}
@@ -60,6 +60,7 @@ void main() {
         loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Loja'}), eventoId: 9)));
       await tester.pumpAndSettle();
       expect(find.text('Suco do evento'), findsOneWidget);
+      expect(find.text('Fichas não utilizadas expiram ao término do evento, em 13/12/2026 às 23:00. As demais condições da oferta também se aplicam.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pump();
       expect(find.text('Suco do evento'), findsNothing);

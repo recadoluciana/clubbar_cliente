@@ -101,7 +101,7 @@ class CarteiraLojaScreenState extends State<CarteiraLojaScreen> {
         grupos.add([item]);
         continue;
       }
-      final chave = '$id|${item['consumo_inicio'] ?? ''}|${item['consumo_fim'] ?? ''}|${item['consumo_dias'] ?? ''}';
+      final chave = '$id|${item['consumo_inicio'] ?? ''}|${item['consumo_fim'] ?? ''}|${item['consumo_dias'] ?? ''}|${item['dtexpiraevento'] ?? ''}';
       final indice = indices[chave];
       if (indice == null) {
         indices[chave] = grupos.length;

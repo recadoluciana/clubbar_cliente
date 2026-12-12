@@ -12,6 +12,28 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
+  testWidgets('retira ficha do evento ao expirar e mantém ficha normal', (tester) async {
+    tester.view.physicalSize = const Size(500, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final evento = <String, dynamic>{'itvenda_id': 1, 'idtipoproduto': 'P',
+      'nmproduto': 'Ficha do evento', 'qtitvenda': 1, 'dtexpiraevento_restante_segundos': 5};
+    final normal = <String, dynamic>{'itvenda_id': 2, 'idtipoproduto': 'P',
+      'nmproduto': 'Ficha normal', 'qtitvenda': 1};
+    var consultas = 0;
+    await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
+      nomeLoja: 'Loja', logoLoja: '', nomeCliente: 'Ana', itens: [evento, normal],
+      onAtualizar: () async => ++consultas == 1 ? [evento, normal] : [normal], onVoltar: () {},
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Ficha do evento'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Ficha do evento'), findsNothing);
+    expect(find.text('Ficha normal'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   for (final largura in [320.0, 500.0]) {
     testWidgets('ações de ingresso têm espaço para toque em $largura', (tester) async {
       tester.view.physicalSize = Size(largura, 900);

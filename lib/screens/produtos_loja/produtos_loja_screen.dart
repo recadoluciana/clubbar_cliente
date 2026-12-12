@@ -53,6 +53,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   bool carregando = true;
   Timer? _fimEventoTimer;
   bool _eventoEncerrado = false;
+  String? _validadeEvento;
   bool _emIngles = false;
   String _nomeCategoria(Categoria categoria, {bool ofertas = false}) =>
       _emIngles && ofertas ? 'Promotions/Complimentary' :
@@ -170,10 +171,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       clienteId = await authStorage.obterClienteId();
 
       final cardapio = await apiService.buscarCardapioPublicado(widget.loja.id, eventoId: widget.eventoId);
+      final fim = HorarioBrasil.deTextoBrasil(cardapio['evento_fim']);
+      String dois(int valor) => valor.toString().padLeft(2, '0');
+      _validadeEvento = fim == null ? null : '${dois(fim.day)}/${dois(fim.month)}/${fim.year} às ${dois(fim.hour)}:${dois(fim.minute)}';
       _fimEventoTimer?.cancel();
       _eventoEncerrado = false;
       final segundosRestantes = (cardapio['evento_segundos_restantes'] as num?)?.toDouble();
-      if (widget.eventoId != null && segundosRestantes != null) {
+      if (segundosRestantes != null) {
         final intervalo = segundosRestantes.clamp(0, 86400).toDouble();
         _fimEventoTimer = Timer(Duration(milliseconds: (intervalo * 1000).ceil()), () {
           if (!mounted) return;
@@ -1470,6 +1474,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       style: const TextStyle(fontSize: 12, color: Colors.black, fontWeight: FontWeight.w700),
                     ),
                   )).toList(),
+                ),
+              ),
+            if (_validadeEvento != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Text(
+                  _emIngles
+                      ? 'Unused event vouchers expire when the event ends on $_validadeEvento. Other offer conditions also apply.'
+                      : 'Fichas não utilizadas expiram ao término do evento, em $_validadeEvento. As demais condições da oferta também se aplicam.',
+                  style: const TextStyle(fontSize: 12, color: Colors.black, fontWeight: FontWeight.w700),
                 ),
               ),
           ],

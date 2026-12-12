@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_config.dart';
+import '../../services/carteira_badge_notifier.dart';
 import '../../utils/classificacao_ingresso.dart';
 import '../../utils/consumo_promocao.dart';
 import '../../widgets/clubbar_app_bar.dart';
@@ -38,12 +41,39 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
   final _acoesProduto = GlobalKey<CarteiraLojaScreenState>();
   final _acoesIngresso = GlobalKey<CarteiraIngressosScreenState>();
   bool _acaoEmAndamento = false;
+  Timer? _timerValidade;
 
   @override
   void initState() {
     super.initState();
-    _itens = widget.itens;
+    _itens = List<Map<String, dynamic>>.from(widget.itens);
     _atualizar();
+  }
+
+  @override
+  void dispose() {
+    _timerValidade?.cancel();
+    super.dispose();
+  }
+
+  void _agendarValidade() {
+    _timerValidade?.cancel();
+    final limites = _itens.map((item) => (item['dtexpiraevento_restante_segundos'] as num?)?.toDouble()).whereType<double>().toList();
+    if (limites.isEmpty) return;
+    limites.sort();
+    final limite = limites.first;
+    final intervalo = limite.clamp(0, 86400).toDouble();
+    _timerValidade = Timer(Duration(milliseconds: (intervalo * 1000).ceil()), () {
+      if (!mounted) return;
+      if (limite <= intervalo) {
+        setState(() => _itens.removeWhere((item) {
+          final restante = (item['dtexpiraevento_restante_segundos'] as num?)?.toDouble();
+          return restante != null && restante <= limite;
+        }));
+        CarteiraBadgeNotifier.atualizar();
+      }
+      _atualizar();
+    });
   }
 
   Future<void> _atualizar() async {
@@ -54,7 +84,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     });
     try {
       final itens = await widget.onAtualizar();
-      if (mounted) setState(() => _itens = itens);
+      if (mounted) {
+        setState(() => _itens = List<Map<String, dynamic>>.from(itens));
+        _agendarValidade();
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _erro = 'Não foi possível atualizar a carteira.');
