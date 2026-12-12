@@ -1112,12 +1112,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         : '${ValueFormatters.moeda(produto.vrdesconto)} OFF';
 
     final imagem = produto.urlfotoproduto ?? '';
-    String prazoCampanha(Map<String, dynamic> campanha) {
+    String prazoCampanha(Map<String, dynamic> campanha, {bool incluirRestantes = true}) {
       final fim = campanha['mostrar_fim_cardapio'] == true
           ? HorarioBrasil.deTextoBrasil(campanha['dthrfim'])
           : null;
       String dois(int valor) => valor.toString().padLeft(2, '0');
-      final restantes = int.tryParse('${campanha['restantes']}');
+      final restantes = incluirRestantes ? int.tryParse('${campanha['restantes']}') : null;
       final quantidade = restantes == null
           ? null
           : '$restantes ${restantes == 1 ? 'restante' : 'restantes'}';
@@ -1130,14 +1130,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     bool exibePrazo(Map<String, dynamic>? campanha) =>
         campanha != null && prazoCampanha(campanha).isNotEmpty;
 
-    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao) => Column(
+    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao, {bool incluirRestantes = true}) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         botao,
-        if (campanha != null && prazoCampanha(campanha).isNotEmpty) ...[
+        if (campanha != null && prazoCampanha(campanha, incluirRestantes: incluirRestantes).isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
-            prazoCampanha(campanha),
+            prazoCampanha(campanha, incluirRestantes: incluirRestantes),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 10, color: Colors.black),
           ),
@@ -1196,6 +1196,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       ],
     );
 
+    Widget precoPromocionalEmDuasLinhas(double original, String promocao) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${ValueFormatters.moeda(original)} por unidade',
+            style: const TextStyle(color: Colors.grey, fontSize: 11, decoration: TextDecoration.lineThrough)),
+        Text('Promoção: $promocao',
+            style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.w900)),
+      ],
+    );
+
     Widget preco() => Align(
       alignment: Alignment.centerLeft,
       child: FittedBox(
@@ -1204,74 +1214,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         child: ehCortesia && precoAtual <= 0
                                         ? const SizedBox.shrink()
                                         : _categoriaOfertasSelecionada && temPacote && !temPromocaoPercentual
-                                        ? Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                '${ValueFormatters.moeda(precoAtual)} por unidade',
-                                                style: const TextStyle(color: Colors.grey, fontSize: 11, decoration: TextDecoration.lineThrough),
-                                              ),
-                                              Text(
-                                                'Promoção: $quantidadePacote por ${ValueFormatters.moeda(valorPacote)}',
-                                                style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.w900),
-                                              ),
-                                            ],
-                                          )
+                                        ? precoPromocionalEmDuasLinhas(precoAtual, '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}')
                                         : temPromocaoPercentual
-                                        ? Text.rich(
-                                            TextSpan(
-                                              style: const TextStyle(color: Colors.grey, fontSize: 10),
-                                              children: [
-                                                const TextSpan(text: 'de '),
-                                                TextSpan(
-                                                  text: ValueFormatters.moeda(precoAtual),
-                                                  style: const TextStyle(decoration: TextDecoration.lineThrough),
-                                                ),
-                                                const TextSpan(text: ' por '),
-                                                TextSpan(
-                                                  text: ValueFormatters.moeda(precoPromocional),
-                                                  style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.w900),
-                                                ),
-                                              ],
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          )
+                                        ? precoPromocionalEmDuasLinhas(precoAtual, ValueFormatters.moeda(precoPromocional))
                                         : temDesconto
-                                        ? Text.rich(
-                                            TextSpan(
-                                              style: const TextStyle(
-                                                color: Colors.grey,
-                                                fontSize: 10,
-                                              ),
-                                              children: [
-                                                const TextSpan(text: 'de '),
-                                                TextSpan(
-                                                  text: ValueFormatters.moeda(
-                                                    produto.vrprecoprod,
-                                                  ),
-                                                  style: const TextStyle(
-                                                    decoration: TextDecoration
-                                                        .lineThrough,
-                                                  ),
-                                                ),
-                                                const TextSpan(text: ' por '),
-                                                TextSpan(
-                                                  text: ValueFormatters.moeda(
-                                                    precoAtual,
-                                                  ),
-                                                  style: TextStyle(
-                                                    color:
-                                                        Colors.green.shade700,
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.w900,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          )
+                                        ? precoPromocionalEmDuasLinhas(produto.vrprecoprod, ValueFormatters.moeda(precoAtual))
                                         : Text(
                                             ValueFormatters.moeda(precoAtual),
                                             style: const TextStyle(
@@ -1441,7 +1388,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           cortesiaDisponivel: cortesiaDisponivel,
                           resgatandoCortesia: resgatandoCortesia,
                           campanhaCortesia: campanhaCortesia,
-                        )),
+                        ), incluirRestantes: false),
                       ),
                   ],
                 ),
@@ -1653,6 +1600,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
     final podeComprar = vendasHabilitadas && !emAlteracao;
 
+    final restantesCortesia = int.tryParse('${campanhaCortesia?['restantes']}');
+    final textoRestantes = restantesCortesia == null
+        ? ''
+        : ' ($restantesCortesia ${restantesCortesia == 1 ? 'restante' : 'restantes'})';
     final botaoCortesia = ElevatedButton.icon(
       onPressed: !vendasHabilitadas || resgatandoCortesia || !cortesiaDisponivel
           ? null
@@ -1667,7 +1618,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               ),
             )
           : const Icon(Icons.redeem_rounded, size: 16),
-      label: const Text('Resgatar cortesia'),
+      label: FittedBox(fit: BoxFit.scaleDown, child: Text('Resgatar cortesia$textoRestantes')),
       style: _estiloBotaoProduto(
         fundo: Colors.green.shade700,
         texto: Colors.white,

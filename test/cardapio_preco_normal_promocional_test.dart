@@ -60,8 +60,7 @@ void main() {
       await tester.pumpAndSettle();
       final condicao = find.text('Promoção válida para retirada/consumo apenas às quintas-feiras, das 17:00 às 20:00');
       expect(condicao, findsOneWidget);
-      expect(find.byWidgetPredicate((w) => w is Text &&
-        w.textSpan?.toPlainText().contains(ValueFormatters.moeda(19.90)) == true), findsOneWidget);
+      expect(find.text('Promoção: ${ValueFormatters.moeda(19.90)}'), findsOneWidget);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 48);
