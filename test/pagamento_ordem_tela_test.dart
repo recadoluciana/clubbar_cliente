@@ -198,15 +198,16 @@ void main() {
         final frase = provedor == 'MERCADO_PAGO'
             ? 'Os pagamentos são processados com segurança pelo Mercado Pago.'
             : 'Os pagamentos são processados com segurança pelo Asaas.';
-        final textos = ['Resumo da compra', 'Meios de pagamento', 'Pix', 'Cartão de crédito', frase, 'Política de compra de produto', 'Precisa de ajuda com seu pedido? Fale com o estabelecimento.'];
+        final textos = ['Resumo da compra', 'Meios de pagamento', 'Pix', 'Cartão de crédito', frase, 'Política de compra de produto'];
         for (final texto in textos) {
           expect(find.text(texto), findsOneWidget);
         }
         for (var i = 0; i < textos.length - 1; i++) {
           expect(tester.getTopLeft(find.text(textos[i])).dy, lessThan(tester.getTopLeft(find.text(textos[i + 1])).dy));
         }
-        expect(find.text('E-mail'), findsOneWidget);
-        expect(find.text('WhatsApp'), findsOneWidget);
+        expect(find.text('Precisa de ajuda com seu pedido? Fale com o estabelecimento.'), findsNothing);
+        expect(find.text('E-mail'), findsNothing);
+        expect(find.text('WhatsApp'), findsNothing);
         final cashback = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
         expect(find.text('Usar saldo cashback'), findsOneWidget);
         expect(cashback.value, isFalse);

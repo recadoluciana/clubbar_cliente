@@ -18,6 +18,7 @@ import '../../services/main_navigation_controller.dart';
 import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../widgets/clubbar_app_bar.dart';
+import '../../widgets/clubbar_contact_links.dart';
 import '../../utils/app_snackbar.dart';
 import 'conteudo_loja_screen.dart';
 
@@ -753,6 +754,13 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                     ],
                   ),
                 ],
+                ClubbarContactLinks(
+                  emailEstabelecimento: loja.emailContato,
+                  whatsappEstabelecimento: loja.whatsapp,
+                  centralizado: true,
+                  cor: Theme.of(context).colorScheme.primary,
+                  titulo: 'Precisa de ajuda com seu pedido? Fale com o estabelecimento.',
+                ),
               ],
             ),
           ),

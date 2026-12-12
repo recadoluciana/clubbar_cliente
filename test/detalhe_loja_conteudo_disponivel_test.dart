@@ -28,11 +28,14 @@ void main() {
       });
       await http.runWithClient(() async {
         await tester.pumpWidget(MaterialApp(home: DetalheLojaScreen(
-          loja: Loja.fromJson({'loja_id': 8, 'nmloja': 'Loja'}),
+          loja: Loja.fromJson({'loja_id': 8, 'nmloja': 'Loja', 'emailcontato': 'teste@example.com', 'whatsapp': '11999999999'}),
         )));
         await tester.pumpAndSettle();
         expect(consultouDisponibilidade, isTrue);
         expect(find.text('Cardápio'), disponivel ? findsOneWidget : findsNothing);
+        await tester.ensureVisible(find.text('Precisa de ajuda com seu pedido? Fale com o estabelecimento.'));
+        expect(find.text('E-mail'), findsOneWidget);
+        expect(find.text('WhatsApp'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
     });
