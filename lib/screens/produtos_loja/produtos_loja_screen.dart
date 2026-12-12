@@ -893,8 +893,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       bottomNavigationBar: ValueListenableBuilder<int>(
         valueListenable: CartBadgeNotifier.itensDaLojaSelecionada,
         builder: (context, quantidade, _) {
-          return ColoredBox(
-            color: Colors.black,
+          return Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Colors.grey.shade200)),
+            ),
             child: SafeArea(
               top: false,
               child: Padding(
