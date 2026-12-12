@@ -49,6 +49,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   bool carregando = true;
   bool _emIngles = false;
+  String _nomeCategoria(Categoria categoria, {bool ofertas = false}) =>
+      _emIngles && ofertas ? 'Promotions/Complimentary' :
+      _emIngles && categoria.nomeEn.trim().isNotEmpty ? categoria.nomeEn : categoria.nome;
   String _nomeProduto(Produto p) => _emIngles && p.nmprodutoEn.trim().isNotEmpty ? p.nmprodutoEn : p.nmproduto;
   String _descricaoProduto(Produto p) => _emIngles && p.dsprodutoEn.trim().isNotEmpty ? p.dsprodutoEn : p.dsproduto;
   bool semCardapioPublicado = false;
@@ -536,15 +539,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
             .firstWhere(
               (c) => c.id == produto.categoriaId,
               orElse: () => Categoria(id: 0, nome: ''),
-            )
-            .nome
-            .toLowerCase();
+            );
 
         return produto.nmproduto.toLowerCase().contains(pesquisa) ||
             produto.dsproduto.toLowerCase().contains(pesquisa) ||
             produto.nmprodutoEn.toLowerCase().contains(pesquisa) ||
             produto.dsprodutoEn.toLowerCase().contains(pesquisa) ||
-            categoria.contains(pesquisa);
+            categoria.nome.toLowerCase().contains(pesquisa) ||
+            categoria.nomeEn.toLowerCase().contains(pesquisa);
       }).toList();
     }
 
@@ -686,7 +688,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                             ? Colors.deepOrange
                             : CategoriaIconUtils.corPorNome(categoria.nome),
                       ),
-                      title: Text(categoria.nome),
+                      title: Text(_nomeCategoria(categoria, ofertas: ofertas)),
                       selected: selecionada,
                       trailing: selecionada
                           ? const Icon(Icons.check, color: Colors.green)
@@ -760,7 +762,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  categoria.nome,
+                  _nomeCategoria(categoria, ofertas: ofertas),
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   style: TextStyle(
