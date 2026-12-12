@@ -1360,7 +1360,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           ),
                         ),
                       ),
-                      if (!ehCortesia || temPromocaoPercentual) ...[
+                      if (temPromocaoPercentual ||
+                          (!ehCortesia &&
+                              !(_categoriaOfertasSelecionada && campanhaCompreGanhe != null))) ...[
                       const SizedBox(width: 6),
                       ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 90),
