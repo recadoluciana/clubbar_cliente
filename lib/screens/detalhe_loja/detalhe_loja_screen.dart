@@ -776,12 +776,15 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                     ],
                   ),
                 ],
+                if ((_temAgenda == true || _temCardapio == true) &&
+                    (_emailContato.trim().isNotEmpty || _whatsappContato.trim().isNotEmpty))
+                  const SizedBox(height: 12),
                 ClubbarContactLinks(
                   emailEstabelecimento: _emailContato,
                   whatsappEstabelecimento: _whatsappContato,
                   centralizado: true,
                   cor: Theme.of(context).colorScheme.primary,
-                  titulo: 'Precisa de ajuda com seu pedido? Fale com o estabelecimento.',
+                  titulo: 'Precisa de ajuda? Fale com o estabelecimento.',
                 ),
               ],
             ),
