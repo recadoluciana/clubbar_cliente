@@ -61,6 +61,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   bool _categoriaOfertasSelecionada = false;
   bool _selecaoInicialDefinida = false;
   int? clienteId;
+  int? _cardapioAtualId;
 
   final Map<int, int> quantidadesSelecionadas = {};
   final Set<int> produtosEmAlteracao = {};
@@ -160,6 +161,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       clienteId = await authStorage.obterClienteId();
 
       final cardapio = await apiService.buscarCardapioPublicado(widget.loja.id);
+      _cardapioAtualId = int.tryParse('${cardapio['cardapio_id']}');
       categorias = (cardapio['categorias'] as List? ?? const [])
           .map((item) => Categoria.fromJson(item))
           .toList();
@@ -178,6 +180,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       final ofertas = await apiService.beneficiosProdutosAtivos(
         lojaId: widget.loja.id,
         clienteId: clienteId,
+        cardapioId: _cardapioAtualId,
       );
       for (final oferta in ofertas) {
         final produtoId = int.tryParse('${oferta['produto_id']}');
@@ -316,7 +319,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       // A compra pode ter sido paga enquanto esta tela ficou aberta.
       if (_resultadosRoleta.containsKey(produto.produtoId)) {
         final ofertas = await apiService.beneficiosProdutosAtivos(
-          lojaId: widget.loja.id, clienteId: cliente,
+          lojaId: widget.loja.id, clienteId: cliente, cardapioId: _cardapioAtualId,
         );
         final atual = ofertas.where((oferta) =>
           oferta['tipo'] == 'ROLETA' &&
@@ -488,6 +491,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         await apiService.resgatarCortesiaDaCampanha(
           campanhaId: int.parse('${campanha['campanha_id']}'),
           clienteId: clienteId!,
+          cardapioItemId: produto.cardapioItemId,
         );
       } else {
         await apiService.resgatarCortesiaProduto(
