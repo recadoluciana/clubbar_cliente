@@ -1078,19 +1078,34 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     }
 
     bool exibePrazo(Map<String, dynamic>? campanha) =>
-        campanha != null && prazoCampanha(campanha).isNotEmpty;
+        campanha != null && (prazoCampanha(campanha).isNotEmpty ||
+            (campanha['consumo_inicio'] != null && campanha['consumo_fim'] != null));
+
+    String horarioConsumo(Map<String, dynamic> campanha) {
+      final inicio = campanha['consumo_inicio']?.toString();
+      final fim = campanha['consumo_fim']?.toString();
+      if (inicio == null || fim == null || inicio.length < 5 || fim.length < 5) return '';
+      return _emIngles
+          ? 'Use daily from ${inicio.substring(0, 5)} to ${fim.substring(0, 5)}'
+          : 'Consumo diário: ${inicio.substring(0, 5)} às ${fim.substring(0, 5)}';
+    }
 
     Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         botao,
-        if (exibePrazo(campanha)) ...[
+        if (campanha != null && prazoCampanha(campanha).isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
-            prazoCampanha(campanha!),
+            prazoCampanha(campanha),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
           ),
+        ],
+        if (campanha != null && horarioConsumo(campanha).isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(horarioConsumo(campanha), textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontWeight: FontWeight.w700)),
         ],
       ],
     );
