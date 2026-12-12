@@ -71,6 +71,14 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Chá gelado'), findsOneWidget);
+      await tester.tap(find.text('Bebidas'));
+      await tester.pumpAndSettle();
+      expect(find.text(ValueFormatters.moeda(3)), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
+      expect(find.text('Cortesia'), findsNothing);
+      expect(find.text('Resgatar cortesia'), findsNothing);
+      await tester.tap(find.text('Promoções/Cortesias'));
+      await tester.pumpAndSettle();
       final condicao = find.text('Promoção válida para retirada/consumo apenas às quintas-feiras, das 17:00 às 20:00');
       expect(condicao, findsOneWidget);
       expect(tester.getSize(condicao).width, greaterThan(largura - 70));
