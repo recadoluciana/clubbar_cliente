@@ -32,6 +32,11 @@ void main() {
              'organizacao_id': 6, 'nmproduto': 'Pastel', 'sitproduto': 'ATIVO', 'vrprecoprod': 33.0},
             {'produto_id': 2, 'cardapioitem_id': 12, 'categoria_id': 1, 'loja_id': 8,
              'organizacao_id': 6, 'nmproduto': 'Coxinha', 'sitproduto': 'ATIVO', 'vrprecoprod': 22.0},
+            {'produto_id': 3, 'cardapioitem_id': 13, 'categoria_id': 1, 'loja_id': 8,
+             'organizacao_id': 6, 'nmproduto': 'Calabresa', 'sitproduto': 'ATIVO', 'vrprecoprod': 49.9,
+             'tipodesconto': 'VALOR', 'vrdesconto': 5, 'vrprecofinal': 44.9, 'descontoativo': true},
+            {'produto_id': 4, 'cardapioitem_id': 14, 'categoria_id': 1, 'loja_id': 8,
+             'organizacao_id': 6, 'nmproduto': 'Batata', 'sitproduto': 'ATIVO', 'vrprecoprod': 39.9},
           ]}
         ]};
       } else if (path.endsWith('/grupos/lojas/8/ativas')) {
@@ -39,9 +44,11 @@ void main() {
           'urlimagem': '/uploads/campanhas/8/test.png', 'itens': [
           {'produto_id': 1, 'grupoitem_id': 6, 'preco_promocional': 25},
           {'produto_id': 2, 'grupoitem_id': 7, 'preco_promocional': null},
+          {'produto_id': 3, 'grupoitem_id': 8, 'preco_promocional': null},
         ]}];
       } else if (path.endsWith('/ofertas')) {
-        resposta = [{'produto_id': 1, 'tipo': 'PERCENTUAL', 'campanha_id': 48, 'percentual_desconto': 10}];
+        resposta = [{'produto_id': 1, 'tipo': 'PERCENTUAL', 'campanha_id': 48, 'percentual_desconto': 10},
+          {'produto_id': 4, 'tipo': 'VALOR', 'campanha_id': 49, 'valor_desconto': 5}];
       } else if (path == '/entregas/pendentes') {
         resposta = [];
       } else if (path == '/carrinho/adicionar') {
@@ -59,23 +66,36 @@ void main() {
           {'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Oh! Madalena'})));
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
-      expect(find.text('Pastel'), findsNWidgets(2));
+      expect(find.text('Pastel'), findsOneWidget);
       expect(find.text('Coxinha'), findsOneWidget);
-      expect(find.text('Campanha Mini'), findsNWidgets(2));
+      expect(find.text('Campanha Mini'), findsNWidgets(3));
       expect(find.byWidgetPredicate((widget) => widget is Image &&
           widget.image is NetworkImage &&
-          (widget.image as NetworkImage).url.endsWith('/uploads/campanhas/8/test.png')), findsNWidgets(2));
-      expect(find.text('Promoção: ${ValueFormatters.moeda(25)}'), findsOneWidget);
+          (widget.image as NetworkImage).url.endsWith('/uploads/campanhas/8/test.png')), findsNWidgets(3));
       expect(find.text('Promoção: ${ValueFormatters.moeda(29.7)}'), findsOneWidget);
-      final card = find.ancestor(of: find.text('Promoção: ${ValueFormatters.moeda(25)}'), matching: find.byType(Material)).first;
-      await tester.tap(find.descendant(of: card, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
+      expect(find.text('Calabresa'), findsOneWidget);
+      expect(find.text('Promoção: ${ValueFormatters.moeda(44.9)}'), findsOneWidget);
+      expect(find.text('Batata'), findsOneWidget);
+      expect(find.text('Promoção: ${ValueFormatters.moeda(34.9)}'), findsOneWidget);
+      await tester.tap(find.text('Comprar pela campanha: ${ValueFormatters.moeda(25)}'));
       await tester.pumpAndSettle();
       expect(envios.single['grupoitem_id'], 6);
       expect(envios.single['campanha_id'], isNull);
+      final card = find.ancestor(of: find.text('Pastel'), matching: find.byType(Material)).first;
+      await tester.tap(find.descendant(of: card, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
+      await tester.pumpAndSettle();
+      expect(envios.last['campanha_id'], 48);
+      expect(envios.last['grupoitem_id'], isNull);
       final segundoCard = find.ancestor(of: find.text('Coxinha'), matching: find.byType(Material)).first;
       await tester.tap(find.descendant(of: segundoCard, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
       await tester.pumpAndSettle();
       expect(envios.last['grupoitem_id'], 7);
+      final cardCalabresa = find.ancestor(of: find.text('Calabresa'), matching: find.byType(Material)).first;
+      await tester.ensureVisible(find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
+      await tester.tap(find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
+      await tester.pumpAndSettle();
+      expect(envios.last['produto_id'], 3);
+      expect(envios.last['grupoitem_id'], isNull);
       await tester.tap(find.text('Mini porções'));
       await tester.pumpAndSettle();
       expect(find.text(ValueFormatters.moeda(33)), findsOneWidget);
