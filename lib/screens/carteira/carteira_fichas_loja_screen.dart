@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_config.dart';
 import '../../utils/classificacao_ingresso.dart';
+import '../../utils/consumo_promocao.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import 'carteira_ingressos_screen.dart';
@@ -219,8 +220,8 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11),
                 ),
-              if (!ingresso && item['consumo_inicio'] != null && item['consumo_fim'] != null)
-                Text('Consumo: ${item['consumo_inicio']} às ${item['consumo_fim']}',
+              if (!ingresso && condicaoConsumo(item).isNotEmpty)
+                Text(condicaoConsumo(item),
                   style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontWeight: FontWeight.w700)),
               if (!ingresso && quantidade > 1)
                 Text(
