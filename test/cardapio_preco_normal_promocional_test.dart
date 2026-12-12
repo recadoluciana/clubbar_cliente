@@ -28,7 +28,7 @@ void main() {
       Object resposta = <String, dynamic>{};
       if (path.endsWith('/cardapio-publicado')) {
         resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'categorias': [
-          {'categoria_id': 1, 'nmcategoria': 'Caipirinhas', 'itens': [
+          {'categoria_id': 1, 'nmcategoria': 'Caipirinhas', 'nmcategoria_en': 'Caipirinha cocktails', 'itens': [
             {'produto_id': 520, 'cardapioitem_id': 11, 'categoria_id': 1,
              'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Caipirinha - cachaça - limão',
              'sitproduto': 'ATIVO', 'vrprecoprod': 28.0}
@@ -74,6 +74,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], isNull);
       expect(envios.last['ignorar_beneficio_automatico'], true);
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+      expect(find.text('Caipirinha cocktails'), findsOneWidget);
+      expect(find.text('Caipirinhas'), findsNothing);
+      await tester.tap(find.text('Português'));
+      await tester.pumpAndSettle();
+      expect(find.text('Caipirinhas'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       MainNavigationController.limparTelasInternas();
     }, () => client);
