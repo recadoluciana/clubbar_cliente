@@ -71,7 +71,10 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Chá gelado'), findsOneWidget);
-      expect(find.text('Consumo: quinta-feira, 17:00 às 20:00'), findsOneWidget);
+      final condicao = find.text('Promoção válida para retirada/consumo apenas às quintas-feiras, das 17:00 às 20:00');
+      expect(condicao, findsOneWidget);
+      expect(tester.getSize(condicao).width, greaterThan(largura - 70));
+      expect(tester.getTopLeft(condicao).dy, greaterThan(tester.getBottomLeft(find.widgetWithText(ElevatedButton, 'Comprar')).dy));
       expect(find.text('Home'), findsNothing);
       expect(find.text('Carteira'), findsNothing);
       expect(find.text('Cora responde'), findsNothing);
@@ -89,6 +92,7 @@ void main() {
       expect(find.text('Cortesia'), findsOneWidget);
       final quantidade = find.byTooltip('Aumentar quantidade');
       final adicionar = find.widgetWithText(ElevatedButton, 'Comprar');
+      expect(tester.widget<ElevatedButton>(adicionar).style!.backgroundColor!.resolve({}), Colors.green.shade700);
       final aviso = find.text('1 resgate por pessoa e por promoção.');
       expect(tester.getCenter(quantidade).dy, lessThan(tester.getCenter(adicionar).dy));
       expect(tester.getTopLeft(adicionar).dx, greaterThan(tester.getTopLeft(aviso).dx));

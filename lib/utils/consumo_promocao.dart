@@ -22,3 +22,27 @@ String condicaoConsumo(Map<String, dynamic> dados, {bool emIngles = false}) {
   if (emIngles) return '$prefixo: $de to $ate${seguinte ? ' (next day)' : ''}';
   return '$prefixo: $de às $ate${seguinte ? ' (dia seguinte)' : ''}'.replaceFirst('Consumo: $textoDias:', 'Consumo: $textoDias,');
 }
+
+/// Texto completo para apresentar a restrição no card da oferta.
+String condicaoPromocao(Map<String, dynamic> dados, {bool emIngles = false}) {
+  final valores = dados['consumo_dias'];
+  final dias = valores is List
+      ? (valores.map((v) => int.tryParse('$v')).whereType<int>()
+          .where((d) => d >= 1 && d <= 7).toSet().toList()..sort())
+      : <int>[];
+  final inicio = dados['consumo_inicio']?.toString();
+  final fim = dados['consumo_fim']?.toString();
+  final horario = inicio != null && fim != null && inicio.length >= 5 && fim.length >= 5;
+  if (dias.isEmpty && !horario) return '';
+  final todos = dias.isEmpty || dias.length == 7;
+  final nomes = emIngles
+      ? const ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays']
+      : const ['às segundas-feiras', 'às terças-feiras', 'às quartas-feiras', 'às quintas-feiras', 'às sextas-feiras', 'aos sábados', 'aos domingos'];
+  final textoDias = todos ? (emIngles ? 'every day' : 'todos os dias') : dias.map((d) => nomes[d - 1]).join(', ');
+  if (emIngles) {
+    final tempo = horario ? ', from ${inicio.substring(0, 5)} to ${fim.substring(0, 5)}${inicio.substring(0, 5).compareTo(fim.substring(0, 5)) > 0 ? ' the next day' : ''}' : '';
+    return 'Offer valid for pickup/consumption only ${todos ? textoDias : 'on $textoDias'}$tempo';
+  }
+  final tempo = horario ? ', das ${inicio.substring(0, 5)} às ${fim.substring(0, 5)}${inicio.substring(0, 5).compareTo(fim.substring(0, 5)) > 0 ? ' do dia seguinte' : ''}' : '';
+  return 'Promoção válida para retirada/consumo apenas $textoDias$tempo';
+}

@@ -105,9 +105,9 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           return;
         }
-        final vermelho = find.byWidgetPredicate((widget) => widget is DecoratedBox &&
+        final verde = find.byWidgetPredicate((widget) => widget is DecoratedBox &&
           widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).color == const Color(0xFFE57373));
+          (widget.decoration as BoxDecoration).color == Colors.green.shade700);
         final amarelo = find.byWidgetPredicate((widget) => widget is DecoratedBox &&
           widget.decoration is BoxDecoration &&
           (widget.decoration as BoxDecoration).color == const Color(0xFFFFD166));
@@ -122,8 +122,8 @@ void main() {
         expect(tester.getRect(find.byTooltip('Aumentar quantidade')).right,
             closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar')).right, 12));
         if (tipo == 'PACOTE') {
-          expect(tester.getSize(vermelho.first).height, 40);
-          final botaoVermelho = find.descendant(of: vermelho.first, matching: find.byType(TextButton));
+          expect(tester.getSize(verde.first).height, 40);
+          final botaoVerde = find.descendant(of: verde.first, matching: find.byType(TextButton));
           expect(find.textContaining('3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
           final precoNormal = find.text(ValueFormatters.moeda(9));
           expect(precoNormal, findsOneWidget);
@@ -132,7 +132,7 @@ void main() {
           expect(tester.getTopLeft(precoNormal).dy,
               greaterThan(tester.getTopLeft(descricao).dy));
           expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
-          await tester.tap(botaoVermelho);
+          await tester.tap(botaoVerde);
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], 42);
           expect(enviados.last['qt'], 1);
@@ -146,6 +146,8 @@ void main() {
           expect(enviados.last['qt'], 2);
         } else {
           expect(amarelo, findsNothing);
+          expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Comprar'))
+              .style!.backgroundColor!.resolve({}), Colors.green.shade700);
           final preco = find.byWidgetPredicate((widget) => widget is Text &&
             widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(9)) == true &&
             widget.textSpan?.toPlainText().contains(ValueFormatters.moeda(8.1)) == true);
