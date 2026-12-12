@@ -37,12 +37,17 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
   late final Future<List<LojaHorario>> _horariosFuture;
   bool? _temAgenda;
   bool? _temCardapio;
+  String _emailContato = '';
+  String _whatsappContato = '';
   Timer? _relogio;
   Loja get loja => widget.loja;
 
   @override
   void initState() {
     super.initState();
+    _emailContato = loja.emailContato;
+    _whatsappContato = loja.whatsapp;
+    _carregarContatos();
     _horariosFuture = _apiService.buscarHorariosLoja(loja.id);
     _verificarAgenda();
     _verificarCardapio();
@@ -53,6 +58,23 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
     CarteiraBadgeNotifier.atualizarItensDaLojaSelecionada(0);
     _carregarQuantidadeCarrinhoLoja();
     _carregarQuantidadeCarteiraLoja();
+  }
+
+  Future<void> _carregarContatos() async {
+    try {
+      final dados = await _apiService.buscarDadosLoja(loja.id);
+      if (!mounted) return;
+      setState(() {
+        if (dados.emailContato.trim().isNotEmpty) {
+          _emailContato = dados.emailContato;
+        }
+        if (dados.whatsapp.trim().isNotEmpty) {
+          _whatsappContato = dados.whatsapp;
+        }
+      });
+    } catch (_) {
+      // Mantém os contatos já recebidos quando a consulta falhar.
+    }
   }
 
   Future<void> _verificarAgenda() async {
@@ -755,8 +777,8 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                   ),
                 ],
                 ClubbarContactLinks(
-                  emailEstabelecimento: loja.emailContato,
-                  whatsappEstabelecimento: loja.whatsapp,
+                  emailEstabelecimento: _emailContato,
+                  whatsappEstabelecimento: _whatsappContato,
                   centralizado: true,
                   cor: Theme.of(context).colorScheme.primary,
                   titulo: 'Precisa de ajuda com seu pedido? Fale com o estabelecimento.',
