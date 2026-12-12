@@ -74,6 +74,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   int? _cardapioAtualId;
 
   final Map<int, int> quantidadesSelecionadas = {};
+  final Map<int, int> _quantidadesPromocaoBusca = {};
   final Map<int, int> _quantidadesCompreGanhe = {};
   final Set<int> produtosEmAlteracao = {};
   final Map<int, Map<String, dynamic>> _promocoesPercentuaisPorProduto = {};
@@ -180,6 +181,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       erro = null;
       semCardapioPublicado = false;
       quantidadesSelecionadas.clear();
+      _quantidadesPromocaoBusca.clear();
       _quantidadesCompreGanhe.clear();
     });
 
@@ -443,6 +445,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     int? beneficioResgateId,
     int? campanhaId,
     bool ignorarBeneficioAutomatico = false,
+    bool precoNormal = false,
     Map<int, int>? quantidadesParaResetar,
   }) async {
     if (!vendasHabilitadas) {
@@ -476,6 +479,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         beneficioResgateId: beneficioResgateId,
         campanhaId: campanhaId,
         ignorarBeneficioAutomatico: ignorarBeneficioAutomatico,
+        precoNormal: precoNormal,
       );
 
       if (!mounted) return;
@@ -1072,8 +1076,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           _estadoVazio()
                         else ...[
                           ...produtosFiltrados.expand((produto) {
-                            final percentual = double.tryParse('${_promocoesPercentuaisPorProduto[produto.produtoId]?['percentual_desconto']}') ?? 0;
-                            if (termoBusca.trim().isNotEmpty && percentual > 0 && percentual < 100) {
+                            if (termoBusca.trim().isNotEmpty && produto.vrprecoprod > 0 && _temOfertaDisponivel(produto)) {
                               return [
                                 _cardProdutoLista(produto, mostrarOfertas: true),
                                 _cardProdutoLista(produto, mostrarOfertas: false),
@@ -1101,8 +1104,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas}) {
     final exibirOfertas = mostrarOfertas ?? _categoriaOfertasSelecionada;
-    final campanhaRoletaId = mostrarOfertas == false ? null : _campanhasRoleta[produto.produtoId];
-    final temDesconto = produto.descontoativo;
+    final quantidadesCard = mostrarOfertas == true ? _quantidadesPromocaoBusca : quantidadesSelecionadas;
+    final campanhaRoletaId = exibirOfertas ? _campanhasRoleta[produto.produtoId] : null;
+    final temDesconto = exibirOfertas && produto.descontoativo;
 
     final precoAtual = temDesconto ? produto.vrprecofinal : produto.vrprecoprod;
     final campanhaCortesia = exibirOfertas || precoAtual <= 0
@@ -1117,8 +1121,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         percentualPromocao > 0 && percentualPromocao < 100;
     final precoPromocional =
         ((precoAtual * (1 - percentualPromocao / 100)) * 100).round() / 100;
-    final campanhaPacote = mostrarOfertas == false ? null : _pacotesPorProduto[produto.produtoId];
-    final campanhaCompreGanhe = mostrarOfertas == false ? null : _compreGanhePorProduto[produto.produtoId];
+    final campanhaPacote = exibirOfertas ? _pacotesPorProduto[produto.produtoId] : null;
+    final campanhaCompreGanhe = exibirOfertas ? _compreGanhePorProduto[produto.produtoId] : null;
     final quantidadePacote =
         int.tryParse('${campanhaPacote?['qtitenspacote']}') ?? 0;
     final valorPacote = double.tryParse('${campanhaPacote?['vrpacote']}') ?? 0;
@@ -1368,7 +1372,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            _controleQuantidadeProduto(produto, compacto: true),
+                            _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
                             const SizedBox(height: 4),
                             SizedBox(
                               width: exibePrazo(campanhaPercentual) ? 112 : null,
@@ -1377,6 +1381,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                 _botaoAdicionarProduto(
                                   produto,
                                   promocao: temPromocaoPercentual,
+                                  precoNormal: !exibirOfertas,
+                                  quantidades: quantidadesCard,
                                   campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
                                 ),
                               ),
@@ -1635,6 +1641,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   Widget _botaoAdicionarProduto(
     Produto produto, {
     bool promocao = false,
+    bool precoNormal = false,
+    Map<int, int>? quantidades,
     int? campanhaId,
   }) {
     final chave = _chaveItemCardapio(produto);
@@ -1649,10 +1657,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
             ? null
             : () => adicionarProdutoAoCarrinho(
                 produto,
-                quantidade: quantidadesSelecionadas[chave] ?? 1,
+                quantidade: (quantidades ?? quantidadesSelecionadas)[chave] ?? 1,
                 campanhaId: campanhaId,
-                ignorarBeneficioAutomatico: !promocao &&
-                    _promocoesPercentuaisPorProduto.containsKey(produto.produtoId),
+                ignorarBeneficioAutomatico: precoNormal,
+                precoNormal: precoNormal,
+                quantidadesParaResetar: quantidades,
               ),
         icon: const Icon(Icons.add_circle_outline, size: 16),
         label: const Text('Comprar'),

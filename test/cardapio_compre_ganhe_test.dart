@@ -61,7 +61,9 @@ void main() {
       await tester.tap(find.text('Cervejas'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
-      expect(find.byTooltip('Aumentar quantidade'), findsNWidgets(2));
+      expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
+      expect(find.text('Compre 1 e ganhe outro'), findsNothing);
+      expect(find.text('Comprar promoção'), findsNothing);
     }, () => client);
   });
 }
