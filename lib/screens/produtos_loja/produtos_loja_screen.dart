@@ -389,6 +389,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     String observacao = '',
     int? beneficioResgateId,
     int? campanhaId,
+    bool ignorarBeneficioAutomatico = false,
   }) async {
     if (!vendasHabilitadas) {
       AppSnackBar.aviso(
@@ -420,6 +421,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         observacao: observacao,
         beneficioResgateId: beneficioResgateId,
         campanhaId: campanhaId,
+        ignorarBeneficioAutomatico: ignorarBeneficioAutomatico,
       );
 
       if (!mounted) return;
@@ -1037,8 +1039,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
     final precoAtual = temDesconto ? produto.vrprecofinal : produto.vrprecoprod;
     final campanhaCortesia = _cortesiasPorProduto[produto.produtoId];
-    final campanhaPercentual =
-        _promocoesPercentuaisPorProduto[produto.produtoId];
+    final campanhaPercentual = _categoriaOfertasSelecionada
+        ? _promocoesPercentuaisPorProduto[produto.produtoId]
+        : null;
     final percentualPromocao =
         double.tryParse('${campanhaPercentual?['percentual_desconto']}') ?? 0;
     final temPromocaoPercentual =
@@ -1529,6 +1532,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 produto,
                 quantidade: quantidadesSelecionadas[chave] ?? 1,
                 campanhaId: campanhaId,
+                ignorarBeneficioAutomatico: !promocao &&
+                    _promocoesPercentuaisPorProduto.containsKey(produto.produtoId),
               ),
         icon: const Icon(Icons.add_circle_outline, size: 16),
         label: const Text('Comprar'),
