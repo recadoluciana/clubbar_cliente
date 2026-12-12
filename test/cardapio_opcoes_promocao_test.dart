@@ -108,7 +108,7 @@ void main() {
         final amarelo = find.byWidgetPredicate((widget) => widget is DecoratedBox &&
           widget.decoration is BoxDecoration &&
           (widget.decoration as BoxDecoration).color == const Color(0xFFFFD166));
-        expect(find.textContaining('Promoção:'), findsNothing);
+        if (tipo != 'PACOTE') expect(find.textContaining('Promoção:'), findsNothing);
         if (tipo != 'PACOTE') {
         expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
             lessThan(tester.getCenter(find.text('Comprar')).dy));
@@ -124,8 +124,10 @@ void main() {
           final botaoVerde = find.widgetWithText(TextButton, 'Comprar promoção');
           expect(botaoVerde, findsOneWidget);
           expect(find.textContaining('3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
-          final precoNormal = find.text(ValueFormatters.moeda(9));
+          final precoNormal = find.text('${ValueFormatters.moeda(9)} por unidade');
           expect(precoNormal, findsOneWidget);
+          expect(tester.widget<Text>(precoNormal).style!.decoration, TextDecoration.lineThrough);
+          expect(find.text('Promoção: 3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
           expect(tester.getCenter(precoNormal).dy,
               closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 8));
           expect(tester.getTopLeft(precoNormal).dy,
