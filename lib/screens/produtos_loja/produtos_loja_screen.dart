@@ -759,10 +759,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           height: 56,
           constraints: const BoxConstraints(minWidth: 62),
           decoration: BoxDecoration(
-            color: selecionada ? Colors.amber : Colors.white,
+            color: selecionada
+                ? (ofertas ? Colors.green.shade700 : Colors.amber)
+                : Colors.white,
             borderRadius: BorderRadius.circular(13),
             border: Border.all(
-              color: selecionada ? Colors.amber : Colors.grey.shade300,
+              color: selecionada
+                  ? (ofertas ? Colors.green.shade700 : Colors.amber)
+                  : Colors.grey.shade300,
             ),
             boxShadow: [
               BoxShadow(
@@ -786,7 +790,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           categoria.icone,
                         ),
                   color: ofertas
-                      ? Colors.deepOrange
+                      ? (selecionada ? Colors.white : Colors.green.shade700)
                       : CategoriaIconUtils.corPorNome(categoria.nome),
                   size: 18,
                 ),
@@ -799,7 +803,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     fontSize: 10,
                     height: 1.15,
                     fontWeight: FontWeight.w700,
-                    color: selecionada ? Colors.black : Colors.black87,
+                    color: ofertas && selecionada ? Colors.white : Colors.black87,
                   ),
                 ),
               ],

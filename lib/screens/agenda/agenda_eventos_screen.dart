@@ -295,7 +295,7 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.red,
+                                color: Colors.green.shade700,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Text(
