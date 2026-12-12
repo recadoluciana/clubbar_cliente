@@ -559,6 +559,7 @@ class ApiService {
     String? cpfparticipante,
     int? beneficioResgateId,
     int? campanhaId,
+    bool ignorarBeneficioAutomatico = false,
   }) async {
     try {
       final response = await http.post(
@@ -578,6 +579,7 @@ class ApiService {
           'cpfparticipante': cpfparticipante,
           'beneficio_resgate_id': beneficioResgateId,
           'campanha_id': campanhaId,
+          'ignorar_beneficio_automatico': ignorarBeneficioAutomatico,
         }),
       );
 
