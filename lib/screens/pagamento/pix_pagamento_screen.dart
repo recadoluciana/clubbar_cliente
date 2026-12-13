@@ -209,11 +209,9 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
         if (!mounted) return;
         CartBadgeNotifier.limpar();
         CarteiraBadgeNotifier.atualizar();
-        final navigator = Navigator.of(context);
-        final navigatorPrincipal = Navigator.of(context, rootNavigator: true);
-        final rotaPix = ModalRoute.of(context);
-        final rotaSucesso = MaterialPageRoute<void>(
-          builder: (_) => PagamentoSucessoScreen(
+        PagamentoSucessoScreen.abrir(
+          context,
+          tela: PagamentoSucessoScreen(
             sucesso: true,
             cashbackGerado:
                 double.tryParse('${response['cashback_gerado'] ?? 0}') ?? 0,
@@ -221,13 +219,6 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
             oferecerCardapio: _compraDeIngresso,
           ),
         );
-        if (identical(navigator, navigatorPrincipal)) {
-          navigator.pushReplacement(rotaSucesso);
-        } else {
-          // A confirmação permanece em tela cheia, fora do fluxo do evento.
-          navigatorPrincipal.push(rotaSucesso);
-          if (rotaPix != null) navigator.removeRoute(rotaPix);
-        }
       } else if ({'EXPIRED', 'EXPIRADO', 'EXPIRADA'}.contains(statusAtual)) {
         await _encerrarComoExpirado();
       } else if (_compraDeIngresso &&
