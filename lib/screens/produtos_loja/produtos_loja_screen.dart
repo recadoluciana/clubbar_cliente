@@ -732,6 +732,112 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     )));
   }
 
+  Widget _vitrineProdutos(List<Produto> itens) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final largura = (constraints.maxWidth - 12) / 2;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final produto in itens)
+                  SizedBox(width: largura, child: _cardProdutoVitrine(produto)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _cardProdutoVitrine(Produto produto) {
+    final imagem = produto.urlfotoproduto;
+    final descricao = _descricaoProduto(produto).trim();
+    final cortesia = produto.vrprecoprod <= 0;
+    final campanha = _cortesiasPorProduto[produto.produtoId];
+    final disponivel = campanha != null
+        ? campanha['disponivel_para_cliente'] != false
+        : produto.cortesiaDisponivel == true;
+    final alterando = produtosEmAlteracao.contains(_chaveItemCardapio(produto));
+
+    return Material(
+      color: Colors.white,
+      elevation: 2,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: () => _abrirDetalhesProduto(produto),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: imagem == null || imagem.isEmpty
+                  ? ColoredBox(color: Colors.grey.shade100,
+                      child: const Icon(Icons.fastfood_outlined, size: 48))
+                  : Image.network(imagem, fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => ColoredBox(
+                        color: Colors.grey.shade100,
+                        child: const Icon(Icons.image_not_supported_outlined, size: 48),
+                      )),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_nomeProduto(produto), maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                if (descricao.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(descricao, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
+                ],
+                const SizedBox(height: 8),
+                if (cortesia) ...[
+                  Text('Cortesia', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold)),
+                  if (campanha != null)
+                    Text('1 resgate por pessoa e por promoção.',
+                        style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800)),
+                  if (!disponivel)
+                    Text(campanha?['disponivel_para_cliente'] == false
+                        ? (campanha?['cortesia_na_carteira'] == false
+                            ? 'Você já resgatou sua cortesia nesta promoção.'
+                            : 'Você já resgatou esta cortesia.')
+                        : 'Cortesias esgotadas',
+                      style: TextStyle(fontSize: 10, color: Colors.red.shade700, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  _acoesDoProduto(
+                    produto: produto, campanhaPacote: null,
+                    campanhaPercentual: null, quantidadePacote: 0,
+                    valorPacote: 0, temPacote: false,
+                    temPromocaoPercentual: false, ehCortesia: true,
+                    cortesiaDisponivel: disponivel, resgatandoCortesia: alterando,
+                    campanhaCortesia: campanha,
+                  ),
+                ] else ...[
+                  Text(ValueFormatters.moeda(produto.vrprecoprod),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 6),
+                  _controleQuantidadeProduto(produto, compacto: true),
+                  const SizedBox(height: 6),
+                  SizedBox(width: double.infinity, child: _botaoAdicionarProduto(produto, precoNormal: true)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Produto> _produtosDaCampanha(Map<String, dynamic> campanha) {
     final ids = campanha['_grupo'] == true
         ? (campanha['itens'] as List? ?? const []).map((i) => int.tryParse('${i['produto_id']}')).toSet()
@@ -1220,7 +1326,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                               campanhaSelecionada: _campanhaSelecionada)),
                         ] else if (produtosFiltrados.isEmpty)
                           _estadoVazio()
-                        else ...[
+                        else if (termoBusca.trim().isEmpty && !_categoriaOfertasSelecionada) ...[
+                          _vitrineProdutos(produtosFiltrados),
+                          const SizedBox(height: 12),
+                          Center(child: ClubbarContactLinks(
+                            emailEstabelecimento: widget.loja.emailContato,
+                            whatsappEstabelecimento: widget.loja.whatsapp,
+                          )),
+                        ] else ...[
                           ...produtosFiltrados.expand((produto) {
                             final busca = termoBusca.trim().isNotEmpty;
                             if ((busca || _categoriaOfertasSelecionada) && _grupoDisponivel(produto)) {
