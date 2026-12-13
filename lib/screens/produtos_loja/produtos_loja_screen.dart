@@ -810,7 +810,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 if (cortesia) ...[
                   Text('Cortesia', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold)),
                   if (campanha != null)
-                    Text('1 resgate por pessoa e por promoção.',
+                    Text(campanha['permitir_novo_apos_retirada'] == true
+                        ? 'Resgate novamente após retirar a cortesia anterior.'
+                        : '1 resgate por pessoa e por promoção.',
                         style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800)),
                   if (!disponivel)
                     Text(campanha?['disponivel_para_cliente'] == false
@@ -1512,7 +1514,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                 const SizedBox(height: 2),
                                 if (campanhaCortesia != null) ...[
                                   Text(
-                                    '1 resgate por pessoa e por promoção.',
+                                    campanhaCortesia['permitir_novo_apos_retirada'] == true
+                                        ? 'Resgate novamente após retirar a cortesia anterior.'
+                                        : '1 resgate por pessoa e por promoção.',
                                     style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800),
                                   ),
                                   const SizedBox(height: 2),
