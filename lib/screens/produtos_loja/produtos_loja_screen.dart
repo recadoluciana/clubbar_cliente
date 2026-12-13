@@ -2057,7 +2057,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final restantesCortesia = int.tryParse('${campanhaCortesia?['restantes']}');
     final textoRestantes = restantesCortesia == null
         ? ''
-        : ' ($restantesCortesia ${restantesCortesia == 1 ? 'restante' : 'restantes'})';
+        : '\n($restantesCortesia ${restantesCortesia == 1 ? 'restante' : 'restantes'})';
     final botaoCortesia = ElevatedButton.icon(
       onPressed: !vendasHabilitadas || resgatandoCortesia || !cortesiaDisponivel
           ? null
@@ -2072,12 +2072,14 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               ),
             )
           : const Icon(Icons.redeem_rounded, size: 16),
-      label: FittedBox(fit: BoxFit.scaleDown, child: Text('Resgatar cortesia$textoRestantes')),
+      label: Text('Resgatar cortesia$textoRestantes', textAlign: TextAlign.center),
       style: _estiloBotaoProduto(
         fundo: Colors.green.shade700,
         texto: Colors.white,
-        tamanhoFonte: 11,
-      ),
+        tamanhoFonte: 12,
+      ).copyWith(padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      )),
     );
 
     final botaoPacote = ElevatedButton.icon(
@@ -2131,7 +2133,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           const SizedBox(height: 6),
         ],
         if (ehCortesia) ...[
-          SizedBox(width: double.infinity, height: 38, child: botaoCortesia),
+          SizedBox(width: double.infinity, child: botaoCortesia),
         ],
       ],
     );
