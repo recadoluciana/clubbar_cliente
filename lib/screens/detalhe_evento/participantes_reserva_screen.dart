@@ -411,26 +411,7 @@ class _ParticipantesReservaScreenState
   Future<void> _mostrarSucesso(bool gratuito) async {
     timer?.cancel();
     widget.onReservaConcluida?.call();
-    if (gratuito) {
-      PagamentoSucessoScreen.abrirResgate(context, tela: _telaSucesso(true));
-      return;
-    }
-    final navigator = Navigator.of(context);
-    final navigatorPrincipal = Navigator.of(context, rootNavigator: true);
-    final rotaParticipantes = ModalRoute.of(context);
-    final tela = _telaSucesso(gratuito);
-    final rotaSucesso = MaterialPageRoute<void>(builder: (_) => tela);
-
-    if (identical(navigator, navigatorPrincipal)) {
-      await navigator.pushReplacement(rotaSucesso);
-      return;
-    }
-
-    // A confirmação continua em tela cheia e o formulário concluído sai
-    // do histórico do evento, sem substituir a navegação principal.
-    final resultado = navigatorPrincipal.push(rotaSucesso);
-    if (rotaParticipantes != null) navigator.removeRoute(rotaParticipantes);
-    await resultado;
+    PagamentoSucessoScreen.abrir(context, tela: _telaSucesso(gratuito));
   }
 
   PagamentoSucessoScreen _telaSucesso(bool gratuito) => PagamentoSucessoScreen(

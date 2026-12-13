@@ -1669,23 +1669,15 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   void _abrirTelaPagamentoSucesso([Map<String, dynamic>? confirmacao]) {
     CartBadgeNotifier.limpar();
     CarteiraBadgeNotifier.atualizar();
-    final navigator = Navigator.of(context);
-    final navigatorPrincipal = Navigator.of(context, rootNavigator: true);
-    final rotaAtual = ModalRoute.of(context);
-    final rotaSucesso = MaterialPageRoute<void>(
-      builder: (_) => PagamentoSucessoScreen(
+    PagamentoSucessoScreen.abrir(
+      context,
+      tela: PagamentoSucessoScreen(
         sucesso: true,
         cashbackGerado: double.tryParse('${confirmacao?['cashback_gerado'] ?? 0}') ?? 0,
         lojaDestino: widget.loja,
         oferecerCardapio: widget.reservaIngressoId != null,
       ),
     );
-    if (identical(navigator, navigatorPrincipal)) {
-      navigator.pushReplacement(rotaSucesso);
-    } else {
-      navigatorPrincipal.push(rotaSucesso);
-      if (rotaAtual != null) navigator.removeRoute(rotaAtual);
-    }
   }
 
   Future<void> _confirmarMercadoPago(

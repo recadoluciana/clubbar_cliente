@@ -37,19 +37,20 @@ class PagamentoSucessoScreen extends StatefulWidget {
   static void abrirResgate(
     BuildContext context, {
     required PagamentoSucessoScreen tela,
+  }) => abrir(context, tela: tela);
+
+  static void abrir(
+    BuildContext context, {
+    required PagamentoSucessoScreen tela,
   }) {
-    final naNavegacaoPrincipal =
-        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
     final navigator = Navigator.of(context, rootNavigator: true);
-    // O resgate terminou: o histórico não deve reabrir a compra concluída.
+    // A operação terminou: não retornar ao fluxo de compra ou resgate.
     MainNavigationController.irParaHome();
     MainNavigationController.abrirTela(tela);
-    if (!naNavegacaoPrincipal) {
-      navigator.pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-        (_) => false,
-      );
-    }
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+      (_) => false,
+    );
   }
 
   @override
