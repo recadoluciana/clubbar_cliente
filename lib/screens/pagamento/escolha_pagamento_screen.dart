@@ -566,15 +566,18 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   }
 
   Future<void> _solicitarCpfParaPix({bool mostrarEndereco = false}) async {
+    await _solicitarCpfParaPagamento('Pix', mostrarEndereco: mostrarEndereco);
+  }
+
+  Future<void> _solicitarCpfParaPagamento(
+    String metodo, {
+    bool mostrarEndereco = false,
+  }) async {
     final atualizar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Complete seus dados'),
-        content: Text(
-          _usaMercadoPago
-              ? 'Para gerar o PIX, informe um CPF válido nos seus dados pessoais e tente novamente.'
-              : 'Para gerar o PIX, o Asaas exige um CPF válido. Atualize seus dados pessoais e tente novamente.',
-        ),
+        content: Text('Para prosseguir com $metodo, informe um CPF válido nos seus dados pessoais e tente novamente.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -626,7 +629,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
   Future<bool> _garantirEnderecoParaCartao() async {
     final perfil = await apiService.buscarMeuPerfil();
-    if (_temEnderecoCobrancaCompleto(perfil) && _temCpfValido(perfil)) {
+    final temEndereco = _temEnderecoCobrancaCompleto(perfil);
+    final temCpf = _temCpfValido(perfil);
+    if (temEndereco && temCpf) {
       return true;
     }
     if (!mounted) return false;
@@ -733,8 +738,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Informe seu CPF e endereço. Esses dados ficam salvos para as próximas compras com cartão.',
+                      Text(
+                        temCpf
+                            ? 'Para prosseguir com cartão, informe seu endereço. Esses dados ficam salvos para as próximas compras com cartão.'
+                            : temEndereco
+                                ? 'Para prosseguir com cartão, informe um CPF válido. Esses dados ficam salvos para as próximas compras com cartão.'
+                                : 'Para prosseguir com cartão, informe um CPF válido e seu endereço. Esses dados ficam salvos para as próximas compras com cartão.',
                       ),
                       const SizedBox(height: 18),
                       TextFormField(
@@ -1836,6 +1845,16 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       }
 
       if (_usaMercadoPago) {
+        final perfil = await apiService.buscarMeuPerfil();
+        if (!mounted) return;
+        if (!_temCpfValido(perfil)) {
+          await _solicitarCpfParaPagamento(
+            'cartão',
+            mostrarEndereco:
+                entregaSelecionada && !_temEnderecoCobrancaCompleto(perfil),
+          );
+          return;
+        }
         final entrega = entregaSelecionada
             ? await _enderecoEntregaDoPerfil()
             : null;
