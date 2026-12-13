@@ -720,11 +720,17 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   : Image.network(Produto.buildUrl(url)!, fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Container(color: Colors.green.shade50,
                           child: Icon(Icons.local_offer_outlined, size: 48, color: Colors.green.shade700)))),
-              Padding(padding: const EdgeInsets.all(12), child: Text(
-                nome.isEmpty ? (_emIngles ? 'Promotion' : 'Promoção') : nome,
-                maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-              )),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  height: MediaQuery.textScalerOf(context).scale(14) * 2.5,
+                  child: Text(
+                    nome.isEmpty ? (_emIngles ? 'Promotion' : 'Promoção') : nome,
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
             ]),
           ),
         );
