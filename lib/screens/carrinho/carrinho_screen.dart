@@ -94,6 +94,9 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
   bool alterandoQuantidade = false;
   bool abrindoPagamento = false;
   bool resgatandoCortesia = false;
+  bool verificandoPrecos = false;
+  bool confirmandoPrecos = false;
+  List<Map<String, dynamic>> precosPendentes = [];
   List<ItemCarrinho> itensCarrinho = [];
 
   @override
@@ -295,25 +298,14 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
           .map((e) => ItemCarrinho.fromJson(e as Map<String, dynamic>))
           .toList();
 
-      final precosAtualizados =
-          (data['precos_atualizados'] as List? ?? const []);
+      final precosAtualizados = (data['precos_atualizados'] as List? ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
       setState(() {
         itensCarrinho = lista;
+        precosPendentes = precosAtualizados;
         carregando = false;
       });
-      if (precosAtualizados.isNotEmpty && mounted) {
-        final nomes = precosAtualizados
-            .map((e) => (e as Map<String, dynamic>)['nmproduto']?.toString())
-            .whereType<String>()
-            .join(', ');
-        AppSnackBar.aviso(
-          context,
-          nomes.isEmpty
-              ? 'Os preços da compra foram atualizados para os valores atuais.'
-              : 'Preço atualizado para o valor atual: $nomes.',
-        );
-      }
     } catch (e) {
       if (!mounted) return;
 
@@ -322,6 +314,21 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
         itensCarrinho = [];
         carregando = false;
       });
+    }
+  }
+
+  Future<void> _confirmarPrecos() async {
+    if (confirmandoPrecos || carrinhoId == null || clienteId == null) return;
+    setState(() => confirmandoPrecos = true);
+    try {
+      await apiService.revisarPrecosCarrinho(carrinhoId: carrinhoId!,
+          clienteId: clienteId!, itens: precosPendentes);
+      await carregarCarrinho();
+    } catch (e) {
+      await carregarCarrinho();
+      if (mounted) AppSnackBar.aviso(context, apiService.mensagemErroAmigavel(e));
+    } finally {
+      if (mounted) setState(() => confirmandoPrecos = false);
     }
   }
 
@@ -514,7 +521,14 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
   }
 
   Future<void> abrirEscolhaPagamento() async {
-    if (abrindoPagamento || alterandoQuantidade || resgatandoCortesia) return;
+    if (abrindoPagamento || alterandoQuantidade || resgatandoCortesia || verificandoPrecos) return;
+    setState(() => verificandoPrecos = true);
+    try {
+      await carregarCarrinho();
+    } finally {
+      if (mounted) setState(() => verificandoPrecos = false);
+    }
+    if (!mounted || erro != null || precosPendentes.isNotEmpty) return;
     if (itensCarrinho.isEmpty) {
       AppSnackBar.aviso(context, 'Você ainda não selecionou produtos.');
       return;
@@ -550,6 +564,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
           ),
         ),
       );
+      if (mounted) await carregarCarrinho();
     } catch (e) {
       if (!mounted) return;
 
@@ -966,7 +981,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     return SizedBox(
       height: 42,
       child: ElevatedButton(
-        onPressed: abrindoPagamento || alterandoQuantidade || resgatandoCortesia
+        onPressed: abrindoPagamento || alterandoQuantidade || resgatandoCortesia || verificandoPrecos || precosPendentes.isNotEmpty
             ? null
             : abrirEscolhaPagamento,
         style: ElevatedButton.styleFrom(
@@ -1029,6 +1044,28 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                         if (vazio)
                           _estadoVazio()
                         else ...[
+                          if (precosPendentes.isNotEmpty)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(color: Colors.amber.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.amber.shade700)),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                const Text('Preços atualizados', style: TextStyle(fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 6),
+                                const Text('Revise os novos valores antes de continuar.'),
+                                for (final item in precosPendentes)
+                                  Padding(padding: const EdgeInsets.only(top: 6), child: Text(
+                                    '${item['nmproduto']}: ${ValueFormatters.moeda((item['preco_anterior'] as num).toDouble())} → ${ValueFormatters.moeda((item['preco_atual'] as num).toDouble())}',
+                                  )),
+                                const SizedBox(height: 8),
+                                SizedBox(width: double.infinity, child: OutlinedButton(
+                                  onPressed: confirmandoPrecos ? null : _confirmarPrecos,
+                                  child: const Text('Revisei os novos valores'),
+                                )),
+                              ]),
+                            ),
                           Padding(
                             padding: const EdgeInsets.only(top: 2, bottom: 8),
                             child: Text(

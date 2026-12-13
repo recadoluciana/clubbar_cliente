@@ -958,6 +958,20 @@ class ApiService {
     }
   }
 
+  Future<void> revisarPrecosCarrinho({required int carrinhoId, required int clienteId,
+      required List<Map<String, dynamic>> itens}) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/carrinho/$carrinhoId/revisar-precos'),
+      headers: await _headersAutenticado(),
+      body: jsonEncode({'cliente_id': clienteId, 'itens': itens.map((item) => {
+        'itcarrinho_id': item['itcarrinho_id'], 'preco_atual': item['preco_atual'],
+      }).toList()}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+  }
+
   Future<void> removerItemCarrinho({
     required int carrinhoId,
     required int produtoId,
