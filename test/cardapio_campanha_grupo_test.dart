@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('campanha com produtos e preço próprio não acumula outra promoção', (tester) async {
-    tester.view.physicalSize = const Size(500, 1200);
+    tester.view.physicalSize = const Size(320, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -75,6 +75,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pastel'), findsOneWidget);
       expect(find.text('Coxinha'), findsOneWidget);
+      final pastel = tester.getTopLeft(find.text('Pastel'));
+      final coxinha = tester.getTopLeft(find.text('Coxinha'));
+      expect(coxinha.dx, greaterThan(pastel.dx));
+      expect(coxinha.dy, pastel.dy);
+      expect(tester.takeException(), isNull);
       expect(find.text('Promoção: ${ValueFormatters.moeda(29.7)}'), findsNothing);
       expect(find.text('Calabresa'), findsOneWidget);
       expect(find.text('Promoção: ${ValueFormatters.moeda(44.9)}'), findsNothing);
@@ -88,6 +93,8 @@ void main() {
       await tester.tap(find.descendant(of: segundoCard, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
       await tester.pumpAndSettle();
       expect(envios.last['grupoitem_id'], 7);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       final cardCalabresa = find.ancestor(of: find.text('Calabresa'), matching: find.byType(Material)).first;
       await tester.ensureVisible(find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
       await tester.tap(find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
@@ -104,6 +111,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 48);
       expect(envios.last['grupoitem_id'], isNull);
+      await tester.ensureVisible(find.text('Mini porções'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Mini porções'));
       await tester.pumpAndSettle();
       expect(find.text(ValueFormatters.moeda(33)), findsOneWidget);
