@@ -1326,10 +1326,22 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           )),
                           if (_produtosDaCampanha(_campanhaSelecionada!).isEmpty) _estadoVazio()
-                          else ..._produtosDaCampanha(_campanhaSelecionada!).map((p) =>
-                            _cardProdutoLista(p, mostrarOfertas: true,
-                              somenteGrupo: _campanhaSelecionada!['_grupo'] == true,
-                              campanhaSelecionada: _campanhaSelecionada)),
+                          else Center(child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 480),
+                            child: LayoutBuilder(builder: (context, constraints) => Wrap(
+                              spacing: 12,
+                              children: [
+                                for (final p in _produtosDaCampanha(_campanhaSelecionada!))
+                                  SizedBox(
+                                    width: (constraints.maxWidth - 12) / 2,
+                                    child: _cardProdutoLista(p, mostrarOfertas: true,
+                                      compacto: true,
+                                      somenteGrupo: _campanhaSelecionada!['_grupo'] == true,
+                                      campanhaSelecionada: _campanhaSelecionada),
+                                  ),
+                              ],
+                            )),
+                          )),
                         ] else if (produtosFiltrados.isEmpty)
                           _estadoVazio()
                         else if (termoBusca.trim().isEmpty && !_categoriaOfertasSelecionada) ...[
@@ -1372,7 +1384,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
   }
 
-  Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas, bool somenteGrupo = false, Map<String, dynamic>? campanhaSelecionada}) {
+  Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas, bool somenteGrupo = false, bool compacto = false, Map<String, dynamic>? campanhaSelecionada}) {
     final exibirOfertas = mostrarOfertas ?? _categoriaOfertasSelecionada;
     final grupo = exibirOfertas && _grupoDisponivel(produto)
         ? (campanhaSelecionada?['_grupo'] == true
@@ -1631,7 +1643,38 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
                   ],
                   const SizedBox(height: 6),
-                  Row(
+                  if (compacto) ...[
+                    AspectRatio(
+                      aspectRatio: 1,
+                      child: _imagemProdutoCard(
+                        imagem: imagem,
+                        temDesconto: temDesconto,
+                        seloDesconto: seloDesconto,
+                        onTap: () => _abrirDetalhesProduto(produto),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    preco(),
+                    if (ehCortesia) informacoesCortesia(),
+                    if (!acoesCombinadas && (temPromocaoPercentual ||
+                        (!ehCortesia && !(exibirOfertas &&
+                            (campanhaCompreGanhe != null || temPacote))))) ...[
+                      const SizedBox(height: 6),
+                      _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
+                      const SizedBox(height: 6),
+                      SizedBox(width: double.infinity, child: acaoComPrazo(
+                        temPromocaoPercentual ? campanhaPercentual : null,
+                        _botaoAdicionarProduto(
+                          produto,
+                          promocao: temPromocaoPercentual || somenteGrupo,
+                          grupoItemId: somenteGrupo ? grupoItemId : null,
+                          precoNormal: !exibirOfertas || somenteGrupo,
+                          quantidades: quantidadesCard,
+                          campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
+                        ),
+                      )),
+                    ],
+                  ] else Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
