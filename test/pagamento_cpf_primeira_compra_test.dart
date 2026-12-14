@@ -24,7 +24,7 @@ void main() {
         var iniciouPagamento = false;
         var perfil = <String, dynamic>{
           'nmcliente': 'Cliente Teste', 'emailcliente': 'teste@example.com',
-          'nrcpfcliente': '', 'nrtelcliente': '11999999999',
+          'nrcpfcliente': '', 'nrtelcliente': pix && provedor == 'MERCADO_PAGO' ? null : '11999999999',
           'endcliente': 'Rua Teste', 'nrendcliente': '42',
           'bairrocliente': 'Centro', 'cepcliente': '12345678',
           'cidadecliente': 'Cidade', 'ufcliente': 'SP', 'idcidadeibge': 3550308,
@@ -72,7 +72,7 @@ void main() {
             await tester.pump(const Duration(seconds: 1));
             expect(perfil['nrcpfcliente'], '52998224725');
             expect(perfil['endcliente'], 'Rua Teste');
-            expect(perfil['nrtelcliente'], '11999999999');
+            expect(perfil['nrtelcliente'], provedor == 'MERCADO_PAGO' ? null : '11999999999');
             expect(perfil['idcidadeibge'], 3550308);
             expect(iniciouPagamento, isTrue);
             expect(find.text('Copiar código PIX'), findsOneWidget);

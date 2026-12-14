@@ -130,6 +130,17 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     );
   }
 
+  void _abrirCarteira() {
+    final naNavegacaoPrincipal =
+        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
+    MainNavigationController.irParaCarteira();
+    if (naNavegacaoPrincipal) return;
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+      (_) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sucesso = widget.sucesso;
@@ -137,6 +148,9 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
         widget.lojaDestino != null &&
         (widget.oferecerCardapio || widget.resgateCortesia || widget.tituloAppBar == 'Pagamento');
     final perguntarCardapio = widget.oferecerCardapio;
+    final compraProduto = sucesso && widget.lojaDestino != null &&
+        !widget.resgateCortesia && !widget.oferecerCardapio &&
+        widget.tituloAppBar == 'Pagamento';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
@@ -285,7 +299,27 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
 
                         const SizedBox(height: 26),
 
-                        if (oferecerCardapio) ...[
+                        if (compraProduto) ...[
+                          SizedBox(
+                            width: double.infinity,
+                            height: 54,
+                            child: ElevatedButton(
+                              onPressed: _abrirCarteira,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.amber,
+                                foregroundColor: Colors.black,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: const Text('Acesse sua carteira',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextButton(onPressed: _abrirCardapio, child: const Text('Voltar para cardápio')),
+                          TextButton(onPressed: _voltarAoApp, child: const Text('Voltar para a loja')),
+                        ] else if (oferecerCardapio) ...[
                           if (perguntarCardapio) ...[
                           Text(
                             widget.resgateCortesia
