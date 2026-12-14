@@ -1056,6 +1056,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
   bool _removendoItemSacola = false;
   bool _confirmandoSaida = false;
   Timer? _timerReservaSacola;
+  Timer? _timerFimEvento;
   DateTime? _prazoReservaSacola;
   int _segundosReservaSacola = 0;
   bool _verificandoExpiracaoSelecao = false;
@@ -1074,6 +1075,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
   @override
   void dispose() {
     _timerReservaSacola?.cancel();
+    _timerFimEvento?.cancel();
     unawaited(_cancelarReservaAoSair());
     CarteiraBadgeNotifier.refresh.removeListener(_carregarQuantidadesDaLoja);
     super.dispose();
@@ -1420,6 +1422,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
       final listaLotes = resultados[1] as List<EventoLote>;
 
       if (!mounted) return;
+      _agendarFimEvento(detalhe);
       setState(() {
         evento = detalhe;
         lotes = listaLotes;
@@ -1433,6 +1436,23 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
         carregando = false;
       });
     }
+  }
+
+  void _agendarFimEvento(EventoDetalhe detalhe) {
+    _timerFimEvento?.cancel();
+    final fim = HorarioBrasil.deTextoBrasil(detalhe.dataFim);
+    if (fim == null) return;
+    final restante = fim.difference(HorarioBrasil.agora());
+    if (restante <= Duration.zero) return;
+    const intervaloMaximo = Duration(days: 1);
+    _timerFimEvento = Timer(
+      restante > intervaloMaximo ? intervaloMaximo : restante,
+      () {
+        if (!mounted) return;
+        setState(() {});
+        _agendarFimEvento(detalhe);
+      },
+    );
   }
 
   Future<void> _verificarProdutosDisponiveis() async {
@@ -2844,6 +2864,8 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
   @override
   Widget build(BuildContext context) {
     final ev = evento;
+    final fim = HorarioBrasil.deTextoBrasil(ev?.dataFim);
+    final eventoEncerrado = fim != null && !HorarioBrasil.agora().isBefore(fim);
     final atracoesOrdenadas = [...?ev?.atracoes]
       ..sort((a, b) {
         final inicioA = DateTime.tryParse(a.inicio);
@@ -2880,6 +2902,17 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
       ),
       body: carregando
           ? const Center(child: CircularProgressIndicator())
+          : eventoEncerrado
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Este evento já terminou e não está mais disponível.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16),
+                ),
+              ),
+            )
           : erro != null || ev == null
           ? estadoErro()
           : RefreshIndicator(
