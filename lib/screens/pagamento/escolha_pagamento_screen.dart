@@ -21,6 +21,7 @@ import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../services/cep_service.dart';
 import 'pix_pagamento_screen.dart';
+import 'pix_cpf_screen.dart';
 import 'pagamento_sucesso_screen.dart';
 import '../dados_pessoais/dados_pessoais_screen.dart';
 import '../carteira/carteira_screen.dart';
@@ -1743,11 +1744,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       final perfil = await apiService.buscarMeuPerfil();
       if (!mounted) return;
       if (!_temCpfValido(perfil)) {
-        await _solicitarCpfParaPix(
-          mostrarEndereco:
-              entregaSelecionada && !_temEnderecoCobrancaCompleto(perfil),
+        final cpfSalvo = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => PixCpfScreen(loja: widget.loja, apiService: apiService),
+          ),
         );
-        return;
+        if (cpfSalvo != true || !mounted || _reservaExpirada) return;
       }
       // A escolha do parceiro pode ter acabado de ser alterada. Atualizamos
       // antes de criar a cobrança para nunca abrir o checkout anterior por
