@@ -54,6 +54,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   Timer? _fimEventoTimer;
   Timer? _viradaDiaTimer;
   Timer? _gruposTimer;
+  Timer? _cortesiasTimer;
+  bool _atualizandoCortesias = false;
   bool _eventoEncerrado = false;
   String? _validadeEvento;
   bool _emIngles = false;
@@ -111,8 +113,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final cortesia = _cortesiasPorProduto[produto.produtoId];
     final cortesiaExibida =
         cortesia != null &&
-        (cortesia['disponivel_para_cliente'] == false ||
-            cortesia['restantes'] == null ||
+        (cortesia['restantes'] == null ||
             (int.tryParse('${cortesia['restantes']}') ?? 0) > 0);
     final preco = produto.descontoativo
         ? produto.vrprecofinal
@@ -148,6 +149,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     _gruposTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && _gruposPorProduto.isNotEmpty) setState(() {});
     });
+    _cortesiasTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && !carregando && _cortesiasPorProduto.isNotEmpty) {
+        unawaited(_atualizarCortesias());
+      }
+    });
     CartBadgeNotifier.atualizarItensDaLojaSelecionada(0);
     CarteiraBadgeNotifier.atualizarItensDaLojaSelecionada(0);
     carregarQuantidadeCarrinho();
@@ -171,6 +177,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   @override
   void dispose() {
     _gruposTimer?.cancel();
+    _cortesiasTimer?.cancel();
     _fimEventoTimer?.cancel();
     _viradaDiaTimer?.cancel();
     CarteiraBadgeNotifier.refresh.removeListener(
@@ -178,6 +185,48 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
     _buscaController.dispose();
     super.dispose();
+  }
+
+  bool _cortesiaEsgotada(Map<String, dynamic> oferta) {
+    final restantes = int.tryParse('${oferta['restantes']}');
+    return oferta['tipo'] == 'CORTESIA' && restantes != null && restantes <= 0;
+  }
+
+  Future<void> _atualizarCortesias() async {
+    if (_atualizandoCortesias || _cardapioAtualId == null) return;
+    _atualizandoCortesias = true;
+    try {
+      final ofertas = await apiService.beneficiosProdutosAtivos(
+        lojaId: widget.loja.id,
+        clienteId: clienteId,
+        cardapioId: _cardapioAtualId,
+      );
+      if (!mounted || carregando) return;
+      final cortesias = ofertas.where((oferta) =>
+          oferta['tipo'] == 'CORTESIA' && !_cortesiaEsgotada(oferta)).toList();
+      setState(() {
+        _ofertasCampanhas = [
+          ..._ofertasCampanhas.where((oferta) => oferta['tipo'] != 'CORTESIA'),
+          ...cortesias,
+        ];
+        _cortesiasPorProduto.clear();
+        for (final cortesia in cortesias) {
+          final id = int.tryParse('${cortesia['produto_id']}');
+          if (id != null) _cortesiasPorProduto[id] = cortesia;
+        }
+        if (_campanhaSelecionada?['tipo'] == 'CORTESIA' &&
+            !cortesias.any((c) => c['campanha_id'] == _campanhaSelecionada?['campanha_id'])) {
+          _campanhaSelecionada = null;
+        }
+        if (!produtos.any(_temOfertaDisponivel)) {
+          _categoriaOfertasSelecionada = false;
+        }
+      });
+    } catch (_) {
+      // Mantém o cardápio disponível se a atualização temporária falhar.
+    } finally {
+      _atualizandoCortesias = false;
+    }
   }
 
   Future<void> _carregarQuantidadeCarteiraLoja() async {
@@ -261,9 +310,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         clienteId: clienteId,
         cardapioId: _cardapioAtualId,
       );
-      _ofertasCampanhas = ofertas;
+      _ofertasCampanhas = ofertas.where((oferta) => !_cortesiaEsgotada(oferta)).toList();
       if (_eventoEncerrado) return;
-      for (final oferta in ofertas) {
+      for (final oferta in _ofertasCampanhas) {
         final produtoId = int.tryParse('${oferta['produto_id']}');
         if (produtoId == null) continue;
         if (oferta['tipo'] == 'PERCENTUAL' || oferta['tipo'] == 'VALOR') {
@@ -675,7 +724,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     }
     for (final oferta in _ofertasCampanhas) {
       final id = int.tryParse('${oferta['produto_id']}');
-      if (produtos.any((p) => p.produtoId == id && _temOfertaIndividual(p))) {
+      if (!_cortesiaEsgotada(oferta) && produtos.any((p) => p.produtoId == id && _temOfertaIndividual(p))) {
         itens.add({...oferta, '_grupo': false});
       }
     }
