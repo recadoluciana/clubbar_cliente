@@ -3115,7 +3115,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                           const SizedBox(height: 4),
                           ],
                           Row(children: [
-                            Expanded(child: TextButton.icon(
+                            Expanded(child: FilledButton.icon(
                               onPressed: _produtosDisponiveis
                                   ? () => MainNavigationController.abrirTela(ProdutosLojaScreen(loja: widget.loja, eventoId: _cardapioEspecifico ? widget.eventoId : null))
                                   : null,
@@ -3128,25 +3128,32 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400)),
                                 ],
                               ),
-                              style: TextButton.styleFrom(
-                                foregroundColor: Colors.amber.shade900,
-                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.amber.shade700,
+                                foregroundColor: Colors.black,
+                                minimumSize: const Size(0, 56),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                               ),
                             )),
+                            const SizedBox(width: 8),
                             Expanded(child: Builder(builder: (context) {
                               final disponivel = lotes.any((lote) =>
                                   _ehCortesia(lote) && lote.podeComprarEm(HorarioBrasil.agora()));
-                              return TextButton.icon(
+                              return FilledButton.icon(
                                 onPressed: disponivel
                                     ? () => _abrirSelecaoIngressos(somenteCortesia: true)
                                     : null,
                                 icon: const Icon(Icons.card_giftcard_outlined, size: 18),
                                 label: Text(disponivel ? 'Resgatar cortesia' : 'Cortesia indisponível', textAlign: TextAlign.center),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Colors.green.shade700,
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.green.shade700,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size(0, 56),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                                 ),
                               );
                             })),
