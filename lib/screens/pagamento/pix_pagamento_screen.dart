@@ -442,28 +442,6 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Pagamento iniciado',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-          const Text('Aguardando pagamento'),
-          const SizedBox(height: 12),
-
-          if (_pixDeTeste) ...[
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.amber.shade50,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.amber.shade300),
-              ),
-              child: const Text(
-                'Ambiente de teste do Mercado Pago. Este QR Code valida a criação do Pix, mas não permite concluir ou aprovar o pagamento. Não use seu banco para pagá-lo. A compra só será liberada após uma confirmação válida do Mercado Pago.',
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-
           _barraExpiracao(),
           const SizedBox(height: 8),
           Text(
@@ -549,14 +527,23 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_podeAdicionarItens,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _podeAdicionarItens) {
+          unawaited(_cancelarPix(adicionarItens: false));
+        }
+      },
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F6F6),
         appBar: ClubbarAppBar(
           titulo: widget.loja.nome,
-          mostrarVoltar: !_podeAdicionarItens,
+          mostrarVoltar: true,
           mostrarSessao: false,
           onVoltar: () {
-            Navigator.pop(context);
+            if (_podeAdicionarItens) {
+              unawaited(_cancelarPix(adicionarItens: false));
+            } else {
+              Navigator.pop(context);
+            }
           },
         ),
         body: SafeArea(
@@ -601,38 +588,53 @@ class _PixPagamentoScreenState extends State<PixPagamentoScreen> {
               if (_podeAdicionarItens)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.amber,
-                      foregroundColor: Colors.black,
-                      minimumSize: const Size.fromHeight(48),
-                      textStyle: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.amber,
+                            foregroundColor: Colors.black,
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                          onPressed: _cancelandoPix
+                              ? null
+                              : () => _cancelarPix(adicionarItens: true),
+                          icon: const Icon(Icons.add_shopping_cart, size: 20),
+                          label: Text(
+                            _cancelandoPix
+                                ? 'Cancelando...'
+                                : 'Adicionar + itens',
+                          ),
+                        ),
                       ),
-                    ),
-                    onPressed: _cancelandoPix
-                        ? null
-                        : () => _cancelarPix(adicionarItens: true),
-                    icon: const Icon(Icons.add_shopping_cart),
-                    label: Text(
-                      _cancelandoPix
-                          ? 'Cancelando Pix...'
-                          : 'Adicionar + itens',
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextButton(
+                          onPressed: _cancelandoPix
+                              ? null
+                              : () => _cancelarPix(adicionarItens: false),
+                          child: const Text('Cancelar compra'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              if (_podeAdicionarItens)
-                Center(
-                  child: TextButton(
-                    onPressed: _cancelandoPix
-                        ? null
-                        : () => _cancelarPix(adicionarItens: false),
-                    child: const Text('Cancelar compra'),
+              if (_pixDeTeste)
+                Container(
+                  margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.amber.shade300),
+                  ),
+                  child: const Text(
+                    'Ambiente de teste do Mercado Pago. Este QR Code valida a criação do Pix, mas não permite concluir ou aprovar o pagamento. Não use seu banco para pagá-lo. A compra só será liberada após uma confirmação válida do Mercado Pago.',
                   ),
                 ),
-              _informacoesPagamento(),
               _areaQrCode(200, mostrarTitulo: true),
+              _informacoesPagamento(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
                 child: SelectableText(
