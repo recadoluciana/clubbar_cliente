@@ -22,17 +22,29 @@ void main() {
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(storage, (_) async => 'token');
         addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(storage, null));
         var iniciouPagamento = false;
+        var perfil = <String, dynamic>{
+          'nmcliente': 'Cliente Teste', 'emailcliente': 'teste@example.com',
+          'nrcpfcliente': '', 'nrtelcliente': '11999999999',
+          'endcliente': 'Rua Teste', 'nrendcliente': '42',
+          'bairrocliente': 'Centro', 'cepcliente': '12345678',
+          'cidadecliente': 'Cidade', 'ufcliente': 'SP', 'idcidadeibge': 3550308,
+        };
         final cliente = MockClient((request) async {
           final path = request.url.path;
           Object resposta = <String, dynamic>{};
           if (path.endsWith('/provedor')) {
             resposta = {'provedor_pagamento': provedor, 'mercado_pago_public_key': 'TEST-chave'};
           } else if (path.endsWith('/clientes/me')) {
-            resposta = {'emailcliente': 'teste@example.com', 'nrcpfcliente': ''};
+            if (request.method == 'PUT') {
+              perfil = {...perfil, ...jsonDecode(request.body) as Map<String, dynamic>};
+            }
+            resposta = perfil;
           } else if (path.endsWith('/cashback/disponivel')) {
             resposta = {'ativo': false, 'saldo_disponivel': 0, 'valor_utilizavel': 0};
-          } else if (path.contains('pagar-mercado-pago') || path.contains('checkout') || path.contains('criar-pix')) {
+          } else if (path.contains('pagar-mercado-pago') || path.endsWith('/pagamentos/pix')) {
             iniciouPagamento = true;
+            resposta = {'pagamento_id': 'pix-teste', 'status': 'PENDENTE',
+              'pix_copia_cola': 'codigo-teste', 'valor_total': 10};
           }
           return http.Response(jsonEncode(resposta), 200, headers: {'content-type': 'application/json'});
         });
@@ -45,8 +57,26 @@ void main() {
           await tester.tap(find.text(pix ? 'Pix' : 'Cartão de crédito'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.textContaining(pix ? 'Para prosseguir com Pix, informe um CPF válido' : 'Para prosseguir com cartão, informe um CPF válido'), findsOneWidget);
+          expect(find.textContaining(pix ? 'Para gerar o Pix, informe seu CPF' : 'Para prosseguir com cartão, informe um CPF válido'), findsOneWidget);
           expect(iniciouPagamento, isFalse);
+          if (pix) {
+            await tester.enterText(find.byType(TextFormField), '123');
+            await tester.tap(find.text('Gerar Pix'));
+            await tester.pump();
+            expect(find.text('Informe um CPF válido'), findsOneWidget);
+            expect(iniciouPagamento, isFalse);
+            await tester.enterText(find.byType(TextFormField), '52998224725');
+            await tester.tap(find.text('Gerar Pix'));
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+            await tester.pump(const Duration(seconds: 1));
+            expect(perfil['nrcpfcliente'], '52998224725');
+            expect(perfil['endcliente'], 'Rua Teste');
+            expect(perfil['nrtelcliente'], '11999999999');
+            expect(perfil['idcidadeibge'], 3550308);
+            expect(iniciouPagamento, isTrue);
+            expect(find.text('Copiar código PIX'), findsOneWidget);
+          }
           await tester.pumpWidget(const SizedBox.shrink());
         }, () => cliente);
       });

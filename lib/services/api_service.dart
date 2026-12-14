@@ -1272,6 +1272,7 @@ class ApiService {
     String? cep,
     String? cidade,
     String? uf,
+    int? idCidadeIbge,
   }) async {
     try {
       final response = await http.put(
@@ -1290,6 +1291,7 @@ class ApiService {
           'cepcliente': cep?.trim().isEmpty == true ? null : cep,
           'cidadecliente': cidade?.trim().isEmpty == true ? null : cidade,
           'ufcliente': uf?.trim().isEmpty == true ? null : uf,
+          'idcidadeibge': idCidadeIbge,
         }),
       );
 
