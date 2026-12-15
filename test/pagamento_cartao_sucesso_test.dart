@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/pagamento/escolha_pagamento_screen.dart';
-import 'package:clubbar_cliente/screens/pagamento/mercado_pago_card_screen.dart';
+import 'package:clubbar_cliente/screens/pagamento/mercado_pago_primeiro_cartao_screen.dart';
 import 'package:clubbar_cliente/screens/pagamento/pagamento_sucesso_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,16 +23,24 @@ void main() {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (_) async => 'token');
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, null));
       var consultas = 0;
+      final cobrancas = <Map<String, dynamic>>[];
+      final cartoesSalvos = <Map<String, dynamic>>[];
       final client = MockClient((request) async {
         final path = request.url.path;
         Object resposta = <String, dynamic>{};
         if (path.endsWith('/provedor')) {
           resposta = {'provedor_pagamento': 'MERCADO_PAGO', 'mercado_pago_public_key': 'TEST-tokenization12345'};
+        } else if (path.contains('/cartoes-globais/')) {
+          if (request.method == 'POST') {
+            cartoesSalvos.add(jsonDecode(request.body) as Map<String, dynamic>);
+          }
+          resposta = {'public_key': 'TEST-tokenization12345', 'cards': []};
         } else if (path.endsWith('/cashback/disponivel')) {
           resposta = {'ativo': false, 'saldo_disponivel': 0, 'valor_utilizavel': 0};
         } else if (path.endsWith('/clientes/me')) {
           resposta = {'emailcliente': 'teste@example.com', 'nrcpfcliente': '12345678909'};
         } else if (path.endsWith('/pagar-mercado-pago')) {
+          cobrancas.add(jsonDecode(request.body) as Map<String, dynamic>);
           resposta = {'pagamento_id': '123', 'status': aprovado ? 'APPROVED' : 'REJECTED'};
         } else if (path.endsWith('/mercado-pago/status/123')) {
           consultas++;
@@ -50,18 +58,24 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Cartão de crédito'));
         await tester.pumpAndSettle();
-        expect(find.byType(MercadoPagoCardScreen), findsOneWidget);
-        Navigator.of(tester.element(find.byType(MercadoPagoCardScreen))).pop(const MercadoPagoCardData(
-          token: 'token', paymentMethodId: 'visa', installments: 1, payerDocument: '12345678909',
-        ));
+        expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsOneWidget);
+        Navigator.of(tester.element(find.byType(MercadoPagoPrimeiroCartaoScreen))).pop({
+          'token': 'token-cobranca', 'token_para_salvar': 'token-salvar',
+          'payment_method_id': 'visa',
+          'payer': {'email': 'teste@example.com', 'identification': {'number': '12345678909'}},
+        });
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
+        expect(cobrancas, hasLength(1));
+        expect(cobrancas.single['card_token'], 'token-cobranca');
         if (aprovado) {
+          expect(cartoesSalvos.single['token'], 'token-salvar');
           expect(consultas, 1);
           expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
-          expect(find.text('Compra realizada com sucesso!'), findsOneWidget);
+          expect(find.text('Ver item comprado na sua carteira'), findsOneWidget);
           expect(tester.widget<PagamentoSucessoScreen>(find.byType(PagamentoSucessoScreen)).cashbackGerado, 0.24);
         } else {
+          expect(cartoesSalvos, isEmpty);
           expect(consultas, 0);
           expect(find.byType(PagamentoSucessoScreen), findsNothing);
         }

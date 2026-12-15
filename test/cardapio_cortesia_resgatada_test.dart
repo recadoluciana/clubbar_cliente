@@ -53,6 +53,11 @@ void main() {
           loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Copo a Copo'}),
         )));
         await tester.pumpAndSettle();
+        if (restantes == 0) {
+          expect(find.text('Promoções/Cortesias'), findsNothing);
+          expect(find.text('Resgatar cortesia'), findsNothing);
+          return;
+        }
         expect(find.text('Promoções/Cortesias'), findsOneWidget);
         await tester.tap(find.text('Chá gelado'));
         await tester.pumpAndSettle();
@@ -60,7 +65,7 @@ void main() {
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
         final textoBotao = restantes == null ? 'Resgatar cortesia' :
-            'Resgatar cortesia ($restantes ${restantes == 1 ? 'restante' : 'restantes'})';
+            'Resgatar cortesia\n($restantes ${restantes == 1 ? 'restante' : 'restantes'})';
         expect(find.text(textoBotao), findsOneWidget);
         if (restantes != null) {
           expect(find.text('$restantes ${restantes == 1 ? 'restante' : 'restantes'}'), findsNothing);
@@ -114,11 +119,11 @@ void main() {
           await tester.tap(find.widgetWithText(ElevatedButton, 'Resgatar'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
+          expect(find.text('Ver item comprado na sua carteira'), findsOneWidget);
           expect(find.byType(ConfetesCelebracao), findsOneWidget);
-          expect(find.text('Voltar ao cardápio'), findsOneWidget);
-          await tester.tap(find.text('Voltar ao cardápio'));
-          expect(MainNavigationController.telaInterna.value, isA<ProdutosLojaScreen>());
+          expect(find.text('Voltar ao cardápio'), findsNothing);
+          await tester.tap(find.text('Ver item comprado na sua carteira'));
+          expect(MainNavigationController.abaIndex.value, 2);
           await tester.pumpWidget(const SizedBox.shrink());
           MainNavigationController.irParaHome();
         }

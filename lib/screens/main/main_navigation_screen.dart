@@ -650,7 +650,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 telaInterna is DetalheEventoScreen ||
                 telaInterna is AgendaEventosScreen ||
                 telaInterna is CortesiasDisponiveisScreen ||
-                telaInterna is PagamentoSucessoScreen ||
+                (telaInterna is PagamentoSucessoScreen &&
+                    !telaInterna.sucesso) ||
                 telaInterna is CarteiraScreen ||
                 telaInterna is CarteiraFichasLojaScreen ||
                 telaInterna is CarteiraLojaScreen ||
@@ -679,7 +680,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 valueListenable: MainNavigationController.ocultarBarra,
                 builder: (context, ocultarBarra, _) =>
                     manterNavegacaoVisivel &&
-                            (!ocultarBarra || telaInterna is PagamentoSucessoScreen)
+                        (!ocultarBarra ||
+                            (telaInterna is PagamentoSucessoScreen &&
+                                !telaInterna.sucesso))
                     ? _barraNavegacao(telaInterna)
                     : const SizedBox.shrink(),
               ),

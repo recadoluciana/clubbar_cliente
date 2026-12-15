@@ -13,7 +13,7 @@ import 'package:clubbar_cliente/screens/home/home_screen.dart';
 import 'package:clubbar_cliente/screens/login/login_screen.dart';
 import 'package:clubbar_cliente/screens/main/main_navigation_screen.dart';
 import 'package:clubbar_cliente/screens/pagamento/escolha_pagamento_screen.dart';
-import 'package:clubbar_cliente/screens/pagamento/mercado_pago_card_screen.dart';
+import 'package:clubbar_cliente/screens/pagamento/mercado_pago_primeiro_cartao_screen.dart';
 import 'package:clubbar_cliente/screens/pagamento/pagamento_sucesso_screen.dart';
 import 'package:clubbar_cliente/screens/pagamento/pix_pagamento_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
@@ -288,6 +288,8 @@ void main() {
         };
       } else if (path == '/pagamentos/lojas/5/provedor') {
         resposta = {'provedor_pagamento': provedor, 'mercado_pago_public_key': 'TEST-key'};
+      } else if (path.contains('/cartoes-globais/')) {
+        resposta = {'public_key': 'TEST-key', 'cards': []};
       } else if (path == '/campanhas-doacao/vigente') {
         resposta = {'campanha': null};
       } else if (path == '/campanhas-doacao/participantes') {
@@ -452,14 +454,15 @@ void main() {
     }, setorUnico: true);
   });
 
-  testWidgets('cortesia esgotada permanece visível e desabilitada', (tester) async {
+  testWidgets('cortesia de ingresso esgotada permanece desabilitada', (tester) async {
     await executar(tester, (_) async {},
       setorUnico: true, cortesia: true, cortesiaEsgotada: true,
       horarioCortesia: '23:00', somenteDetalhes: true,
       verificarDetalhes: () {
-        final botao = find.widgetWithText(TextButton, 'Cortesia indisponível');
+        final botao = find.widgetWithText(FilledButton, 'Cortesia indisponível');
         expect(botao, findsOneWidget);
-        expect(tester.widget<TextButton>(botao).onPressed, isNull);
+        expect(tester.widget<FilledButton>(botao).onPressed, isNull);
+        expect(find.text('Resgatar cortesia'), findsNothing);
       });
   });
 
@@ -769,7 +772,7 @@ void main() {
       await tester.tapAt(tester.getTopLeft(find.widgetWithText(ElevatedButton, 'Cartão de crédito')) + const Offset(20, 12));
       await tester.pumpAndSettle();
       expect(find.text('Confirme o valor'), findsNothing);
-      expect(find.byType(MercadoPagoCardScreen), findsOneWidget);
+      expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsOneWidget);
     });
   });
 
@@ -1086,7 +1089,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      final resgatar = find.widgetWithText(TextButton, 'Resgatar cortesia');
+      final resgatar = find.widgetWithText(FilledButton, 'Resgatar cortesia');
       await tester.ensureVisible(resgatar);
       await tester.tap(resgatar);
       await tester.pumpAndSettle();
@@ -1187,9 +1190,9 @@ void main() {
       expect(corpo['quantidade'], 1);
       expect(corpo['participante']['cpf'], '12345678909');
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-      expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
+      expect(find.text('Ver item comprado na sua carteira'), findsOneWidget);
       expect(find.byType(ConfetesCelebracao), findsOneWidget);
-      expect(find.text('Ingresso disponível em sua carteira.'), findsOneWidget);
+      expect(find.text('Ver minha compra'), findsNWidgets(2));
       expect(requests.where((r) => r.url.path == '/eventos/10/lotes'), hasLength(consultasLotes));
     }, cortesia: true);
   });
@@ -1239,7 +1242,7 @@ void main() {
       await tester.pump();
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/resgate-cortesia'), hasLength(1));
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-      expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
+      expect(find.text('Ver item comprado na sua carteira'), findsOneWidget);
     }, cortesia: true, cortesiaComPrecoIncorreto: true);
   });
 
@@ -1442,7 +1445,7 @@ void main() {
               expect(find.text(item), findsOneWidget);
             }
             expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
-            expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
+            expect(find.text('Ver item comprado na sua carteira'), findsOneWidget);
             expect(find.text('Festival'), findsOneWidget);
             expect(find.text('🎉'), findsOneWidget);
             expect(
@@ -1540,7 +1543,7 @@ void main() {
               await tester.pumpAndSettle();
               expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
               expect(
-                find.text('Compra realizada com sucesso!'),
+                find.text('Ver item comprado na sua carteira'),
                 findsOneWidget,
               );
               expect(
