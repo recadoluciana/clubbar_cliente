@@ -56,7 +56,8 @@ class _LoginScreenState extends State<LoginScreen> {
   StreamSubscription<GoogleSignInAccount?>? _assinaturaGoogle;
   // A configuração do botão oficial tem identidade própria: recriá-la a cada
   // build desmonta o elemento do Google e pode fazer o botão piscar.
-  late final Widget _botaoGoogleWeb = botaoGoogleWeb();
+  Widget? _botaoGoogleWeb;
+  double? _larguraBotaoGoogle;
 
   void _liberarFocoSenha() {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -452,10 +453,17 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _opcaoGoogle() {
     if (kIsWeb) {
       if (_googleWebPronto) {
-        return IgnorePointer(
-          ignoring: carregandoSocial || carregando,
-          child: _botaoGoogleWeb,
-        );
+        return LayoutBuilder(builder: (context, constraints) {
+          final largura = constraints.maxWidth.clamp(1.0, 400.0);
+          if (_botaoGoogleWeb == null || _larguraBotaoGoogle != largura) {
+            _larguraBotaoGoogle = largura;
+            _botaoGoogleWeb = botaoGoogleWeb(largura: largura);
+          }
+          return IgnorePointer(
+            ignoring: carregandoSocial || carregando,
+            child: Center(child: _botaoGoogleWeb!),
+          );
+        });
       }
       return OutlinedButton(
         onPressed: carregandoSocial || carregando || _preparandoGoogleWeb
@@ -570,7 +578,7 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
+              constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -584,7 +592,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Já tem uma conta com e-mail e senha? Informe seus dados para entrar.',
+                    'Já se cadastrou no Clubbar? Informe seus dados para entrar.',
                     style: TextStyle(
                       fontSize: 15,
                       height: 1.4,
@@ -729,16 +737,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         : _abrirCadastro,
                     style: _estiloOpcao(),
                     icon: const Icon(Icons.mail_outline_rounded, size: 22),
-                    label: const Text(
-                      'Criar conta com e-mail',
-                      textAlign: TextAlign.center,
+                    label: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Criar conta com e-mail', textAlign: TextAlign.center),
+                        const SizedBox(height: 3),
+                        Text('Sem precisar de uma conta Google ou Apple.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey.shade700,
+                            fontSize: 12, fontWeight: FontWeight.normal)),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Sem precisar de uma conta Google ou Apple.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
                   ),
                   const SizedBox(height: 24),
                   _linksLegais(),
