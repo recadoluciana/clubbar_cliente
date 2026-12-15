@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Home mostra card compacto com cortesias do evento', (
+  testWidgets('Home mostra banner e atualiza o estabelecimento ao navegar', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -42,7 +42,17 @@ void main() {
             'dtinicioevento': '2099-12-31T20:00:00',
             'nmlocalevento': 'Casa',
             'nmloja': 'Bar',
-            'atracoes': [{'atracao_id': 1, 'nmatracao': 'Banda Teste'}],
+            'urlaudioevento': 'https://example.com/audio.mp3',
+            'atracoes': [
+              {'atracao_id': 1, 'nmatracao': 'Banda Teste'},
+            ],
+          },
+          {
+            'evento_id': 6,
+            'loja_id': 8,
+            'nmtituloevento': 'Outro evento',
+            'dtinicioevento': '2099-12-31T21:00:00',
+            'nmloja': 'Outro bar',
           },
         ];
       } else if (path == '/eventos/5/lotes') {
@@ -87,23 +97,37 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Festa de teste com título comprido'), findsOneWidget);
-      expect(find.text('CORTESIA DE INGRESSO'), findsOneWidget);
-      expect(find.text('CORTESIA DE PRODUTO'), findsOneWidget);
-      expect(find.text('Banda Teste'), findsOneWidget);
-      expect(find.descendant(of: find.byType(PageView), matching: find.text('Bar')), findsOneWidget);
-      expect(tester.getTopLeft(find.text('Bar')).dy,
-          lessThan(tester.getTopLeft(find.text('Festa de teste com título comprido')).dy));
-      expect(tester.getTopRight(find.text('Bar')).dx,
-          greaterThan(tester.getTopRight(find.text('Banda Teste')).dx));
-      expect(tester.getTopLeft(find.text('Banda Teste')).dx,
-          greaterThanOrEqualTo(tester.getTopLeft(find.text('Festa de teste com título comprido')).dx));
-      expect(tester.getTopLeft(find.text('Banda Teste')).dy,
-          greaterThan(tester.getTopLeft(find.text('CORTESIA DE PRODUTO')).dy));
-      expect(requisicoes.any((url) => url.path == '/lojas/7/cardapio-publicado' && url.queryParameters['evento_id'] == '5'), isTrue);
-      expect(requisicoes.any((url) => url.path == '/beneficios-produtos/lojas/7/ofertas' && url.queryParameters['cardapio_id'] == '11'), isTrue);
       final pagina = find.byType(PageView);
       expect(tester.getSize(pagina).height, 210);
+      expect(find.text('Festa de teste com título comprido'), findsNothing);
+      expect(find.text('Bar'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('Bar')).dy,
+        lessThanOrEqualTo(tester.getTopLeft(pagina).dy),
+      );
+      final anterior = find.bySemanticsLabel('Evento anterior');
+      final proximo = find.bySemanticsLabel('Próximo evento');
+      expect(
+        tester.getCenter(anterior).dy,
+        closeTo(tester.getCenter(pagina).dy, 1),
+      );
+      expect(
+        tester.getCenter(proximo).dy,
+        closeTo(tester.getCenter(pagina).dy, 1),
+      );
+      expect(
+        tester.getCenter(anterior).dx,
+        lessThan(tester.getCenter(proximo).dx),
+      );
+      final som = find.byTooltip('Ativar som dos eventos');
+      expect(
+        tester.getCenter(som).dx,
+        greaterThan(tester.getCenter(pagina).dx),
+      );
+      await tester.tap(proximo);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Outro bar'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);

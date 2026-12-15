@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 import '../../models/evento.dart';
-import '../../models/evento_lote.dart';
 import '../../models/loja.dart';
 import '../../models/loja_horario.dart';
 import '../../models/produto.dart';
@@ -21,7 +19,6 @@ import '../produtos_loja/produto_compartilhado_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
-import 'indicacao_ingressos_evento.dart';
 import 'controle_audio_carrossel.dart';
 import 'reprodutor_web.dart';
 
@@ -32,7 +29,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
+class _HomeScreenState extends State<HomeScreen>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   final authStorage = AuthStorage();
   final apiService = ApiService();
 
@@ -42,8 +40,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   Timer? _timer;
   Timer? _timerHorarios;
   final Map<int, Future<List<LojaHorario>>> _horariosLojas = {};
-  final Map<int, Future<List<EventoLote>>> _lotesEventos = {};
-  final Map<int, Future<bool>> _cortesiasProdutosEventos = {};
   bool _abrindoLoja = false;
   late final AnimationController _animacaoCortesias;
   late final Animation<double> _opacidadeCortesias;
@@ -54,9 +50,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   StreamSubscription<void>? _fimNarracao;
   bool _narrando = false;
   late final ControleAudioCarrossel _controleAudio = ControleAudioCarrossel(
-    tocar: (url) => _reprodutorWeb?.tocarMusica(url) ?? _reprodutor.play(UrlSource(url)),
+    tocar: (url) =>
+        _reprodutorWeb?.tocarMusica(url) ?? _reprodutor.play(UrlSource(url)),
     parar: () => _reprodutorWeb?.pararMusica() ?? _reprodutor.stop(),
-    definirVolume: (valor) => _reprodutorWeb?.definirVolume(valor) ?? _reprodutor.setVolume(valor),
+    definirVolume: (valor) =>
+        _reprodutorWeb?.definirVolume(valor) ?? _reprodutor.setVolume(valor),
     pararNarracao: () async {
       _narrando = false;
       if (_reprodutorWeb != null) {
@@ -121,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     MainNavigationController.telaInterna.addListener(_verificarNavegacao);
     MainNavigationController.abaIndex.addListener(_verificarNavegacao);
     _timerHorarios = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() { _lotesEventos.clear(); _cortesiasProdutosEventos.clear(); });
+      if (mounted) setState(() {});
     });
     _animacaoCortesias = AnimationController(
       vsync: this,
@@ -136,8 +134,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   Future<void> carregarHome() async {
     setState(() {
       _horariosLojas.clear();
-      _lotesEventos.clear();
-      _cortesiasProdutosEventos.clear();
       carregando = true;
       erro = null;
       erroEventos = null;
@@ -364,11 +360,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     WidgetsBinding.instance.removeObserver(this);
     MainNavigationController.telaInterna.removeListener(_verificarNavegacao);
     MainNavigationController.abaIndex.removeListener(_verificarNavegacao);
-    _controleAudio.encerrar().whenComplete(() async {
-      await _reprodutor.dispose();
-      await _vozEvento.dispose();
-      await _reprodutorWeb?.encerrar();
-    }).catchError((Object _) {});
+    _controleAudio
+        .encerrar()
+        .whenComplete(() async {
+          await _reprodutor.dispose();
+          await _vozEvento.dispose();
+          await _reprodutorWeb?.encerrar();
+        })
+        .catchError((Object _) {});
     _timer?.cancel();
     _timerHorarios?.cancel();
     _animacaoCortesias.dispose();
@@ -400,11 +399,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   Future<void> _tocarEventoAtual() {
     final itens = destaquesFiltrados;
     final url = _paginaAtual < itens.length ? itens[_paginaAtual].audioUrl : '';
-    final narracao = _paginaAtual < itens.length ? itens[_paginaAtual].narracaoUrl : '';
-    return _controleAudio.selecionar(url, narracao: narracao).catchError((Object _) {
-        if (mounted && _somAtivo) {
-          AppSnackBar.erro(context, 'Não foi possível reproduzir o áudio deste evento. O som continua ativado.');
-        }
+    final narracao = _paginaAtual < itens.length
+        ? itens[_paginaAtual].narracaoUrl
+        : '';
+    return _controleAudio.selecionar(url, narracao: narracao).catchError((
+      Object _,
+    ) {
+      if (mounted && _somAtivo) {
+        AppSnackBar.erro(
+          context,
+          'Não foi possível reproduzir o áudio deste evento. O som continua ativado.',
+        );
+      }
     });
   }
 
@@ -470,18 +476,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     );
   }
 
-  String formatarDataEvento(String valor) {
-    if (valor.trim().isEmpty) return 'Data não informada';
-
-    try {
-      final data = HorarioBrasil.deTextoBrasil(valor);
-      if (data == null) return valor;
-      return DateFormat('dd/MM/yyyy - HH:mm').format(data);
-    } catch (_) {
-      return valor;
-    }
-  }
-
   Widget _imagemSegura({
     required String url,
     required double width,
@@ -535,100 +529,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     );
   }
 
-  Future<bool> _temCortesiaProduto(Evento evento) async {
-    try {
-      Map<String, dynamic> cardapio;
-      try {
-        cardapio = await apiService.buscarCardapioPublicado(evento.lojaId, eventoId: evento.id);
-      } catch (_) {
-        cardapio = await apiService.buscarCardapioPublicado(evento.lojaId);
-      }
-      final id = int.tryParse('${cardapio['cardapio_id']}');
-      final ofertas = await apiService.beneficiosProdutosAtivos(lojaId: evento.lojaId, cardapioId: id);
-      return cardapioTemCortesiaProduto(cardapio, ofertas);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Widget _avisoCortesia(String texto) => Padding(
-    padding: const EdgeInsets.only(top: 3),
-    child: Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: Color(0xFF75E29A), fontSize: 11,
-        fontWeight: FontWeight.w700)),
-  );
-
-  Widget _atracoesDoEvento(Evento evento) {
-    final atracoesVisiveis = evento.atracoes
-        .where((atracao) => atracao.nome.isNotEmpty)
-        .take(3)
-        .toList();
-    if (atracoesVisiveis.isEmpty) return const SizedBox.shrink();
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final atracao in atracoesVisiveis) ...[
-            Container(
-              constraints: const BoxConstraints(maxWidth: 138),
-              padding: const EdgeInsets.fromLTRB(3, 2, 7, 2),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.68),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ClipOval(
-                    child: _imagemSegura(
-                      url: atracao.imagemUrl,
-                      width: 18,
-                      height: 18,
-                      fallbackIcon: Icons.music_note_rounded,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      atracao.nome,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-          ],
-          if (evento.atracoes.length > atracoesVisiveis.length)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.68),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '+${evento.atracoes.length - atracoesVisiveis.length}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _secaoTitulo(String titulo, IconData icone, {Color? corIcone}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -636,10 +536,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
         children: [
           Icon(icone, size: 20, color: corIcone),
           const SizedBox(width: 7),
-          Expanded(child: Text(
-            titulo,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          Expanded(
+            child: Text(
+              titulo,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -803,8 +704,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   }
 
   Widget _tituloEventosEmDestaque() {
+    final itens = destaquesFiltrados;
+    final nomeLoja = itens.isEmpty
+        ? ''
+        : itens[_paginaAtual.clamp(0, itens.length - 1)].nomeLoja.trim();
     return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 7),
+      padding: const EdgeInsets.only(left: 16, right: 14),
       child: Row(
         children: [
           const Icon(Icons.celebration_outlined, size: 20),
@@ -815,6 +720,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
+          if (nomeLoja.isNotEmpty)
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black87,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Text(
+                  nomeLoja,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1224,188 +1152,170 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                         child: SizedBox(
                           width: min(MediaQuery.sizeOf(context).width, 734),
                           child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                        height: 210,
-                        child: Stack(
-                          children: [
-                            PageView.builder(
-                              controller: _pageController,
-                              itemCount: destaquesFiltrados.length,
-                              onPageChanged: (index) {
-                                setState(() {
-                                  _paginaAtual = index;
-                                });
-                                if (_somAtivo) _tocarEventoAtual();
-                              },
-                              itemBuilder: (context, index) {
-                                final evento = destaquesFiltrados[index];
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeInOut,
+                            height: 210,
+                            child: Stack(
+                              children: [
+                                PageView.builder(
+                                  controller: _pageController,
+                                  itemCount: destaquesFiltrados.length,
+                                  onPageChanged: (index) {
+                                    setState(() {
+                                      _paginaAtual = index;
+                                    });
+                                    if (_somAtivo) _tocarEventoAtual();
+                                  },
+                                  itemBuilder: (context, index) {
+                                    final evento = destaquesFiltrados[index];
 
-                                final loja = _lojaDoEvento(evento);
-                                return GestureDetector(
-                                  onTap: () => _abrirEvento(evento, loja),
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black,
-                                      borderRadius: BorderRadius.circular(21),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.14,
-                                          ),
-                                          blurRadius: 14,
-                                          offset: const Offset(0, 7),
+                                    final loja = _lojaDoEvento(evento);
+                                    return GestureDetector(
+                                      onTap: () => _abrirEvento(evento, loja),
+                                      child: Container(
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 7,
                                         ),
-                                      ],
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(21),
-                                      child: Row(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                                        children: [
-                                          Expanded(
-                                            flex: 4,
-                                            child: Stack(fit: StackFit.expand, children: [
-                                              Opacity(opacity: .25, child: _imagemSegura(
-                                                url: evento.bannerUrl, width: double.infinity,
-                                                height: double.infinity, fallbackIcon: Icons.image_not_supported,
-                                                fit: BoxFit.cover)),
-                                              _imagemSegura(url: evento.bannerUrl,
-                                                width: double.infinity, height: double.infinity,
-                                                fallbackIcon: Icons.image_not_supported, fit: BoxFit.contain),
-                                            ]),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black,
+                                          borderRadius: BorderRadius.circular(
+                                            21,
                                           ),
-                                          Expanded(
-                                            flex: 6,
-                                            child: Padding(
-                                              padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-                                              child: Column(children: [
-                                                if (evento.nomeLoja.isNotEmpty)
-                                                  Align(alignment: Alignment.topRight, child: Container(
-                                                    constraints: const BoxConstraints(maxWidth: 160),
-                                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                                    decoration: BoxDecoration(color: Colors.white24,
-                                                      borderRadius: BorderRadius.circular(22)),
-                                                    child: Text(evento.nomeLoja, maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                      style: const TextStyle(color: Colors.white, fontSize: 11,
-                                                        fontWeight: FontWeight.w700)),
-                                                  )),
-                                                Expanded(child: LayoutBuilder(builder: (context, constraints) => FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                alignment: Alignment.centerLeft,
-                                                child: SizedBox(width: constraints.maxWidth, child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(evento.titulo, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                                                  const SizedBox(height: 4),
-                                                  Text(formatarDataEvento(evento.data), maxLines: 1, overflow: TextOverflow.ellipsis,
-                                                    style: TextStyle(color: Colors.grey.shade200, fontSize: 12)),
-                                                  const SizedBox(height: 3),
-                                                  Text(evento.local.isEmpty ? 'Local não informado' : evento.local,
-                                                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                                                    style: TextStyle(color: Colors.grey.shade300, fontSize: 12)),
-                                                  FutureBuilder<List<EventoLote>>(
-                                                    future: _lotesEventos.putIfAbsent(evento.id, () => apiService.buscarLotesDoEvento(evento.id)),
-                                                    builder: (context, snapshot) {
-                                                      if (!snapshot.hasData || snapshot.hasError) return const SizedBox.shrink();
-                                                      final texto = indicacaoIngressosEvento(snapshot.data!, HorarioBrasil.agora());
-                                                      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                                        const SizedBox(height: 3),
-                                                        Text(texto, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-                                                        if (eventoTemCortesiaIngresso(snapshot.data!, HorarioBrasil.agora()))
-                                                          _avisoCortesia('CORTESIA DE INGRESSO'),
-                                                      ]);
-                                                    },
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.14,
+                                              ),
+                                              blurRadius: 14,
+                                              offset: const Offset(0, 7),
+                                            ),
+                                          ],
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            21,
+                                          ),
+                                          child: Semantics(
+                                            button: true,
+                                            label: evento.titulo,
+                                            child: Stack(
+                                              fit: StackFit.expand,
+                                              children: [
+                                                Opacity(
+                                                  opacity: .6,
+                                                  child: _imagemSegura(
+                                                    url: evento.bannerUrl,
+                                                    width: double.infinity,
+                                                    height: double.infinity,
+                                                    fallbackIcon: Icons
+                                                        .image_not_supported,
+                                                    fit: BoxFit.cover,
                                                   ),
-                                                  FutureBuilder<bool>(
-                                                    future: _cortesiasProdutosEventos.putIfAbsent(evento.id, () => _temCortesiaProduto(evento)),
-                                                    builder: (context, snapshot) => snapshot.data == true
-                                                        ? _avisoCortesia('CORTESIA DE PRODUTO') : const SizedBox.shrink(),
-                                                  ),
-                                                  if (evento.atracoes.isNotEmpty) ...[
-                                                    const SizedBox(height: 4),
-                                                    _atracoesDoEvento(evento),
-                                                  ],
-                                                ],
-                                              )),
-                                              ))),
-                                              ]),
+                                                ),
+                                                _imagemSegura(
+                                                  url: evento.bannerUrl,
+                                                  width: double.infinity,
+                                                  height: double.infinity,
+                                                  fallbackIcon:
+                                                      Icons.image_not_supported,
+                                                  fit: BoxFit.contain,
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                        ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                if (destaquesFiltrados.any(
+                                  (evento) =>
+                                      evento.audioUrl.isNotEmpty ||
+                                      evento.narracaoUrl.isNotEmpty,
+                                ))
+                                  Positioned(
+                                    right: 12,
+                                    top: 6,
+                                    child: Material(
+                                      color: Colors.black54,
+                                      shape: const CircleBorder(),
+                                      child: IconButton(
+                                        tooltip: _somAtivo
+                                            ? 'Desativar som'
+                                            : 'Ativar som dos eventos',
+                                        icon: Icon(
+                                          _somAtivo
+                                              ? Icons.volume_up
+                                              : Icons.volume_off,
+                                          color: Colors.white,
+                                        ),
+                                        onPressed: () {
+                                          if (_somAtivo) {
+                                            _silenciar();
+                                          } else {
+                                            _reprodutorWeb?.ativar();
+                                            setState(() => _somAtivo = true);
+                                            iniciarCarousel();
+                                            _tocarEventoAtual();
+                                          }
+                                        },
                                       ),
                                     ),
                                   ),
-                                );
-                              },
+                                if (_somAtivo &&
+                                    _paginaAtual < destaquesFiltrados.length &&
+                                    destaquesFiltrados[_paginaAtual]
+                                        .narracaoUrl
+                                        .isNotEmpty)
+                                  Positioned(
+                                    right: 55,
+                                    top: 16,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black87,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Text(
+                                        'Voz gerada por IA',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (destaquesFiltrados.length > 1) ...[
+                                  Positioned(
+                                    left: 12,
+                                    top: 0,
+                                    bottom: 0,
+                                    child: Center(
+                                      child: _setaCarrossel(
+                                        icone: Icons.chevron_left_rounded,
+                                        descricao: 'Evento anterior',
+                                        onPressed: () => _moverCarrossel(-1),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: 12,
+                                    top: 0,
+                                    bottom: 0,
+                                    child: Center(
+                                      child: _setaCarrossel(
+                                        icone: Icons.chevron_right_rounded,
+                                        descricao: 'Próximo evento',
+                                        onPressed: () => _moverCarrossel(1),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                            if (destaquesFiltrados.any((evento) => evento.audioUrl.isNotEmpty || evento.narracaoUrl.isNotEmpty))
-                              Positioned(
-                                left: 12,
-                                top: 6,
-                                child: Material(
-                                  color: Colors.black54,
-                                  shape: const CircleBorder(),
-                                  child: IconButton(
-                                    tooltip: _somAtivo ? 'Desativar som' : 'Ativar som dos eventos',
-                                    icon: Icon(_somAtivo ? Icons.volume_up : Icons.volume_off, color: Colors.white),
-                                    onPressed: () {
-                                      if (_somAtivo) {
-                                        _silenciar();
-                                      } else {
-                                        _reprodutorWeb?.ativar();
-                                        setState(() => _somAtivo = true);
-                                        iniciarCarousel();
-                                        _tocarEventoAtual();
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ),
-                            if (_somAtivo && _paginaAtual < destaquesFiltrados.length &&
-                                destaquesFiltrados[_paginaAtual].narracaoUrl.isNotEmpty)
-                              Positioned(
-                                left: 55, top: 16,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                  decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(8)),
-                                  child: const Text('Voz gerada por IA', style: TextStyle(color: Colors.white, fontSize: 10)),
-                                ),
-                              ),
-                            if (destaquesFiltrados.length > 1) ...[
-                              Positioned(
-                                left: 12,
-                                bottom: 8,
-                                child: Center(
-                                  child: _setaCarrossel(
-                                    icone: Icons.chevron_left_rounded,
-                                    descricao: 'Evento anterior',
-                                    onPressed: () => _moverCarrossel(-1),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                left: 52,
-                                bottom: 8,
-                                child: Center(
-                                  child: _setaCarrossel(
-                                    icone: Icons.chevron_right_rounded,
-                                    descricao: 'Próximo evento',
-                                    onPressed: () => _moverCarrossel(1),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
                           ),
                         ),
                       ),
