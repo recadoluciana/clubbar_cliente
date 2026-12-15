@@ -43,12 +43,14 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final senhaController = TextEditingController();
   final senhaFocusNode = FocusNode();
+  final _chaveFormularioEmail = GlobalKey();
 
   final apiService = ApiService();
   final authStorage = AuthStorage();
 
   bool carregando = false;
   bool obscureSenha = true;
+  bool _mostrarEntradaEmail = false;
   bool carregandoSocial = false;
   bool _preparandoGoogleWeb = false;
   bool _googleWebPronto = false;
@@ -427,6 +429,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     _liberarFocoSenha();
     if (ok == true) {
+      setState(() => _mostrarEntradaEmail = true);
       AppSnackBar.aviso(context, 'Agora faça login para continuar.');
     }
   }
@@ -453,17 +456,19 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _opcaoGoogle() {
     if (kIsWeb) {
       if (_googleWebPronto) {
-        return LayoutBuilder(builder: (context, constraints) {
-          final largura = constraints.maxWidth.clamp(1.0, 400.0);
-          if (_botaoGoogleWeb == null || _larguraBotaoGoogle != largura) {
-            _larguraBotaoGoogle = largura;
-            _botaoGoogleWeb = botaoGoogleWeb(largura: largura);
-          }
-          return IgnorePointer(
-            ignoring: carregandoSocial || carregando,
-            child: Center(child: _botaoGoogleWeb!),
-          );
-        });
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final largura = constraints.maxWidth.clamp(1.0, 400.0);
+            if (_botaoGoogleWeb == null || _larguraBotaoGoogle != largura) {
+              _larguraBotaoGoogle = largura;
+              _botaoGoogleWeb = botaoGoogleWeb(largura: largura);
+            }
+            return IgnorePointer(
+              ignoring: carregandoSocial || carregando,
+              child: Center(child: _botaoGoogleWeb!),
+            );
+          },
+        );
       }
       return OutlinedButton(
         onPressed: carregandoSocial || carregando || _preparandoGoogleWeb
@@ -504,6 +509,93 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+
+  Widget _formularioEmail() => Column(
+    key: _chaveFormularioEmail,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 12),
+      TextField(
+        controller: emailController,
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.email],
+        onSubmitted: (_) => senhaFocusNode.requestFocus(),
+        decoration: campoDecoracao(label: 'E-mail', icon: Icons.email_outlined),
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: senhaController,
+        focusNode: senhaFocusNode,
+        obscureText: obscureSenha,
+        autofillHints: const [AutofillHints.password],
+        decoration: campoDecoracao(
+          label: 'Senha',
+          icon: Icons.lock_outline,
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (senhaController.text.isNotEmpty)
+                IconButton(
+                  tooltip: 'Limpar senha',
+                  onPressed: () {
+                    senhaController.clear();
+                    setState(() {});
+                    senhaFocusNode.requestFocus();
+                  },
+                  icon: const Icon(Icons.clear_rounded),
+                ),
+              IconButton(
+                tooltip: obscureSenha ? 'Mostrar senha' : 'Ocultar senha',
+                onPressed: () => setState(() => obscureSenha = !obscureSenha),
+                icon: Icon(
+                  obscureSenha
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+              ),
+            ],
+          ),
+        ),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => fazerLogin(),
+      ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: carregando ? null : _abrirRecuperacaoSenha,
+          child: const Text('Esqueceu a senha?'),
+        ),
+      ),
+      SizedBox(
+        height: 52,
+        child: ElevatedButton(
+          onPressed: carregando || carregandoSocial ? null : fazerLogin,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.amber,
+            foregroundColor: Colors.black,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          child: carregando
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.6,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                  ),
+                )
+              : const Text(
+                  'Entrar',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+        ),
+      ),
+    ],
+  );
 
   Widget _linksLegais() => Wrap(
     alignment: WrapAlignment.center,
@@ -583,7 +675,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Seja bem-vindo!',
+                    'Entre no Clubbar',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
@@ -591,128 +683,48 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Já se cadastrou no Clubbar? Informe seus dados para entrar.',
+                  const Text(
+                    'Para fazer seu pedido, entre ou crie uma conta.',
                     style: TextStyle(
                       fontSize: 15,
                       height: 1.4,
-                      color: Colors.grey.shade700,
+                      color: Color(0xFF55514C),
                     ),
                   ),
                   const SizedBox(height: 20),
-                  TextField(
-                    controller: emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    onSubmitted: (_) => senhaFocusNode.requestFocus(),
-                    decoration: campoDecoracao(
-                      label: 'E-mail',
-                      icon: Icons.email_outlined,
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF4D1),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: senhaController,
-                    focusNode: senhaFocusNode,
-                    obscureText: obscureSenha,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: campoDecoracao(
-                      label: 'Senha',
-                      icon: Icons.lock_outline,
-                      suffixIcon: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (senhaController.text.isNotEmpty)
-                            IconButton(
-                              tooltip: 'Limpar senha',
-                              onPressed: () {
-                                senhaController.clear();
-                                setState(() {});
-                                senhaFocusNode.requestFocus();
-                              },
-                              icon: const Icon(Icons.clear_rounded),
-                            ),
-                          IconButton(
-                            tooltip: obscureSenha
-                                ? 'Mostrar senha'
-                                : 'Ocultar senha',
-                            onPressed: () =>
-                                setState(() => obscureSenha = !obscureSenha),
-                            icon: Icon(
-                              obscureSenha
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.account_balance_wallet_outlined,
+                          color: Color(0xFF835900),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Assim, suas compras e fichas ficam guardadas na sua carteira.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              height: 1.35,
+                              color: Color(0xFF533B00),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) => fazerLogin(),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: carregando ? null : _abrirRecuperacaoSenha,
-                      child: const Text('Esqueceu a senha?'),
-                    ),
-                  ),
-                  SizedBox(
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: carregando || carregandoSocial
-                          ? null
-                          : fazerLogin,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.amber,
-                        foregroundColor: Colors.black,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
                         ),
-                      ),
-                      child: carregando
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.6,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.black,
-                                ),
-                              ),
-                            )
-                          : const Text(
-                              'Entrar',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  Divider(color: Colors.grey.shade300),
                   const SizedBox(height: 16),
                   const Text(
-                    'Ainda não tem conta?',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1D1B18),
-                    ),
+                    'Como você quer entrar?',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Escolha uma opção para se cadastrar. Se já usou Google ou Apple, entre pela mesma opção.',
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.4,
-                      color: Colors.grey.shade700,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _opcaoGoogle(),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -726,7 +738,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: Colors.black,
                     ),
                     label: const Text(
-                      'Cadastrar ou entrar com Apple',
+                      'Continuar com Apple',
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -734,22 +746,57 @@ class _LoginScreenState extends State<LoginScreen> {
                   OutlinedButton.icon(
                     onPressed: carregandoSocial || carregando
                         ? null
-                        : _abrirCadastro,
+                        : () {
+                            setState(
+                              () =>
+                                  _mostrarEntradaEmail = !_mostrarEntradaEmail,
+                            );
+                            if (!_mostrarEntradaEmail) {
+                              _liberarFocoSenha();
+                            } else {
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                final contexto =
+                                    _chaveFormularioEmail.currentContext;
+                                if (mounted && contexto != null) {
+                                  Scrollable.ensureVisible(
+                                    contexto,
+                                    duration: const Duration(milliseconds: 250),
+                                    alignment: .15,
+                                  );
+                                }
+                              });
+                            }
+                          },
                     style: _estiloOpcao(),
                     icon: const Icon(Icons.mail_outline_rounded, size: 22),
-                    label: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('Criar conta com e-mail', textAlign: TextAlign.center),
-                        const SizedBox(height: 3),
-                        Text('Sem precisar de uma conta Google ou Apple.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey.shade700,
-                            fontSize: 12, fontWeight: FontWeight.normal)),
-                      ],
+                    label: const Text(
+                      'Entrar com e-mail',
+                      textAlign: TextAlign.center,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  if (_mostrarEntradaEmail) _formularioEmail(),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Primeira vez aqui?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Use Google ou Apple para criar sua conta, ou cadastre seu e-mail.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: Color(0xFF625D56)),
+                  ),
+                  TextButton(
+                    onPressed: carregandoSocial || carregando
+                        ? null
+                        : _abrirCadastro,
+                    child: const Text(
+                      'Criar conta com e-mail',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   _linksLegais(),
                 ],
               ),

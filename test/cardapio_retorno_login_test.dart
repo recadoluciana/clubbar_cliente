@@ -58,6 +58,8 @@ void main() {
         if (cancelar) {
           await tester.tap(find.byIcon(Icons.arrow_back).first);
         } else {
+          await tester.tap(find.text('Entrar com e-mail'));
+          await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField).at(0), 'cliente@example.com');
           await tester.enterText(find.byType(TextField).at(1), 'senha123');
           await tester.ensureVisible(find.text('Entrar'));
