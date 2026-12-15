@@ -61,6 +61,8 @@ void main() {
           await tester.ensureVisible(find.text('Entrar com e-mail'));
           await tester.tap(find.text('Entrar com e-mail'));
           await tester.pumpAndSettle();
+          await tester.tap(find.text('Já tenho cadastro'));
+          await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField).at(0), 'cliente@example.com');
           await tester.enterText(find.byType(TextField).at(1), 'senha123');
           await tester.ensureVisible(find.text('Entrar'));
