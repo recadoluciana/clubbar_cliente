@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/pagamento/escolha_pagamento_screen.dart';
-import 'package:clubbar_cliente/screens/pagamento/mercado_pago_card_screen.dart';
+import 'package:clubbar_cliente/screens/pagamento/mercado_pago_primeiro_cartao_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -99,9 +99,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Salvar cartão'), findsNothing);
         expect(find.textContaining('Para prosseguir com cartão, informe um CPF válido'), findsNothing);
-        expect(find.byType(MercadoPagoCardScreen), findsOneWidget);
+        expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsOneWidget);
         expect(find.textContaining('O cartão será salvo com segurança'), findsNothing);
-        expect(tester.widget<MercadoPagoCardScreen>(find.byType(MercadoPagoCardScreen)).publicKey, 'TEST-chave-central');
+        expect(tester.widget<MercadoPagoPrimeiroCartaoScreen>(find.byType(MercadoPagoPrimeiroCartaoScreen)).publicKey, 'TEST-chave-central');
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
     });

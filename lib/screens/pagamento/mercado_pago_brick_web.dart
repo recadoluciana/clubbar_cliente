@@ -23,6 +23,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
     this.customerId,
     this.cardIds = const [],
     this.cardDetails = const [],
+    this.gerarDoisTokens = false,
   });
   final String publicKey;
   final double amount;
@@ -34,6 +35,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
   final String? customerId;
   final List<String> cardIds;
   final List<Map<String, String>> cardDetails;
+  final bool gerarDoisTokens;
   @override
   State<MercadoPagoBrickScreen> createState() => _MercadoPagoBrickScreenState();
 }
@@ -61,6 +63,7 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       'customerId': widget.customerId,
       'cardIds': widget.cardIds,
       'cards': widget.cardDetails,
+      'gerarDoisTokens': widget.gerarDoisTokens,
     }).replaceAll('<', r'\u003c');
     _frame = html.IFrameElement()
       ..style.border = '0'
@@ -94,6 +97,60 @@ document.addEventListener('click', (event) => {
 async function start() { try {
   const mp = new MercadoPago(cfg.key, {locale:'pt-BR'});
   const usandoCartaoSalvo = !!(cfg.customerId && cfg.cardIds.length);
+  if (cfg.gerarDoisTokens && !usandoCartaoSalvo) {
+    document.getElementById('payer-email-group').hidden = true;
+    const container = document.getElementById('cardPaymentBrick_container');
+    container.innerHTML = `<form id="primeira-compra" style="margin:16px;display:flex;flex-direction:column;gap:12px;font:16px Arial,sans-serif">
+      <label for="numero">Número do cartão</label><div id="numero" class="campo-pci"></div>
+      <label for="validade">Validade</label><div id="validade" class="campo-pci"></div>
+      <label for="seguranca">Código de segurança (CVV/CVC)</label><div id="seguranca" class="campo-pci"></div>
+      <label for="nome">Nome no cartão</label><input id="nome" required autocomplete="cc-name">
+      <label for="cpf">CPF do titular</label><input id="cpf" required inputmode="numeric" maxlength="14">
+      <label for="email-cartao">E-mail</label><input id="email-cartao" type="email" required autocomplete="email">
+      <button type="submit">Pagar com cartão</button></form>`;
+    const style = document.createElement('style');
+    style.textContent = '.campo-pci{height:44px;border:1px solid #aaa;border-radius:5px;padding:10px;box-sizing:border-box}#primeira-compra input{padding:12px;font:inherit;border:1px solid #aaa;border-radius:5px}#primeira-compra button{padding:12px;border:0;border-radius:5px;background:#3483fa;color:white;font:inherit}';
+    document.head.appendChild(style);
+    const number = mp.fields.create('cardNumber', {placeholder:'Número do cartão'});
+    number.mount('numero');
+    mp.fields.create('expirationDate', {placeholder:'MM/AA'}).mount('validade');
+    mp.fields.create('securityCode', {placeholder:'CVV'}).mount('seguranca');
+    const cpfInput = document.getElementById('cpf');
+    const emailCard = document.getElementById('email-cartao');
+    cpfInput.value = cfg.document;
+    emailCard.value = cfg.email;
+    let bin = '';
+    number.on('binChange', event => { bin = event && event.bin || ''; });
+    document.getElementById('primeira-compra').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button');
+      const error = document.getElementById('error');
+      const cpf = cpfInput.value.replace(/\\D/g, '');
+      if (cpf.length !== 11 || !bin) { error.textContent = 'Confira o CPF e o número do cartão.'; return; }
+      button.disabled = true;
+      error.textContent = 'Validando cartão. Aguarde...';
+      try {
+        const methods = await mp.getPaymentMethods({bin});
+        const method = (methods.results || []).find(item => item.payment_type_id === 'credit_card');
+        if (!method || !method.id) throw new Error('Bandeira indisponível');
+        const nonPci = {cardholderName:document.getElementById('nome').value.trim(), identificationType:'CPF', identificationNumber:cpf};
+        const first = await mp.fields.createCardToken(nonPci);
+        const second = await mp.fields.createCardToken(nonPci);
+        if (!first || !first.id || !second || !second.id || first.id === second.id) throw new Error('Tokens indisponíveis');
+        const form = {token:first.id, token_para_salvar:second.id, payment_method_id:method.id, installments:1,
+          payer:{email:emailCard.value.trim(), identification:{type:'CPF', number:cpf}}};
+        let timer;
+        const acknowledge = message => {
+          if (message.source !== parent || message.origin !== parent.location.origin || message.data !== 'clubbar-mp-card-received') return;
+          clearTimeout(timer); window.removeEventListener('message', acknowledge);
+        };
+        window.addEventListener('message', acknowledge);
+        timer = setTimeout(() => { window.removeEventListener('message', acknowledge); error.textContent='Não foi possível enviar o cartão. Tente novamente.'; button.disabled=false; }, 8000);
+        parent.postMessage(JSON.stringify({kind:'clubbar-mp-card', channel:cfg.channel, data:form}), parent.location.origin);
+      } catch (_) { error.textContent='Não foi possível validar o cartão. Confira os dados e tente novamente.'; button.disabled=false; }
+    });
+    return;
+  }
   if (usandoCartaoSalvo) {
     const container = document.getElementById('cardPaymentBrick_container');
     const form = document.createElement('form');
