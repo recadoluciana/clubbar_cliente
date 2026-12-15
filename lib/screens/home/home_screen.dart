@@ -278,11 +278,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   }
 
   List<Loja> get lojasFiltradas {
-    if (termoBusca.trim().isEmpty) return lojas;
+    final lojasFisicas = lojas.where((loja) => loja.atendimentoFisico);
+    if (termoBusca.trim().isEmpty) return lojasFisicas.toList();
 
     final q = _normalizar(termoBusca);
 
-    return lojas.where((loja) {
+    return lojasFisicas.where((loja) {
       final nome = _normalizar(loja.nome);
       final endereco = _normalizar(loja.endereco);
       final bairro = _normalizar(loja.bairro);
