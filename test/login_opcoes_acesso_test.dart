@@ -51,7 +51,7 @@ void main() {
         greaterThan(tester.getTopLeft(google).dx),
       );
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Criar conta com e-mail'), findsNothing);
+      expect(find.text('Criar conta com e-mail'), findsOneWidget);
       expect(find.text('Primeira vez aqui?'), findsNothing);
       await tester.ensureVisible(find.text('Entrar com e-mail'));
       await tester.tap(find.text('Entrar com e-mail'));
