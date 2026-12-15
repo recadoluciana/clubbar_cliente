@@ -461,7 +461,15 @@ class _LoginScreenState extends State<LoginScreen> {
           }
           return IgnorePointer(
             ignoring: carregandoSocial || carregando,
-            child: Center(child: _botaoGoogleWeb!),
+            child: Column(
+              children: [
+                const Text('Cadastrar ou entrar com a conta Google',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Center(child: _botaoGoogleWeb!),
+              ],
+            ),
           );
         });
       }
@@ -473,7 +481,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Text(
           _preparandoGoogleWeb
               ? 'Preparando Google...'
-              : 'Entrar com a conta Google',
+              : 'Cadastrar ou entrar com a conta Google',
         ),
       );
     }
@@ -499,7 +507,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
       label: const Text(
-        'Entrar com a conta Google',
+        'Cadastrar ou entrar com a conta Google',
         textAlign: TextAlign.center,
       ),
     );
