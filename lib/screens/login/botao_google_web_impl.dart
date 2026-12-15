@@ -2,14 +2,16 @@ import 'package:flutter/widgets.dart';
 import 'package:google_sign_in_web/web_only.dart' as google;
 
 Widget botaoGoogleWeb({required double largura}) => SizedBox(
-  height: 52,
+  height: 40,
   child: google.renderButton(
     configuration: google.GSIButtonConfiguration(
       size: largura < 200
           ? google.GSIButtonSize.medium
           : google.GSIButtonSize.large,
       theme: google.GSIButtonTheme.outline,
-      text: google.GSIButtonText.signinWith,
+      text: largura < 200
+          ? google.GSIButtonText.signin
+          : google.GSIButtonText.signinWith,
       shape: google.GSIButtonShape.pill,
       minimumWidth: largura,
       locale: 'pt_BR',

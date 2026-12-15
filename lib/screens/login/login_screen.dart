@@ -489,7 +489,17 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               child: IgnorePointer(
                 ignoring: carregandoSocial || carregando,
-                child: Center(child: _botaoGoogleWeb!),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('Entrar com Google', maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.black87, fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    _botaoGoogleWeb!,
+                  ],
+                ),
               ),
             );
           },
