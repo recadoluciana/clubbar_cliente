@@ -24,6 +24,13 @@ void main() {
       expect(find.text('Entrar com a conta Google'), findsOneWidget);
       expect(find.text('Cadastrar ou entrar com Apple'), findsOneWidget);
       expect(find.text('Criar conta com e-mail'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(OutlinedButton, 'Criar conta com e-mail'),
+          matching: find.text('Sem precisar de uma conta Google ou Apple.'),
+        ),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.text('Termos de Uso'));
       expect(find.text('Termos de Uso'), findsOneWidget);
       expect(find.text('Política de Privacidade'), findsOneWidget);

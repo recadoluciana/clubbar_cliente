@@ -1,3 +1,3 @@
 import 'package:flutter/widgets.dart';
 
-Widget botaoGoogleWeb() => const SizedBox.shrink();
+Widget botaoGoogleWeb({required double largura}) => const SizedBox.shrink();
