@@ -458,8 +458,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   ButtonStyle _estiloOpcao() => OutlinedButton.styleFrom(
-    minimumSize: const Size.fromHeight(52),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    minimumSize: const Size.fromHeight(72),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     alignment: Alignment.centerLeft,
     backgroundColor: Colors.white,
     foregroundColor: Colors.black87,
@@ -775,36 +775,60 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _opcaoGoogle(),
-                    const SizedBox(height: 10),
-                    OutlinedButton(
-                      onPressed: carregandoSocial || carregando
-                          ? null
-                          : () => fazerLoginSocial('apple'),
-                      style: _estiloOpcao(),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.apple, size: 25, color: Colors.black),
-                          SizedBox(width: 12),
-                          Flexible(child: Text('Entrar com Apple')),
-                        ],
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 72,
+                            child: Center(child: _opcaoGoogle()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: carregandoSocial || carregando
+                                ? null
+                                : () => fazerLoginSocial('apple'),
+                            style: _estiloOpcao(),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.apple,
+                                  size: 25,
+                                  color: Colors.black,
+                                ),
+                                SizedBox(width: 8),
+                                Flexible(child: Text('Entrar com Apple')),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 10),
-                    OutlinedButton(
-                      onPressed: carregandoSocial || carregando
-                          ? null
-                          : _abrirEntradaEmail,
-                      style: _estiloOpcao(),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.mail_outline_rounded, size: 25),
-                          SizedBox(width: 12),
-                          Flexible(child: Text('Entrar com e-mail')),
-                        ],
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: carregandoSocial || carregando
+                                ? null
+                                : _abrirEntradaEmail,
+                            style: _estiloOpcao(),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.mail_outline_rounded, size: 25),
+                                SizedBox(width: 8),
+                                Flexible(child: Text('Entrar com e-mail')),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(child: SizedBox()),
+                      ],
                     ),
                   ],
                   const SizedBox(height: 14),

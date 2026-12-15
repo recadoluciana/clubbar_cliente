@@ -32,18 +32,18 @@ void main() {
       final google = find.widgetWithText(OutlinedButton, 'Entrar com Google');
       final apple = find.widgetWithText(OutlinedButton, 'Entrar com Apple');
       final email = find.widgetWithText(OutlinedButton, 'Entrar com e-mail');
-      expect(
-        tester.getTopLeft(apple).dy,
-        greaterThan(tester.getBottomLeft(google).dy),
-      );
+      expect(tester.getTopLeft(apple).dy, tester.getTopLeft(google).dy);
       expect(
         tester.getTopLeft(email).dy,
         greaterThan(tester.getBottomLeft(apple).dy),
       );
       expect(tester.getSize(email).width, tester.getSize(google).width);
-      expect(tester.getSize(google).height, 52);
-      expect(tester.getTopLeft(google).dx, tester.getTopLeft(apple).dx);
-      expect(tester.getTopLeft(apple).dx, tester.getTopLeft(email).dx);
+      expect(tester.getSize(google).height, greaterThanOrEqualTo(72));
+      expect(tester.getTopLeft(google).dx, tester.getTopLeft(email).dx);
+      expect(
+        tester.getTopLeft(apple).dx,
+        greaterThan(tester.getTopLeft(google).dx),
+      );
       expect(find.byType(TextField), findsNothing);
       expect(find.text('Criar conta com e-mail'), findsNothing);
       expect(find.text('Primeira vez aqui?'), findsNothing);
