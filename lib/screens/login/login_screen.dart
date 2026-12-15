@@ -461,15 +461,7 @@ class _LoginScreenState extends State<LoginScreen> {
           }
           return IgnorePointer(
             ignoring: carregandoSocial || carregando,
-            child: Column(
-              children: [
-                const Text('Cadastrar ou entrar com a conta Google',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Center(child: _botaoGoogleWeb!),
-              ],
-            ),
+            child: Center(child: _botaoGoogleWeb!),
           );
         });
       }
