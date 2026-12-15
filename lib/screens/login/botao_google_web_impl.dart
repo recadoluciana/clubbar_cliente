@@ -5,7 +5,9 @@ Widget botaoGoogleWeb({required double largura}) => SizedBox(
   height: 52,
   child: google.renderButton(
     configuration: google.GSIButtonConfiguration(
-      size: google.GSIButtonSize.large,
+      size: largura < 200
+          ? google.GSIButtonSize.medium
+          : google.GSIButtonSize.large,
       theme: google.GSIButtonTheme.outline,
       text: largura < 200
           ? google.GSIButtonText.signin
