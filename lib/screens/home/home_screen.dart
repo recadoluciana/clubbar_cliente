@@ -571,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
           for (final atracao in atracoesVisiveis) ...[
             Container(
               constraints: const BoxConstraints(maxWidth: 138),
-              padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+              padding: const EdgeInsets.fromLTRB(3, 2, 7, 2),
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.68),
                 borderRadius: BorderRadius.circular(20),
@@ -583,8 +583,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                   ClipOval(
                     child: _imagemSegura(
                       url: atracao.imagemUrl,
-                      width: 27,
-                      height: 27,
+                      width: 18,
+                      height: 18,
                       fallbackIcon: Icons.music_note_rounded,
                       fit: BoxFit.cover,
                     ),
@@ -628,12 +628,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     );
   }
 
-  Widget _secaoTitulo(String titulo, IconData icone) {
+  Widget _secaoTitulo(String titulo, IconData icone, {Color? corIcone}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Icon(icone, size: 20),
+          Icon(icone, size: 20, color: corIcone),
           const SizedBox(width: 7),
           Expanded(child: Text(
             titulo,
@@ -801,10 +801,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     );
   }
 
-  Widget _tituloEventosEmDestaque(List<Evento> eventos) {
-    final evento = eventos.isEmpty
-        ? null
-        : eventos[_paginaAtual.clamp(0, eventos.length - 1)];
+  Widget _tituloEventosEmDestaque() {
     return Padding(
       padding: const EdgeInsets.only(left: 16, right: 7),
       child: Row(
@@ -817,32 +814,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
-          if (evento != null && evento.nomeLoja.isNotEmpty)
-            Container(
-              constraints: const BoxConstraints(maxWidth: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.black87,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      evento.nomeLoja,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );
@@ -1242,7 +1213,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                   const SizedBox(height: 15),
 
                   if (destaquesFiltrados.isNotEmpty) ...[
-                    _tituloEventosEmDestaque(destaquesFiltrados),
+                    _tituloEventosEmDestaque(),
                     const SizedBox(height: 4),
 
                     if (erroEventos != null)
@@ -1304,16 +1275,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                                               _imagemSegura(url: evento.bannerUrl,
                                                 width: double.infinity, height: double.infinity,
                                                 fallbackIcon: Icons.image_not_supported, fit: BoxFit.contain),
-                                              if (evento.atracoes.isNotEmpty)
-                                                Positioned(left: 5, right: 5, top: 48,
-                                                  child: _atracoesDoEvento(evento)),
                                             ]),
                                           ),
                                           Expanded(
                                             flex: 6,
                                             child: Padding(
                                               padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-                                              child: Column(
+                                              child: Column(children: [
+                                                if (evento.nomeLoja.isNotEmpty)
+                                                  Align(alignment: Alignment.topRight, child: Container(
+                                                    constraints: const BoxConstraints(maxWidth: 160),
+                                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                                    decoration: BoxDecoration(color: Colors.white24,
+                                                      borderRadius: BorderRadius.circular(22)),
+                                                    child: Text(evento.nomeLoja, maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: const TextStyle(color: Colors.white, fontSize: 11,
+                                                        fontWeight: FontWeight.w700)),
+                                                  )),
+                                                Expanded(child: LayoutBuilder(builder: (context, constraints) => FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment: Alignment.centerLeft,
+                                                child: SizedBox(width: constraints.maxWidth, child: Column(
+                                                mainAxisSize: MainAxisSize.min,
                                                 mainAxisAlignment: MainAxisAlignment.center,
                                                 crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
@@ -1345,8 +1329,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                                                     builder: (context, snapshot) => snapshot.data == true
                                                         ? _avisoCortesia('CORTESIA DE PRODUTO') : const SizedBox.shrink(),
                                                   ),
+                                                  if (evento.atracoes.isNotEmpty) ...[
+                                                    const SizedBox(height: 4),
+                                                    _atracoesDoEvento(evento),
+                                                  ],
                                                 ],
-                                              ),
+                                              )),
+                                              ))),
+                                              ]),
                                             ),
                                           ),
                                         ],
@@ -1455,8 +1445,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                       produtosMaisVendidos.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     _secaoTitulo(
-                      'Top 10 produtos',
+                      'Produtos mais vendidos',
                       Icons.local_fire_department_outlined,
+                      corIcone: Colors.red,
                     ),
                     const SizedBox(height: 10),
                     _listaProdutosMaisVendidos(),
