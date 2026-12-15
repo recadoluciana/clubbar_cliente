@@ -889,6 +889,8 @@ class ApiService {
     String? payerDocument,
     String? deviceId,
     double? valorTotalConfirmado,
+    bool usarCartaoGlobal = false,
+    bool usarCartaoSalvo = false,
   }) async {
     final response = await http.post(
       Uri.parse(
@@ -905,6 +907,8 @@ class ApiService {
         'payer_document': payerDocument,
         'device_id': deviceId,
         'valor_total_confirmado': valorTotalConfirmado,
+        if (usarCartaoGlobal) 'usar_cartao_global': true,
+        if (usarCartaoSalvo) 'usar_cartao_salvo': true,
       }),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
