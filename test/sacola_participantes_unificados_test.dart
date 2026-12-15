@@ -11,6 +11,46 @@ import 'package:flutter/services.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('teclado deixa os dados do participante visíveis e restaura o rodapé', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    SharedPreferences.setMockInitialValues({'cliente_id': 1});
+    final client = MockClient((request) async => http.Response('{}', 200));
+    await http.runWithClient(() async {
+      await tester.pumpWidget(MaterialApp(home: ParticipantesReservaScreen(
+        loja: Loja.fromJson({'loja_id': 5, 'organizacao_id': 1, 'nmloja': 'Casa'}),
+        nomeEvento: 'Festival', dataHoraEvento: '13/12/2026 13:00',
+        nomeLote: 'Lote', nomeSetor: 'Setor', modalidade: 'Inteira',
+        reserva: {
+          'reserva_ingresso_id': 30, 'compra_evento_id': 20, 'cliente_id': 1,
+          'segundos_restantes': 600, 'quantidade': 1, 'valor_total': 33,
+          'itens': [{'reserva_ingresso_id': 30, 'quantidade': 1, 'valor_total': 33}],
+        },
+        onRemoverIngresso: (_) async {},
+      )));
+      await tester.pump();
+      expect(find.text('Continuar para pagamento'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Nome completo'), 'Pessoa Teste');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 350);
+      await tester.pumpAndSettle();
+      expect(find.text('Continuar para pagamento'), findsNothing);
+      expect(find.text('Adicionar mais ingressos'), findsNothing);
+      expect(find.text('Festival'), findsNothing);
+      final cpf = find.widgetWithText(TextField, 'CPF');
+      await tester.tap(cpf);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(cpf).bottom, lessThanOrEqualTo(844 - 350));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(find.text('Continuar para pagamento'), findsOneWidget);
+      expect(find.text('Pessoa Teste'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, () => client);
+  });
   testWidgets('excluir um ingresso preserva os dados do outro', (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1;
