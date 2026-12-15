@@ -21,7 +21,7 @@ void main() {
       expect(find.text('Esqueceu a senha?'), findsOneWidget);
       await tester.ensureVisible(find.text('Criar conta com e-mail'));
       await tester.pumpAndSettle();
-      expect(find.text('Entrar com a conta Google'), findsOneWidget);
+      expect(find.text('Cadastrar ou entrar com a conta Google'), findsOneWidget);
       expect(find.text('Cadastrar ou entrar com Apple'), findsOneWidget);
       expect(find.text('Criar conta com e-mail'), findsOneWidget);
       expect(
