@@ -473,16 +473,23 @@ class _LoginScreenState extends State<LoginScreen> {
       if (_googleWebPronto) {
         return LayoutBuilder(
           builder: (context, constraints) {
-            final largura = constraints.maxWidth.clamp(1.0, 400.0);
+            final largura = (constraints.maxWidth - 8).clamp(1.0, 400.0);
             if (_botaoGoogleWeb == null || _larguraBotaoGoogle != largura) {
               _larguraBotaoGoogle = largura;
               _botaoGoogleWeb = botaoGoogleWeb(largura: largura);
             }
-            return IgnorePointer(
-              ignoring: carregandoSocial || carregando,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _botaoGoogleWeb!,
+            return Container(
+              width: double.infinity,
+              height: 72,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: IgnorePointer(
+                ignoring: carregandoSocial || carregando,
+                child: Center(child: _botaoGoogleWeb!),
               ),
             );
           },
