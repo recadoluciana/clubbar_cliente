@@ -26,13 +26,21 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Login'), findsNothing);
-      expect(
-        find.text('Cadastrar ou entrar com a conta Google'),
-        findsOneWidget,
-      );
+      expect(find.text('Entrar com Google'), findsOneWidget);
       expect(find.text('Continuar com Apple'), findsOneWidget);
       expect(find.text('Entrar com e-mail'), findsOneWidget);
+      final google = find.widgetWithText(OutlinedButton, 'Entrar com Google');
+      final apple = find.widgetWithText(OutlinedButton, 'Continuar com Apple');
+      final email = find.widgetWithText(OutlinedButton, 'Entrar com e-mail');
+      expect(tester.getTopLeft(google).dy, tester.getTopLeft(apple).dy);
+      expect(
+        tester.getTopLeft(email).dy,
+        greaterThan(tester.getBottomLeft(google).dy),
+      );
+      expect(tester.getSize(email).width, tester.getSize(google).width);
+      expect(tester.getSize(google).height, 110);
       expect(find.byType(TextField), findsNothing);
+      await tester.ensureVisible(find.text('Entrar com e-mail'));
       await tester.tap(find.text('Entrar com e-mail'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'E-mail'), findsOneWidget);
@@ -40,10 +48,7 @@ void main() {
       expect(find.text('Esqueceu a senha?'), findsOneWidget);
       await tester.ensureVisible(find.text('Criar conta com e-mail'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Cadastrar ou entrar com a conta Google'),
-        findsOneWidget,
-      );
+      expect(find.text('Entrar com Google'), findsOneWidget);
       expect(find.text('Continuar com Apple'), findsOneWidget);
       expect(find.text('Criar conta com e-mail'), findsOneWidget);
       await tester.ensureVisible(find.text('Termos de Uso'));
@@ -57,6 +62,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.ensureVisible(find.text('Entrar com e-mail'));
     await tester.tap(find.text('Entrar com e-mail'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Esqueceu a senha?'));
