@@ -38,10 +38,11 @@ void main() {
           {
             'evento_id': 5,
             'loja_id': 7,
-            'nmtituloevento': 'Festa de teste',
+            'nmtituloevento': 'Festa de teste com título comprido',
             'dtinicioevento': '2099-12-31T20:00:00',
             'nmlocalevento': 'Casa',
             'nmloja': 'Bar',
+            'atracoes': [{'atracao_id': 1, 'nmatracao': 'Banda Teste'}],
           },
         ];
       } else if (path == '/eventos/5/lotes') {
@@ -86,9 +87,19 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Festa de teste'), findsOneWidget);
+      expect(find.text('Festa de teste com título comprido'), findsOneWidget);
       expect(find.text('CORTESIA DE INGRESSO'), findsOneWidget);
       expect(find.text('CORTESIA DE PRODUTO'), findsOneWidget);
+      expect(find.text('Banda Teste'), findsOneWidget);
+      expect(find.descendant(of: find.byType(PageView), matching: find.text('Bar')), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Bar')).dy,
+          lessThan(tester.getTopLeft(find.text('Festa de teste com título comprido')).dy));
+      expect(tester.getTopRight(find.text('Bar')).dx,
+          greaterThan(tester.getTopRight(find.text('Banda Teste')).dx));
+      expect(tester.getTopLeft(find.text('Banda Teste')).dx,
+          greaterThanOrEqualTo(tester.getTopLeft(find.text('Festa de teste com título comprido')).dx));
+      expect(tester.getTopLeft(find.text('Banda Teste')).dy,
+          greaterThan(tester.getTopLeft(find.text('CORTESIA DE PRODUTO')).dy));
       expect(requisicoes.any((url) => url.path == '/lojas/7/cardapio-publicado' && url.queryParameters['evento_id'] == '5'), isTrue);
       expect(requisicoes.any((url) => url.path == '/beneficios-produtos/lojas/7/ofertas' && url.queryParameters['cardapio_id'] == '11'), isTrue);
       final pagina = find.byType(PageView);
