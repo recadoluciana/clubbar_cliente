@@ -28,11 +28,13 @@ bool loginAppleCanceladoNoNavegador(SignInWithAppleCredentialsException erro) =>
 class LoginScreen extends StatefulWidget {
   final bool mostrarVoltar;
   final bool retornarAoConcluir;
+  final bool somenteEmail;
 
   const LoginScreen({
     super.key,
     this.mostrarVoltar = true,
     this.retornarAoConcluir = false,
+    this.somenteEmail = false,
   });
 
   @override
@@ -43,14 +45,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final senhaController = TextEditingController();
   final senhaFocusNode = FocusNode();
-  final _chaveFormularioEmail = GlobalKey();
 
   final apiService = ApiService();
   final authStorage = AuthStorage();
 
   bool carregando = false;
   bool obscureSenha = true;
-  bool _mostrarEntradaEmail = false;
   bool carregandoSocial = false;
   bool _preparandoGoogleWeb = false;
   bool _googleWebPronto = false;
@@ -80,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    if (kIsWeb) unawaited(_prepararGoogleWeb());
+    if (kIsWeb && !widget.somenteEmail) unawaited(_prepararGoogleWeb());
   }
 
   @override
@@ -259,6 +259,10 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     AppSnackBar.sucesso(context, 'Login realizado com sucesso!');
+    _voltarAposLogin();
+  }
+
+  void _voltarAposLogin() {
     if (widget.retornarAoConcluir && Navigator.of(context).canPop()) {
       Navigator.of(context).pop(true);
       return;
@@ -429,7 +433,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     _liberarFocoSenha();
     if (ok == true) {
-      setState(() => _mostrarEntradaEmail = true);
       AppSnackBar.aviso(context, 'Agora faça login para continuar.');
     }
   }
@@ -442,6 +445,16 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     if (!mounted) return;
     _liberarFocoSenha();
+  }
+
+  Future<void> _abrirEntradaEmail() async {
+    final entrou = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            const LoginScreen(somenteEmail: true, retornarAoConcluir: true),
+      ),
+    );
+    if (mounted && entrou == true) _voltarAposLogin();
   }
 
   ButtonStyle _estiloOpcao() => OutlinedButton.styleFrom(
@@ -518,7 +531,6 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _formularioEmail() => Column(
-    key: _chaveFormularioEmail,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SizedBox(height: 12),
@@ -689,109 +701,112 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Entre no Clubbar',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF1D1B18),
+                  if (widget.somenteEmail) ...[
+                    const Text(
+                      'Entrar com e-mail',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1D1B18),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Para fazer seu pedido, entre ou crie uma conta.',
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.4,
-                      color: Color(0xFF55514C),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Informe seu e-mail e sua senha para entrar.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.4,
+                        color: Color(0xFF55514C),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF4D1),
-                      borderRadius: BorderRadius.circular(16),
+                    _formularioEmail(),
+                  ] else ...[
+                    const Text(
+                      'Entre no Clubbar',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1D1B18),
+                      ),
                     ),
-                    child: const Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.account_balance_wallet_outlined,
-                          color: Color(0xFF835900),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Assim, suas compras e fichas ficam guardadas na sua carteira.',
-                            style: TextStyle(
-                              fontSize: 14,
-                              height: 1.35,
-                              color: Color(0xFF533B00),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Para fazer seu pedido, entre ou crie uma conta.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.4,
+                        color: Color(0xFF55514C),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF4D1),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.account_balance_wallet_outlined,
+                            color: Color(0xFF835900),
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Assim, suas compras e fichas ficam guardadas na sua carteira.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.35,
+                                color: Color(0xFF533B00),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Como você quer entrar?',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 12),
-                  _opcaoGoogle(),
-                  const SizedBox(height: 10),
-                  OutlinedButton(
-                    onPressed: carregandoSocial || carregando
-                        ? null
-                        : () => fazerLoginSocial('apple'),
-                    style: _estiloOpcao(),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.apple, size: 25, color: Colors.black),
-                        SizedBox(width: 12),
-                        Flexible(child: Text('Entrar com Apple')),
-                      ],
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Como você quer entrar?',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton(
-                    onPressed: carregandoSocial || carregando
-                        ? null
-                        : () {
-                            setState(
-                              () =>
-                                  _mostrarEntradaEmail = !_mostrarEntradaEmail,
-                            );
-                            if (!_mostrarEntradaEmail) {
-                              _liberarFocoSenha();
-                            } else {
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                final contexto =
-                                    _chaveFormularioEmail.currentContext;
-                                if (mounted && contexto != null) {
-                                  Scrollable.ensureVisible(
-                                    contexto,
-                                    duration: const Duration(milliseconds: 250),
-                                    alignment: .15,
-                                  );
-                                }
-                              });
-                            }
-                          },
-                    style: _estiloOpcao(),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.mail_outline_rounded, size: 25),
-                        SizedBox(width: 12),
-                        Flexible(child: Text('Entrar com e-mail')),
-                      ],
+                    const SizedBox(height: 12),
+                    _opcaoGoogle(),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: carregandoSocial || carregando
+                          ? null
+                          : () => fazerLoginSocial('apple'),
+                      style: _estiloOpcao(),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.apple, size: 25, color: Colors.black),
+                          SizedBox(width: 12),
+                          Flexible(child: Text('Entrar com Apple')),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (_mostrarEntradaEmail) _formularioEmail(),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: carregandoSocial || carregando
+                          ? null
+                          : _abrirEntradaEmail,
+                      style: _estiloOpcao(),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.mail_outline_rounded, size: 25),
+                          SizedBox(width: 12),
+                          Flexible(child: Text('Entrar com e-mail')),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   _linksLegais(),
                 ],
