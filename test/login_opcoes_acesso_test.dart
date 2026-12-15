@@ -29,9 +29,15 @@ void main() {
       expect(find.text('Entrar com Google'), findsOneWidget);
       expect(find.text('Entrar com Apple'), findsOneWidget);
       expect(find.text('Entrar com e-mail'), findsOneWidget);
+      expect(find.text('Quero me cadastrar'), findsOneWidget);
       final google = find.widgetWithText(OutlinedButton, 'Entrar com Google');
       final apple = find.widgetWithText(OutlinedButton, 'Entrar com Apple');
       final email = find.widgetWithText(OutlinedButton, 'Entrar com e-mail');
+      final cadastro = find.widgetWithText(
+        ElevatedButton,
+        'Quero me cadastrar',
+      );
+      expect(tester.getTopLeft(cadastro).dy, tester.getTopLeft(email).dy);
       expect(tester.getTopLeft(apple).dy, tester.getTopLeft(google).dy);
       expect(
         tester.getTopLeft(email).dy,
@@ -99,6 +105,14 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.tap(find.text('Entrar com e-mail'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Quero me cadastrar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CadastroClienteScreen), findsOneWidget);
+  });
+
+  testWidgets('o botão destacado abre diretamente o cadastro', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.ensureVisible(find.text('Quero me cadastrar'));
     await tester.tap(find.text('Quero me cadastrar'));
     await tester.pumpAndSettle();
     expect(find.byType(CadastroClienteScreen), findsOneWidget);
