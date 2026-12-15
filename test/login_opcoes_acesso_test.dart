@@ -27,19 +27,26 @@ void main() {
       );
       expect(find.text('Login'), findsNothing);
       expect(find.text('Entrar com Google'), findsOneWidget);
-      expect(find.text('Continuar com Apple'), findsOneWidget);
+      expect(find.text('Entrar com Apple'), findsOneWidget);
       expect(find.text('Entrar com e-mail'), findsOneWidget);
       final google = find.widgetWithText(OutlinedButton, 'Entrar com Google');
-      final apple = find.widgetWithText(OutlinedButton, 'Continuar com Apple');
+      final apple = find.widgetWithText(OutlinedButton, 'Entrar com Apple');
       final email = find.widgetWithText(OutlinedButton, 'Entrar com e-mail');
-      expect(tester.getTopLeft(google).dy, tester.getTopLeft(apple).dy);
       expect(
-        tester.getTopLeft(email).dy,
+        tester.getTopLeft(apple).dy,
         greaterThan(tester.getBottomLeft(google).dy),
       );
+      expect(
+        tester.getTopLeft(email).dy,
+        greaterThan(tester.getBottomLeft(apple).dy),
+      );
       expect(tester.getSize(email).width, tester.getSize(google).width);
-      expect(tester.getSize(google).height, 110);
+      expect(tester.getSize(google).height, 52);
+      expect(tester.getTopLeft(google).dx, tester.getTopLeft(apple).dx);
+      expect(tester.getTopLeft(apple).dx, tester.getTopLeft(email).dx);
       expect(find.byType(TextField), findsNothing);
+      expect(find.text('Criar conta com e-mail'), findsNothing);
+      expect(find.text('Primeira vez aqui?'), findsNothing);
       await tester.ensureVisible(find.text('Entrar com e-mail'));
       await tester.tap(find.text('Entrar com e-mail'));
       await tester.pumpAndSettle();
@@ -49,7 +56,7 @@ void main() {
       await tester.ensureVisible(find.text('Criar conta com e-mail'));
       await tester.pumpAndSettle();
       expect(find.text('Entrar com Google'), findsOneWidget);
-      expect(find.text('Continuar com Apple'), findsOneWidget);
+      expect(find.text('Entrar com Apple'), findsOneWidget);
       expect(find.text('Criar conta com e-mail'), findsOneWidget);
       await tester.ensureVisible(find.text('Termos de Uso'));
       expect(find.text('Termos de Uso'), findsOneWidget);

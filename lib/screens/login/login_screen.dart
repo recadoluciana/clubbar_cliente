@@ -445,8 +445,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   ButtonStyle _estiloOpcao() => OutlinedButton.styleFrom(
-    minimumSize: const Size.fromHeight(110),
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+    minimumSize: const Size.fromHeight(52),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    alignment: Alignment.centerLeft,
     backgroundColor: Colors.white,
     foregroundColor: Colors.black87,
     side: BorderSide(color: Colors.grey.shade300),
@@ -464,16 +465,11 @@ class _LoginScreenState extends State<LoginScreen> {
               _larguraBotaoGoogle = largura;
               _botaoGoogleWeb = botaoGoogleWeb(largura: largura);
             }
-            return Container(
-              height: 110,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: IgnorePointer(
-                ignoring: carregandoSocial || carregando,
-                child: Center(child: _botaoGoogleWeb!),
+            return IgnorePointer(
+              ignoring: carregandoSocial || carregando,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _botaoGoogleWeb!,
               ),
             );
           },
@@ -495,9 +491,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ? null
           : () => fazerLoginSocial('google'),
       style: _estiloOpcao(),
-      child: Column(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           ShaderMask(
             blendMode: BlendMode.srcIn,
@@ -515,8 +510,8 @@ class _LoginScreenState extends State<LoginScreen> {
               style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
             ),
           ),
-          const SizedBox(height: 8),
-          const Text('Entrar com Google', textAlign: TextAlign.center),
+          const SizedBox(width: 12),
+          const Flexible(child: Text('Entrar com Google')),
         ],
       ),
     );
@@ -604,6 +599,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   'Entrar',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: carregandoSocial || carregando ? null : _abrirCadastro,
+        child: const Text(
+          'Criar conta com e-mail',
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
     ],
@@ -737,105 +740,58 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: _opcaoGoogle()),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: carregandoSocial || carregando
-                              ? null
-                              : () => fazerLoginSocial('apple'),
-                          style: _estiloOpcao(),
-                          child: const Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.apple, size: 25, color: Colors.black),
-                              SizedBox(height: 8),
-                              Text(
-                                'Continuar com Apple',
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  _opcaoGoogle(),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: carregandoSocial || carregando
-                              ? null
-                              : () {
-                                  setState(
-                                    () => _mostrarEntradaEmail =
-                                        !_mostrarEntradaEmail,
-                                  );
-                                  if (!_mostrarEntradaEmail) {
-                                    _liberarFocoSenha();
-                                  } else {
-                                    WidgetsBinding.instance
-                                        .addPostFrameCallback((_) {
-                                          final contexto = _chaveFormularioEmail
-                                              .currentContext;
-                                          if (mounted && contexto != null) {
-                                            Scrollable.ensureVisible(
-                                              contexto,
-                                              duration: const Duration(
-                                                milliseconds: 250,
-                                              ),
-                                              alignment: .15,
-                                            );
-                                          }
-                                        });
-                                  }
-                                },
-                          style: _estiloOpcao(),
-                          child: const Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.mail_outline_rounded, size: 25),
-                              SizedBox(height: 8),
-                              Text(
-                                'Entrar com e-mail',
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Expanded(child: SizedBox()),
-                    ],
-                  ),
-                  if (_mostrarEntradaEmail) _formularioEmail(),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Primeira vez aqui?',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Use Google ou Apple para criar sua conta, ou cadastre seu e-mail.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Color(0xFF625D56)),
-                  ),
-                  TextButton(
+                  OutlinedButton(
                     onPressed: carregandoSocial || carregando
                         ? null
-                        : _abrirCadastro,
-                    child: const Text(
-                      'Criar conta com e-mail',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                        : () => fazerLoginSocial('apple'),
+                    style: _estiloOpcao(),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.apple, size: 25, color: Colors.black),
+                        SizedBox(width: 12),
+                        Flexible(child: Text('Entrar com Apple')),
+                      ],
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: carregandoSocial || carregando
+                        ? null
+                        : () {
+                            setState(
+                              () =>
+                                  _mostrarEntradaEmail = !_mostrarEntradaEmail,
+                            );
+                            if (!_mostrarEntradaEmail) {
+                              _liberarFocoSenha();
+                            } else {
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                final contexto =
+                                    _chaveFormularioEmail.currentContext;
+                                if (mounted && contexto != null) {
+                                  Scrollable.ensureVisible(
+                                    contexto,
+                                    duration: const Duration(milliseconds: 250),
+                                    alignment: .15,
+                                  );
+                                }
+                              });
+                            }
+                          },
+                    style: _estiloOpcao(),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.mail_outline_rounded, size: 25),
+                        SizedBox(width: 12),
+                        Flexible(child: Text('Entrar com e-mail')),
+                      ],
+                    ),
+                  ),
+                  if (_mostrarEntradaEmail) _formularioEmail(),
                   const SizedBox(height: 14),
                   _linksLegais(),
                 ],
