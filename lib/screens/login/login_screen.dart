@@ -438,7 +438,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _liberarFocoSenha();
     if (ok == true) {
       AppSnackBar.aviso(context, 'Agora faça login para continuar.');
-      if (widget.escolhaEmail) await _abrirFormularioEmail();
+      if (!widget.somenteEmail) await _abrirFormularioEmail();
     }
   }
 
@@ -908,7 +908,39 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(child: SizedBox()),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: carregandoSocial || carregando
+                                ? null
+                                : _abrirCadastro,
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(72),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              backgroundColor: Colors.amber,
+                              foregroundColor: Colors.black,
+                              elevation: 0,
+                              alignment: Alignment.centerLeft,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.person_add_alt_1_outlined, size: 24),
+                                SizedBox(width: 8),
+                                Flexible(child: Text('Quero me cadastrar')),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
