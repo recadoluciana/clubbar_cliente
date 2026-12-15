@@ -1842,16 +1842,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       }
 
       if (_usaMercadoPago) {
-        final perfil = await apiService.buscarMeuPerfil();
-        if (!mounted) return;
-        if (!_temCpfValido(perfil)) {
-          await _solicitarCpfParaPagamento(
-            'cartão',
-            mostrarEndereco:
-                entregaSelecionada && !_temEnderecoCobrancaCompleto(perfil),
-          );
-          return;
-        }
         final entrega = entregaSelecionada
             ? await _enderecoEntregaDoPerfil()
             : null;

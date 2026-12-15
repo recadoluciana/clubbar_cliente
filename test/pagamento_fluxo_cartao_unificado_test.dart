@@ -79,7 +79,7 @@ void main() {
         if (path.endsWith('/provedor')) {
           dados = {'provedor_pagamento': 'MERCADO_PAGO', 'mercado_pago_public_key': 'TEST-chave'};
         } else if (path == '/clientes/me') {
-          dados = {'nmcliente': 'Cliente Teste', 'emailcliente': 'teste@example.com', 'nrcpfcliente': '52998224725'};
+          dados = {'nmcliente': 'Cliente Teste', 'emailcliente': 'teste@example.com', 'nrcpfcliente': ''};
         } else if (path.contains('cartoes-globais')) {
           dados = {'cards': [], 'public_key': 'TEST-chave-central'};
         } else if (path.contains('cotacao-mercado-pago')) {
@@ -98,6 +98,7 @@ void main() {
         await tester.tap(find.text('Cartão de crédito'));
         await tester.pumpAndSettle();
         expect(find.text('Salvar cartão'), findsNothing);
+        expect(find.textContaining('Para prosseguir com cartão, informe um CPF válido'), findsNothing);
         expect(find.byType(MercadoPagoCardScreen), findsOneWidget);
         expect(find.textContaining('O cartão será salvo com segurança'), findsNothing);
         expect(tester.widget<MercadoPagoCardScreen>(find.byType(MercadoPagoCardScreen)).publicKey, 'TEST-chave-central');

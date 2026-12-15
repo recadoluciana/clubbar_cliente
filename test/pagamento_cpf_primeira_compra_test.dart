@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/pagamento/escolha_pagamento_screen.dart';
+import 'package:clubbar_cliente/screens/pagamento/mercado_pago_card_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -41,6 +42,8 @@ void main() {
             resposta = perfil;
           } else if (path.endsWith('/cashback/disponivel')) {
             resposta = {'ativo': false, 'saldo_disponivel': 0, 'valor_utilizavel': 0};
+          } else if (path.contains('cartoes-globais')) {
+            resposta = {'cards': [], 'public_key': 'TEST-chave-central'};
           } else if (path.contains('pagar-mercado-pago') || path.endsWith('/pagamentos/pix')) {
             iniciouPagamento = true;
             resposta = {'pagamento_id': 'pix-teste', 'status': 'PENDENTE',
@@ -57,7 +60,12 @@ void main() {
           await tester.tap(find.text(pix ? 'Pix' : 'Cartão de crédito'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.textContaining(pix ? 'Para gerar o Pix, informe seu CPF' : 'Para prosseguir com cartão, informe um CPF válido'), findsOneWidget);
+          if (provedor == 'MERCADO_PAGO' && !pix) {
+            expect(find.byType(MercadoPagoCardScreen), findsOneWidget);
+            expect(find.textContaining('Para prosseguir com cartão, informe um CPF válido'), findsNothing);
+          } else {
+            expect(find.textContaining(pix ? 'Para gerar o Pix, informe seu CPF' : 'Para prosseguir com cartão, informe um CPF válido'), findsOneWidget);
+          }
           expect(iniciouPagamento, isFalse);
           if (pix) {
             await tester.enterText(find.byType(TextFormField), '123');
