@@ -56,11 +56,7 @@ void main() {
       await tester.ensureVisible(find.text('Entrar com e-mail'));
       await tester.tap(find.text('Entrar com e-mail'));
       await tester.pumpAndSettle();
-      expect(find.text('Já tenho cadastro'), findsOneWidget);
-      expect(find.text('Quero me cadastrar'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-      await tester.tap(find.text('Já tenho cadastro'));
-      await tester.pumpAndSettle();
+      expect(find.text('Já tenho cadastro'), findsNothing);
       expect(
         find.text('Informe seu e-mail e sua senha para entrar.'),
         findsOneWidget,
@@ -88,8 +84,6 @@ void main() {
     await tester.ensureVisible(find.text('Entrar com e-mail'));
     await tester.tap(find.text('Entrar com e-mail'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Já tenho cadastro'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Esqueceu a senha?'));
     await tester.pumpAndSettle();
     expect(find.byType(EsqueceuSenhaScreen), findsOneWidget);
@@ -97,15 +91,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Criar conta com e-mail'));
     await tester.tap(find.text('Criar conta com e-mail'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CadastroClienteScreen), findsOneWidget);
-  });
-
-  testWidgets('a escolha de cadastro abre a tela de cadastro', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
-    await tester.tap(find.text('Entrar com e-mail'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Quero me cadastrar'));
     await tester.pumpAndSettle();
     expect(find.byType(CadastroClienteScreen), findsOneWidget);
   });

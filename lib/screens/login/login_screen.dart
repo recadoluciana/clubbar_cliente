@@ -29,14 +29,12 @@ class LoginScreen extends StatefulWidget {
   final bool mostrarVoltar;
   final bool retornarAoConcluir;
   final bool somenteEmail;
-  final bool escolhaEmail;
 
   const LoginScreen({
     super.key,
     this.mostrarVoltar = true,
     this.retornarAoConcluir = false,
     this.somenteEmail = false,
-    this.escolhaEmail = false,
   });
 
   @override
@@ -82,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    if (kIsWeb && !widget.somenteEmail && !widget.escolhaEmail) {
+    if (kIsWeb && !widget.somenteEmail) {
       unawaited(_prepararGoogleWeb());
     }
   }
@@ -452,16 +450,6 @@ class _LoginScreenState extends State<LoginScreen> {
     _liberarFocoSenha();
   }
 
-  Future<void> _abrirEntradaEmail() async {
-    final entrou = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) =>
-            const LoginScreen(escolhaEmail: true, retornarAoConcluir: true),
-      ),
-    );
-    if (mounted && entrou == true) _voltarAposLogin();
-  }
-
   Future<void> _abrirFormularioEmail() async {
     final entrou = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -665,10 +653,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _linksLegais() => Wrap(
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
+    runSpacing: 4,
     children: [
       Text(
         'Consulte os ',
-        style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+        style: TextStyle(color: Colors.grey.shade700, fontSize: 18),
       ),
       TextButton(
         onPressed: () => Navigator.of(context)
@@ -680,12 +669,12 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         child: const Text(
           'Termos de Uso',
-          style: TextStyle(fontSize: 13, decoration: TextDecoration.underline),
+          style: TextStyle(fontSize: 18, decoration: TextDecoration.underline),
         ),
       ),
       Text(
         ' e a ',
-        style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+        style: TextStyle(color: Colors.grey.shade700, fontSize: 18),
       ),
       TextButton(
         onPressed: () => Navigator.of(context).push(
@@ -700,12 +689,12 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         child: const Text(
           'Política de Privacidade',
-          style: TextStyle(fontSize: 13, decoration: TextDecoration.underline),
+          style: TextStyle(fontSize: 18, decoration: TextDecoration.underline),
         ),
       ),
       Text(
         ' do Clubbar.',
-        style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+        style: TextStyle(color: Colors.grey.shade700, fontSize: 18),
       ),
     ],
   );
@@ -739,50 +728,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.escolhaEmail) ...[
-                    const Text(
-                      'Entrar com e-mail',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1D1B18),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Escolha como deseja continuar.',
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.4,
-                        color: Color(0xFF55514C),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: _abrirFormularioEmail,
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                        backgroundColor: Colors.amber,
-                        foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Já tenho cadastro',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _abrirCadastro,
-                      style: _estiloOpcao(),
-                      child: const Center(child: Text('Quero me cadastrar')),
-                    ),
-                  ] else if (widget.somenteEmail) ...[
+                  if (widget.somenteEmail) ...[
                     const Text(
                       'Entrar com e-mail',
                       style: TextStyle(
@@ -895,7 +841,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: OutlinedButton(
                             onPressed: carregandoSocial || carregando
                                 ? null
-                                : _abrirEntradaEmail,
+                                : _abrirFormularioEmail,
                             style: _estiloOpcao(),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
