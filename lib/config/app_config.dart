@@ -76,6 +76,21 @@ class AppConfig {
     defaultValue: '',
   );
 
+  // O experimento só pode ser ligado no ambiente de desenvolvimento.
+  static const String applePayCertificateId = String.fromEnvironment(
+    'APPLE_PAY_CERTIFICATE_ID',
+    defaultValue: '',
+  );
+  static const String applePayMerchantId = String.fromEnvironment(
+    'APPLE_PAY_MERCHANT_ID',
+    defaultValue: 'merchant.br.com.clubbar.desenvolvimento',
+  );
+
+  static bool get applePayDesenvolvimento =>
+      applePayCertificateId.isNotEmpty &&
+      applePayMerchantId.isNotEmpty &&
+      apiBaseUrl == _apiDesenvolvimento;
+
   static String _removerBarraFinal(String valor) {
     var resultado = valor;
     while (resultado.endsWith('/')) {

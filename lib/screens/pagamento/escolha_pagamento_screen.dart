@@ -18,6 +18,10 @@ import 'mercado_pago_primeiro_cartao_screen.dart';
 import 'cartao_salvo_dialog.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
+import 'apple_pay_checkout_stub.dart'
+    if (dart.library.io) 'apple_pay_checkout_ios.dart'
+    if (dart.library.html) 'apple_pay_checkout_web.dart';
+import '../../config/app_config.dart';
 import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../services/cep_service.dart';
@@ -81,6 +85,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   String _provedorPagamento = 'MERCADO_PAGO';
   bool _provedorConfirmado = false;
   bool _falhaProvedor = false;
+  bool _applePayDisponivel = false;
   bool _conexaoMercadoPagoPendente = false;
   String? _mercadoPagoPublicKey;
   bool receberNoEndereco = true;
@@ -162,6 +167,13 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   @override
   void initState() {
     super.initState();
+    if ((kIsWeb && Uri.base.host == 'dev-app.clubbar.com.br' &&
+            AppConfig.applePayDesenvolvimento) ||
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && AppConfig.isDev)) {
+      verificarApplePayDisponivelNoDispositivo().then((disponivel) {
+        if (mounted) setState(() => _applePayDisponivel = disponivel);
+      });
+    }
     _reservaExpiracaoAtual = widget.reservaExpiracao;
     if (widget.reservaExpiracao != null) {
       _timerReserva = Timer.periodic(
@@ -1838,6 +1850,77 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
   }
 
+  Future<void> _abrirApplePayDesenvolvimento() async {
+    if (_reservaExpirada || totalPagar <= 0) return;
+    setState(() => _metodoPagamentoProcessando = 'APPLE_PAY');
+    try {
+      await _carregarProvedorPagamento(obrigatorio: true);
+      await _validarProvedorDoResumo();
+      if (!_usaMercadoPago) throw Exception('Apple Pay indisponível para este estabelecimento.');
+      final clienteId = await authStorage.obterClienteId();
+      if (clienteId == null || clienteId == 0) throw Exception('Cliente não identificado.');
+      final publicKey = _mercadoPagoPublicKey;
+      if (publicKey == null || publicKey.isEmpty) throw Exception('Chave do Mercado Pago indisponível.');
+      final perfil = await apiService.buscarMeuPerfil();
+      if (!mounted) return;
+      if (!_temCpfValido(perfil)) {
+        await _solicitarCpfParaPagamento('Apple Pay');
+        return;
+      }
+      final entrega = entregaSelecionada ? await _enderecoEntregaDoPerfil() : null;
+      if (entregaSelecionada && entrega == null) return;
+      final valorConfirmado = widget.reservaIngressoId != null
+          ? (_cotacaoIngresso?['total'] as num?)?.toDouble()
+          : null;
+      if (widget.reservaIngressoId != null && valorConfirmado == null) {
+        throw Exception('Não foi possível confirmar o resumo da compra.');
+      }
+      final valor = valorConfirmado ?? totalPagar;
+      Map<String, dynamic>? resposta;
+      if (!mounted) return;
+      final aprovado = await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => ApplePayCheckoutScreen(
+            publicKey: publicKey,
+            amount: valor,
+            merchantId: AppConfig.applePayMerchantId,
+            certificateId: AppConfig.applePayCertificateId,
+            domainName: 'dev-app.clubbar.com.br',
+            onToken: (token, metodo) async {
+              resposta = widget.reservaIngressoId != null
+                  ? await apiService.criarCheckoutReservaMercadoPago(
+                      reservaId: widget.reservaIngressoId!, clienteId: clienteId,
+                      metodo: 'CREDIT_CARD', valorTotalConfirmado: valorConfirmado,
+                      cardToken: token, paymentMethodId: metodo, installments: 1,
+                      payerEmail: perfil['emailcliente']?.toString(),
+                      payerDocument: perfil['nrcpfcliente']?.toString(),
+                    )
+                  : await apiService.pagarMercadoPago(
+                      clienteId: clienteId, organizacaoId: widget.loja.organizacaoId,
+                      lojaId: widget.loja.id, metodo: 'CREDIT_CARD',
+                      percentualTaxaIngresso: percentualTaxaIngresso,
+                      percentualTaxaProduto: percentualTaxaProduto,
+                      usarCashback: usarCashback,
+                      valorCashback: usarCashback ? cashbackUtilizavel : null,
+                      entrega: entrega, cardToken: token, paymentMethodId: metodo,
+                      installments: 1, payerEmail: perfil['emailcliente']?.toString(),
+                      payerDocument: perfil['nrcpfcliente']?.toString(),
+                    );
+              return (resposta?['status'] ?? '').toString().toUpperCase() == 'APPROVED';
+            },
+          ),
+        ),
+      );
+      if (aprovado == true && resposta != null && mounted) {
+        await _confirmarMercadoPago(resposta!, clienteId);
+      }
+    } catch (e) {
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
+    } finally {
+      if (mounted) setState(() => _metodoPagamentoProcessando = null);
+    }
+  }
+
   Future<void> abrirAsaas() async {
     if (_reservaExpirada) return;
     if (totalPagar <= 0) {
@@ -2401,6 +2484,23 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ),
                           ),
                         const SizedBox(height: 12),
+
+                        if (_applePayDisponivel && _usaMercadoPago) ...[
+                          SizedBox(
+                            height: 56,
+                            child: ElevatedButton.icon(
+                              onPressed: carregandoPagamento ? null : _abrirApplePayDesenvolvimento,
+                              icon: const Icon(Icons.apple),
+                              label: const Text('Apple Pay', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.black,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
 
                         SizedBox(
                           height: 56,
