@@ -50,6 +50,8 @@ void main() {
           loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Niver Tia Lu'}),
         ))));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Cortesia do Niver'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Resgatar cortesia').first);
         await tester.pumpAndSettle();
         expect(find.byType(LoginScreen), findsOneWidget);

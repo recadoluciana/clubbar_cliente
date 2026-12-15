@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -28,7 +29,11 @@ class LoginScreen extends StatefulWidget {
   final bool mostrarVoltar;
   final bool retornarAoConcluir;
 
-  const LoginScreen({super.key, this.mostrarVoltar = true, this.retornarAoConcluir = false});
+  const LoginScreen({
+    super.key,
+    this.mostrarVoltar = true,
+    this.retornarAoConcluir = false,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -44,14 +49,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool carregando = false;
   bool obscureSenha = true;
-  bool corujaOlhoFechado = false;
   bool carregandoSocial = false;
   bool _preparandoGoogleWeb = false;
   bool _googleWebPronto = false;
   GoogleSignIn? _googleWeb;
   StreamSubscription<GoogleSignInAccount?>? _assinaturaGoogle;
-
-  Timer? _timerCoruja;
 
   void _liberarFocoSenha() {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -73,31 +75,11 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     if (kIsWeb) unawaited(_prepararGoogleWeb());
-
-    _timerCoruja = Timer.periodic(const Duration(milliseconds: 1800), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-
-      setState(() {
-        corujaOlhoFechado = true;
-      });
-
-      Future.delayed(const Duration(milliseconds: 180), () {
-        if (!mounted) return;
-
-        setState(() {
-          corujaOlhoFechado = false;
-        });
-      });
-    });
   }
 
   @override
   void dispose() {
     _assinaturaGoogle?.cancel();
-    _timerCoruja?.cancel();
     emailController.dispose();
     senhaController.dispose();
     senhaFocusNode.dispose();
@@ -111,11 +93,16 @@ class _LoginScreenState extends State<LoginScreen> {
       _googleWebPronto = false;
     });
     try {
-      final clientId = (await apiService.obterGoogleOAuthClientId()
-              .timeout(const Duration(seconds: 10)))?.trim() ??
+      final clientId =
+          (await apiService.obterGoogleOAuthClientId().timeout(
+            const Duration(seconds: 10),
+          ))?.trim() ??
           AppConfig.googleOAuthClientId.trim();
       if (clientId.isEmpty) throw Exception('Login Google indisponível.');
-      final google = _googleWeb ??= GoogleSignIn(clientId: clientId, scopes: const ['email']);
+      final google = _googleWeb ??= GoogleSignIn(
+        clientId: clientId,
+        scopes: const ['email'],
+      );
       _assinaturaGoogle ??= google.onCurrentUserChanged.listen((conta) {
         if (conta != null && mounted) unawaited(_entrarGoogleWeb(conta));
       });
@@ -132,19 +119,25 @@ class _LoginScreenState extends State<LoginScreen> {
     if (carregando || carregandoSocial) return;
     setState(() => carregandoSocial = true);
     try {
-      final autenticacao = await conta.authentication.timeout(const Duration(seconds: 15));
+      final autenticacao = await conta.authentication.timeout(
+        const Duration(seconds: 15),
+      );
       final idToken = autenticacao.idToken;
       if (idToken == null || idToken.isEmpty) {
         throw Exception('Não foi possível confirmar sua conta Google.');
       }
-      final resposta = await apiService.loginSocial(provedor: 'google', idToken: idToken)
+      final resposta = await apiService
+          .loginSocial(provedor: 'google', idToken: idToken)
           .timeout(const Duration(seconds: 25));
       await _concluirLogin(resposta);
     } catch (erro) {
       if (mounted) {
-        AppSnackBar.erro(context, erro is TimeoutException
-            ? 'O login demorou para responder. Tente novamente.'
-            : traduzirErro(erro.toString(), preservarMensagem: true));
+        AppSnackBar.erro(
+          context,
+          erro is TimeoutException
+              ? 'O login demorou para responder. Tente novamente.'
+              : traduzirErro(erro.toString(), preservarMensagem: true),
+        );
       }
       try {
         await _googleWeb?.signOut().timeout(const Duration(seconds: 3));
@@ -283,9 +276,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (provedor == 'google') {
         final googleOAuthClientId =
             !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-                ? '495413135257-5seomcf9qirheq60iojbf4k5k16bnb9s.apps.googleusercontent.com'
-                : (await apiService.obterGoogleOAuthClientId())?.trim() ??
-                    AppConfig.googleOAuthClientId.trim();
+            ? '495413135257-5seomcf9qirheq60iojbf4k5k16bnb9s.apps.googleusercontent.com'
+            : (await apiService.obterGoogleOAuthClientId())?.trim() ??
+                  AppConfig.googleOAuthClientId.trim();
         if (googleOAuthClientId.isEmpty) {
           throw Exception('O login com Google ainda não está configurado.');
         }
@@ -294,9 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
           scopes: const ['email'],
           // No iOS o identificador específico do app vem do Info.plist;
           // o ID web identifica o servidor que valida o token.
-          clientId: !kIsWeb
-              ? null
-              : googleOAuthClientId,
+          clientId: !kIsWeb ? null : googleOAuthClientId,
           // O backend valida o idToken; informar explicitamente o client ID
           // do servidor evita que o fluxo web retorne somente o perfil.
           serverClientId: kIsWeb ? null : googleOAuthClientId,
@@ -311,11 +302,12 @@ class _LoginScreenState extends State<LoginScreen> {
           throw Exception('Não foi possível confirmar sua conta Google.');
         }
       } else {
-        final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+        final android =
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
         final random = Random.secure();
-        String gerarAleatorio() => base64UrlEncode(
-              List<int>.generate(32, (_) => random.nextInt(256)),
-            ).replaceAll('=', '');
+        String gerarAleatorio() =>
+            base64UrlEncode(List<int>.generate(32, (_) => random.nextInt(256)))
+                .replaceAll('=', '');
         final state = android ? gerarAleatorio() : null;
         final nonce = android ? gerarAleatorio() : null;
         if (kIsWeb &&
@@ -331,7 +323,9 @@ class _LoginScreenState extends State<LoginScreen> {
           webAuthenticationOptions: android
               ? WebAuthenticationOptions(
                   clientId: 'br.com.clubbar.login.web',
-                  redirectUri: Uri.parse('https://api.clubbar.com.br/auth/apple/android/callback'),
+                  redirectUri: Uri.parse(
+                    'https://api.clubbar.com.br/auth/apple/android/callback',
+                  ),
                 )
               : kIsWeb
               ? WebAuthenticationOptions(
@@ -343,15 +337,21 @@ class _LoginScreenState extends State<LoginScreen> {
         idToken = credencial.identityToken ?? '';
         if (android) {
           if (credencial.state != state || idToken.isEmpty) {
-            throw Exception('Não foi possível confirmar o login Apple. Tente novamente.');
+            throw Exception(
+              'Não foi possível confirmar o login Apple. Tente novamente.',
+            );
           }
           final partes = idToken.split('.');
           if (partes.length != 3) {
             throw Exception('Resposta Apple inválida.');
           }
-          final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(partes[1]))));
+          final payload = jsonDecode(
+            utf8.decode(base64Url.decode(base64Url.normalize(partes[1]))),
+          );
           if (payload is! Map || payload['nonce'] != nonce) {
-            throw Exception('Não foi possível confirmar o login Apple. Tente novamente.');
+            throw Exception(
+              'Não foi possível confirmar o login Apple. Tente novamente.',
+            );
           }
         }
         authorizationCode = credencial.authorizationCode;
@@ -414,10 +414,139 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Future<void> _abrirCadastro() async {
+    _liberarFocoSenha();
+    final ok = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CadastroClienteScreen()),
+    );
+    if (!mounted) return;
+    _liberarFocoSenha();
+    if (ok == true) {
+      AppSnackBar.aviso(context, 'Agora faça login para continuar.');
+    }
+  }
+
+  Future<void> _abrirRecuperacaoSenha() async {
+    _liberarFocoSenha();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const EsqueceuSenhaScreen()),
+    );
+    if (!mounted) return;
+    _liberarFocoSenha();
+  }
+
+  ButtonStyle _estiloOpcao() => OutlinedButton.styleFrom(
+    minimumSize: const Size.fromHeight(52),
+    backgroundColor: Colors.white,
+    foregroundColor: Colors.black87,
+    side: BorderSide(color: Colors.grey.shade300),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+  );
+
+  Widget _opcaoGoogle() {
+    if (kIsWeb) {
+      if (_googleWebPronto) {
+        return IgnorePointer(
+          ignoring: carregandoSocial || carregando,
+          child: botaoGoogleWeb(),
+        );
+      }
+      return OutlinedButton(
+        onPressed: carregandoSocial || carregando || _preparandoGoogleWeb
+            ? null
+            : _prepararGoogleWeb,
+        style: _estiloOpcao(),
+        child: Text(
+          _preparandoGoogleWeb
+              ? 'Preparando Google...'
+              : 'Tentar entrar com Google novamente',
+        ),
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: carregandoSocial || carregando
+          ? null
+          : () => fazerLoginSocial('google'),
+      style: _estiloOpcao(),
+      icon: ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (bounds) => const SweepGradient(
+          colors: [
+            Color(0xFF4285F4),
+            Color(0xFF34A853),
+            Color(0xFFFBBC05),
+            Color(0xFFEA4335),
+            Color(0xFF4285F4),
+          ],
+        ).createShader(bounds),
+        child: const Text(
+          'G',
+          style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+        ),
+      ),
+      label: const Text(
+        'Cadastrar ou entrar com Google',
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+
+  Widget _linksLegais() => Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(
+        'Consulte os ',
+        style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+      ),
+      TextButton(
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const TermosUsoScreen())),
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: const Text(
+          'Termos de Uso',
+          style: TextStyle(fontSize: 13, decoration: TextDecoration.underline),
+        ),
+      ),
+      Text(
+        ' e a ',
+        style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+      ),
+      TextButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const PoliticaCompraScreen(tipo: 'PRIVACIDADE'),
+          ),
+        ),
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: const Text(
+          'Política de Privacidade',
+          style: TextStyle(fontSize: 13, decoration: TextDecoration.underline),
+        ),
+      ),
+      Text(
+        ' do Clubbar.',
+        style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: true,
+      backgroundColor: const Color(0xFFF7F7F7),
       appBar: ClubbarAppBar(
         mostrarVoltar: true,
         mostrarSessao: false,
@@ -433,376 +562,184 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         },
       ),
-      extendBodyBehindAppBar: true,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(color: Color(0xFFF7F7F7)),
-        child: SafeArea(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
           child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 430),
-                child: Column(
-                  children: [
-                    Image.asset(
-                      corujaOlhoFechado
-                          ? 'assets/images/corujao_piscando.png'
-                          : 'assets/images/corujao.png',
-                      height: 100,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Seja bem-vindo!',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1D1B18),
                     ),
-                    const SizedBox(height: 24),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.16),
-                            blurRadius: 24,
-                            offset: const Offset(0, 12),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Já tem uma conta com e-mail e senha? Informe seus dados para entrar.',
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.4,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    onSubmitted: (_) => senhaFocusNode.requestFocus(),
+                    decoration: campoDecoracao(
+                      label: 'E-mail',
+                      icon: Icons.email_outlined,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: senhaController,
+                    focusNode: senhaFocusNode,
+                    obscureText: obscureSenha,
+                    autofillHints: const [AutofillHints.password],
+                    decoration: campoDecoracao(
+                      label: 'Senha',
+                      icon: Icons.lock_outline,
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (senhaController.text.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Limpar senha',
+                              onPressed: () {
+                                senhaController.clear();
+                                setState(() {});
+                                senhaFocusNode.requestFocus();
+                              },
+                              icon: const Icon(Icons.clear_rounded),
+                            ),
+                          IconButton(
+                            tooltip: obscureSenha
+                                ? 'Mostrar senha'
+                                : 'Ocultar senha',
+                            onPressed: () =>
+                                setState(() => obscureSenha = !obscureSenha),
+                            icon: Icon(
+                              obscureSenha
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                            ),
                           ),
                         ],
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          children: [
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Login',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.grey.shade900,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            TextField(
-                              controller: emailController,
-                              keyboardType: TextInputType.emailAddress,
-                              decoration: campoDecoracao(
-                                label: 'E-mail',
-                                icon: Icons.email_outlined,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            TextField(
-                              controller: senhaController,
-                              focusNode: senhaFocusNode,
-                              obscureText: obscureSenha,
-                              decoration: campoDecoracao(
-                                label: 'Senha',
-                                icon: Icons.lock_outline,
-                                suffixIcon: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (senhaController.text.isNotEmpty)
-                                      IconButton(
-                                        tooltip: 'Limpar senha',
-                                        onPressed: () {
-                                          senhaController.clear();
-                                          setState(() {});
-                                          senhaFocusNode.requestFocus();
-                                        },
-                                        icon: const Icon(Icons.clear_rounded),
-                                      ),
-                                    IconButton(
-                                      tooltip: obscureSenha
-                                          ? 'Mostrar senha'
-                                          : 'Ocultar senha',
-                                      onPressed: () {
-                                        setState(() {
-                                          obscureSenha = !obscureSenha;
-                                        });
-                                      },
-                                      icon: Icon(
-                                        obscureSenha
-                                            ? Icons.visibility_off_outlined
-                                            : Icons.visibility_outlined,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              onChanged: (_) {
-                                setState(() {});
-                              },
-                              onSubmitted: (_) => fazerLogin(),
-                            ),
-                            const SizedBox(height: 18),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 54,
-                              child: ElevatedButton(
-                                onPressed: carregando ? null : fazerLogin,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.amber,
-                                  foregroundColor: Colors.black,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                ),
-                                child: carregando
-                                    ? const SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.6,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                Colors.black,
-                                              ),
-                                        ),
-                                      )
-                                    : const Text(
-                                        'Entrar',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Divider(color: Colors.grey.shade300),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  child: Text(
-                                    'ou entre com',
-                                    style: TextStyle(
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Divider(color: Colors.grey.shade300),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: kIsWeb
-                                      ? _googleWebPronto
-                                          ? IgnorePointer(
-                                              ignoring: carregandoSocial || carregando,
-                                              child: botaoGoogleWeb(),
-                                            )
-                                          : OutlinedButton(
-                                              onPressed: _preparandoGoogleWeb ? null : _prepararGoogleWeb,
-                                              child: Text(_preparandoGoogleWeb
-                                                  ? 'Preparando Google...'
-                                                  : 'Tentar Google novamente'),
-                                            )
-                                      : OutlinedButton.icon(
-                                    onPressed: carregandoSocial || carregando
-                                        ? null
-                                        : () => fazerLoginSocial('google'),
-                                    icon: ShaderMask(
-                                      blendMode: BlendMode.srcIn,
-                                      shaderCallback: (bounds) =>
-                                          const SweepGradient(
-                                            colors: [
-                                              Color(0xFF4285F4),
-                                              Color(0xFF34A853),
-                                              Color(0xFFFBBC05),
-                                              Color(0xFFEA4335),
-                                              Color(0xFF4285F4),
-                                            ],
-                                          ).createShader(bounds),
-                                      child: const Text(
-                                        'G',
-                                        style: TextStyle(
-                                          fontSize: 25,
-                                          fontWeight: FontWeight.w900,
-                                          height: 1,
-                                        ),
-                                      ),
-                                    ),
-                                    label: const Text(
-                                      'Conta Google',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size(0, 52),
-                                      backgroundColor: Colors.white,
-                                      foregroundColor: Colors.grey.shade800,
-                                      side: BorderSide(
-                                        color: Colors.grey.shade300,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: carregandoSocial || carregando
-                                        ? null
-                                        : () => fazerLoginSocial('apple'),
-                                    icon: const Icon(
-                                      Icons.apple,
-                                      size: 27,
-                                      color: Colors.black,
-                                    ),
-                                    label: const Text(
-                                      'Conta Apple',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size(0, 52),
-                                      backgroundColor: Colors.white,
-                                      foregroundColor: Colors.black,
-                                      side: BorderSide(
-                                        color: Colors.grey.shade300,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                TextButton(
-                                  onPressed: () async {
-                                    _liberarFocoSenha();
-                                    final ok = await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const CadastroClienteScreen(),
-                                      ),
-                                    );
-
-                                    if (!context.mounted) return;
-                                    _liberarFocoSenha();
-                                    if (ok == true) {
-                                      AppSnackBar.aviso(
-                                        context,
-                                        'Agora faça login para continuar.',
-                                      );
-                                    }
-                                  },
-                                  child: const Text('Cadastre-se aqui'),
-                                ),
-                                const Text(' | '),
-                                TextButton(
-                                  onPressed: carregando
-                                      ? null
-                                      : () async {
-                                          _liberarFocoSenha();
-                                          await Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const EsqueceuSenhaScreen(),
-                                            ),
-                                          );
-                                          if (!context.mounted) return;
-                                          _liberarFocoSenha();
-                                        },
-                                  child: const Text('Esqueceu a senha?'),
-                                ),
-                              ],
-                            ),
-                          ],
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => fazerLogin(),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: carregando ? null : _abrirRecuperacaoSenha,
+                      child: const Text('Esqueceu a senha?'),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: carregando || carregandoSocial
+                          ? null
+                          : fazerLogin,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.amber,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          'Consulte os ',
-                          style: TextStyle(
-                            color: Colors.grey.shade700,
-                            fontSize: 13,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const TermosUsoScreen(),
-                            ),
-                          ),
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            'Termos de Uso',
-                            style: TextStyle(
-                              fontSize: 13,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          ' e a ',
-                          style: TextStyle(
-                            color: Colors.grey.shade700,
-                            fontSize: 13,
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const PoliticaCompraScreen(
-                                tipo: 'PRIVACIDADE',
+                      child: carregando
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.6,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.black,
+                                ),
+                              ),
+                            )
+                          : const Text(
+                              'Entrar',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            'Política de Privacidade',
-                            style: TextStyle(
-                              fontSize: 13,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          ' do Clubbar.',
-                          style: TextStyle(
-                            color: Colors.grey.shade700,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 24),
+                  Divider(color: Colors.grey.shade300),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Ainda não tem conta?',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1D1B18),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Escolha uma opção para se cadastrar. Se já usou Google ou Apple, entre pela mesma opção.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _opcaoGoogle(),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: carregandoSocial || carregando
+                        ? null
+                        : () => fazerLoginSocial('apple'),
+                    style: _estiloOpcao(),
+                    icon: const Icon(
+                      Icons.apple,
+                      size: 25,
+                      color: Colors.black,
+                    ),
+                    label: const Text(
+                      'Cadastrar ou entrar com Apple',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: carregandoSocial || carregando
+                        ? null
+                        : _abrirCadastro,
+                    style: _estiloOpcao(),
+                    icon: const Icon(Icons.mail_outline_rounded, size: 22),
+                    label: const Text(
+                      'Criar conta com e-mail',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Sem precisar de uma conta Google ou Apple.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                  ),
+                  const SizedBox(height: 24),
+                  _linksLegais(),
+                ],
               ),
             ),
           ),
