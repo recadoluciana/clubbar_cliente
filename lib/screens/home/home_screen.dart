@@ -43,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   Timer? _timerHorarios;
   final Map<int, Future<List<LojaHorario>>> _horariosLojas = {};
   final Map<int, Future<List<EventoLote>>> _lotesEventos = {};
+  final Map<int, Future<bool>> _cortesiasProdutosEventos = {};
   bool _abrindoLoja = false;
   late final AnimationController _animacaoCortesias;
   late final Animation<double> _opacidadeCortesias;
@@ -120,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     MainNavigationController.telaInterna.addListener(_verificarNavegacao);
     MainNavigationController.abaIndex.addListener(_verificarNavegacao);
     _timerHorarios = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() { _lotesEventos.clear(); });
+      if (mounted) setState(() { _lotesEventos.clear(); _cortesiasProdutosEventos.clear(); });
     });
     _animacaoCortesias = AnimationController(
       vsync: this,
@@ -136,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     setState(() {
       _horariosLojas.clear();
       _lotesEventos.clear();
+      _cortesiasProdutosEventos.clear();
       carregando = true;
       erro = null;
       erroEventos = null;
@@ -532,6 +534,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     );
   }
 
+  Future<bool> _temCortesiaProduto(Evento evento) async {
+    try {
+      Map<String, dynamic> cardapio;
+      try {
+        cardapio = await apiService.buscarCardapioPublicado(evento.lojaId, eventoId: evento.id);
+      } catch (_) {
+        cardapio = await apiService.buscarCardapioPublicado(evento.lojaId);
+      }
+      final id = int.tryParse('${cardapio['cardapio_id']}');
+      final ofertas = await apiService.beneficiosProdutosAtivos(lojaId: evento.lojaId, cardapioId: id);
+      return cardapioTemCortesiaProduto(cardapio, ofertas);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Widget _avisoCortesia(String texto) => Padding(
+    padding: const EdgeInsets.only(top: 3),
+    child: Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis,
+      style: const TextStyle(color: Color(0xFF75E29A), fontSize: 11,
+        fontWeight: FontWeight.w700)),
+  );
+
   Widget _atracoesDoEvento(Evento evento) {
     final atracoesVisiveis = evento.atracoes
         .where((atracao) => atracao.nome.isNotEmpty)
@@ -610,9 +635,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
         children: [
           Icon(icone, size: 20),
           const SizedBox(width: 7),
-          Text(
+          Expanded(child: Text(
             titulo,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           ),
         ],
       ),
@@ -1228,9 +1254,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                           child: AnimatedContainer(
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.easeInOut,
-                        height:
-                            (min(MediaQuery.sizeOf(context).width, 734) - 14) * 9 / 16 +
-                            112,
+                        height: 210,
                         child: Stack(
                           children: [
                             PageView.builder(
@@ -1267,141 +1291,59 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                                     ),
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(21),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
                                         children: [
-                                          AspectRatio(
-                                            aspectRatio: 16 / 9,
-                                            child: Stack(
-                                              fit: StackFit.expand,
-                                              children: [
-                                                Opacity(
-                                                  opacity: 0.25,
-                                                  child: _imagemSegura(
-                                                    url: evento.bannerUrl,
-                                                    width: double.infinity,
-                                                    height: double.infinity,
-                                                    fallbackIcon: Icons
-                                                        .image_not_supported,
-                                                    fit: BoxFit.cover,
-                                                  ),
-                                                ),
-                                                _imagemSegura(
-                                                  url: evento.bannerUrl,
-                                                  width: double.infinity,
-                                                  height: double.infinity,
-                                                  fallbackIcon:
-                                                      Icons.image_not_supported,
-                                                  fit: BoxFit.contain,
-                                                ),
-                                                if (evento.atracoes.isNotEmpty)
-                                                  Positioned(
-                                                    top: 10,
-                                                    left: 10,
-                                                    right: 10,
-                                                    child: _atracoesDoEvento(
-                                                      evento,
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
+                                          Expanded(
+                                            flex: 4,
+                                            child: Stack(fit: StackFit.expand, children: [
+                                              Opacity(opacity: .25, child: _imagemSegura(
+                                                url: evento.bannerUrl, width: double.infinity,
+                                                height: double.infinity, fallbackIcon: Icons.image_not_supported,
+                                                fit: BoxFit.cover)),
+                                              _imagemSegura(url: evento.bannerUrl,
+                                                width: double.infinity, height: double.infinity,
+                                                fallbackIcon: Icons.image_not_supported, fit: BoxFit.contain),
+                                              if (evento.atracoes.isNotEmpty)
+                                                Positioned(left: 5, right: 5, top: 48,
+                                                  child: _atracoesDoEvento(evento)),
+                                            ]),
                                           ),
                                           Expanded(
+                                            flex: 6,
                                             child: Padding(
-                                              padding:
-                                                  const EdgeInsets.fromLTRB(
-                                                    15,
-                                                    8,
-                                                    15,
-                                                    8,
-                                                  ),
+                                              padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
                                               child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  Text(
-                                                    evento.titulo,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 19,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 5),
-                                                  Row(
-                                                    children: [
-                                                      const Icon(
-                                                        Icons.calendar_month,
-                                                        color: Colors.white,
-                                                        size: 16,
-                                                      ),
-                                                      const SizedBox(width: 5),
-                                                      Expanded(
-                                                        child: Text(
-                                                          formatarDataEvento(
-                                                            evento.data,
-                                                          ),
-                                                          style: TextStyle(
-                                                            color: Colors
-                                                                .grey
-                                                                .shade200,
-                                                            fontSize: 12,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
+                                                  Text(evento.titulo, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                                                   const SizedBox(height: 4),
-                                                  Row(
-                                                    children: [
-                                                      const Icon(
-                                                        Icons
-                                                            .location_on_outlined,
-                                                        color: Colors.white,
-                                                        size: 16,
-                                                      ),
-                                                      const SizedBox(width: 5),
-                                                      Expanded(
-                                                        child: Text(
-                                                          evento.local.isEmpty
-                                                              ? 'Local não informado'
-                                                              : evento.local,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: TextStyle(
-                                                            color: Colors
-                                                                .grey
-                                                                .shade300,
-                                                            fontSize: 12,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  const SizedBox(height: 4),
+                                                  Text(formatarDataEvento(evento.data), maxLines: 1, overflow: TextOverflow.ellipsis,
+                                                    style: TextStyle(color: Colors.grey.shade200, fontSize: 12)),
+                                                  const SizedBox(height: 3),
+                                                  Text(evento.local.isEmpty ? 'Local não informado' : evento.local,
+                                                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                                                    style: TextStyle(color: Colors.grey.shade300, fontSize: 12)),
                                                   FutureBuilder<List<EventoLote>>(
-                                                    future: _lotesEventos.putIfAbsent(
-                                                      evento.id,
-                                                      () => apiService.buscarLotesDoEvento(evento.id),
-                                                    ),
+                                                    future: _lotesEventos.putIfAbsent(evento.id, () => apiService.buscarLotesDoEvento(evento.id)),
                                                     builder: (context, snapshot) {
-                                                      if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData || snapshot.hasError) return const SizedBox.shrink();
+                                                      if (!snapshot.hasData || snapshot.hasError) return const SizedBox.shrink();
                                                       final texto = indicacaoIngressosEvento(snapshot.data!, HorarioBrasil.agora());
-                                                      return Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                                        style: TextStyle(
-                                                          color: texto == indicacaoIngressoGratuito
-                                                              ? const Color(0xFF66D88A)
-                                                              : Colors.white,
-                                                          fontSize: 12,
-                                                          fontWeight: FontWeight.w700,
-                                                        ),
-                                                      );
+                                                      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                                        const SizedBox(height: 3),
+                                                        Text(texto, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                                                        if (eventoTemCortesiaIngresso(snapshot.data!, HorarioBrasil.agora()))
+                                                          _avisoCortesia('CORTESIA DE INGRESSO'),
+                                                      ]);
                                                     },
+                                                  ),
+                                                  FutureBuilder<bool>(
+                                                    future: _cortesiasProdutosEventos.putIfAbsent(evento.id, () => _temCortesiaProduto(evento)),
+                                                    builder: (context, snapshot) => snapshot.data == true
+                                                        ? _avisoCortesia('CORTESIA DE PRODUTO') : const SizedBox.shrink(),
                                                   ),
                                                 ],
                                               ),
@@ -1416,8 +1358,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                             ),
                             if (destaquesFiltrados.any((evento) => evento.audioUrl.isNotEmpty || evento.narracaoUrl.isNotEmpty))
                               Positioned(
-                                right: 16,
-                                top: 12,
+                                left: 12,
+                                top: 6,
                                 child: Material(
                                   color: Colors.black54,
                                   shape: const CircleBorder(),
@@ -1440,7 +1382,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                             if (_somAtivo && _paginaAtual < destaquesFiltrados.length &&
                                 destaquesFiltrados[_paginaAtual].narracaoUrl.isNotEmpty)
                               Positioned(
-                                right: 60, top: 20,
+                                left: 55, top: 16,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(8)),
@@ -1450,8 +1392,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                             if (destaquesFiltrados.length > 1) ...[
                               Positioned(
                                 left: 12,
-                                top: 0,
-                                bottom: 0,
+                                bottom: 8,
                                 child: Center(
                                   child: _setaCarrossel(
                                     icone: Icons.chevron_left_rounded,
@@ -1461,9 +1402,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                                 ),
                               ),
                               Positioned(
-                                right: 12,
-                                top: 0,
-                                bottom: 0,
+                                left: 52,
+                                bottom: 8,
                                 child: Center(
                                   child: _setaCarrossel(
                                     icone: Icons.chevron_right_rounded,
