@@ -1305,7 +1305,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       bool usarCartaoGlobal = false;
       List<String> cartoesTeste = [];
       List<Map<String, String>> detalhesCartoesTeste = [];
-      if (widget.reservaIngressoId == null) {
+      {
         try {
           final fontes = await _cartoesParaCheckout();
           if (fontes['cancelado'] == true) return;
@@ -1345,24 +1345,17 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           }
           final chaveCentral = central['public_key']?.toString();
           if (clienteMercadoPagoTeste == null && chaveCentral != null && chaveCentral.isNotEmpty && mounted) {
-            salvarNovoCartao = await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('Salvar cartão'),
-                content: const Text('Deseja salvar este cartão no Mercado Pago para compras futuras nas lojas do Clubbar? Você precisará informar o código de segurança para pagar.'),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Não salvar')),
-                  FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar cartão')),
-                ],
-              ),
-            ) ?? false;
-            if (salvarNovoCartao) chaveLojaTeste = chaveCentral;
+            salvarNovoCartao = true;
+            chaveLojaTeste = chaveCentral;
           }
         } catch (_) {
           // A opção de teste pode não estar habilitada para este cliente e loja.
         }
       }
       if (!mounted) return;
+      if (clienteMercadoPagoTeste == null && !salvarNovoCartao) {
+        throw Exception('Não foi possível preparar o armazenamento seguro do cartão. Tente novamente.');
+      }
       var dados = await Navigator.of(
         context,
         rootNavigator: true,
@@ -1425,6 +1418,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               installments: int.tryParse('${dados['installments']}') ?? 1,
               payerEmail: payer['email']?.toString(),
               payerDocument: identification['number']?.toString(),
+              usarCartaoGlobal: clienteMercadoPagoTeste != null && usarCartaoGlobal,
+              usarCartaoSalvo: clienteMercadoPagoTeste != null && !usarCartaoGlobal,
             )
           : await apiService.pagarMercadoPago(
               clienteId: clienteId,
@@ -1461,7 +1456,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       String? chaveCentral;
       bool cartaoGlobal = false;
       List<Map<String, String>> cartoes = [];
-      if (widget.reservaIngressoId == null) {
+      {
         try {
           final fontes = await _cartoesParaCheckout();
           if (fontes['cancelado'] == true) return;
@@ -1484,15 +1479,13 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               CartaoSalvoDialog(cartoes: cartoes, global: cartaoGlobal)) ?? false;
         }
         if (!usarSalvo && mounted && chaveCentral != null && chaveCentral.isNotEmpty) {
-          salvarNovo = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-            title: const Text('Salvar cartão'),
-            content: const Text('Salvar este cartão no Mercado Pago para compras futuras nas lojas do Clubbar?'),
-            actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Não salvar')),
-              FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar cartão'))],
-          )) ?? false;
+          salvarNovo = true;
         }
       }
       if (!mounted) return;
+      if (!usarSalvo && !salvarNovo) {
+        throw Exception('Não foi possível preparar o armazenamento seguro do cartão. Tente novamente.');
+      }
       var tokenizado = await Navigator.of(
         context,
         rootNavigator: true,
@@ -1540,6 +1533,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               installments: tokenizado.installments,
               payerEmail: perfil['emailcliente']?.toString(),
               payerDocument: tokenizado.payerDocument,
+              usarCartaoGlobal: usarSalvo && cartaoGlobal,
+              usarCartaoSalvo: usarSalvo && !cartaoGlobal,
             )
           : await apiService.pagarMercadoPago(
               clienteId: clienteToken,
