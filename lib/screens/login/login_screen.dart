@@ -54,6 +54,9 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _googleWebPronto = false;
   GoogleSignIn? _googleWeb;
   StreamSubscription<GoogleSignInAccount?>? _assinaturaGoogle;
+  // A configuração do botão oficial tem identidade própria: recriá-la a cada
+  // build desmonta o elemento do Google e pode fazer o botão piscar.
+  late final Widget _botaoGoogleWeb = botaoGoogleWeb();
 
   void _liberarFocoSenha() {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -451,7 +454,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (_googleWebPronto) {
         return IgnorePointer(
           ignoring: carregandoSocial || carregando,
-          child: botaoGoogleWeb(),
+          child: _botaoGoogleWeb,
         );
       }
       return OutlinedButton(
@@ -462,7 +465,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Text(
           _preparandoGoogleWeb
               ? 'Preparando Google...'
-              : 'Tentar entrar com Google novamente',
+              : 'Entrar com a conta Google',
         ),
       );
     }
@@ -488,7 +491,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
       label: const Text(
-        'Cadastrar ou entrar com Google',
+        'Entrar com a conta Google',
         textAlign: TextAlign.center,
       ),
     );
