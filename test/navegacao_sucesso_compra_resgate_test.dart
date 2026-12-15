@@ -7,58 +7,54 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('abre confirmação na navegação principal após pagamento', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(storage, (_) async => null);
-    addTearDown(() {
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(storage, null);
-      MainNavigationController.irParaHome();
-    });
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
-      builder: (context) => TextButton(
-        onPressed: () => PagamentoSucessoScreen.abrir(
-          context, tela: const PagamentoSucessoScreen(),
-        ),
-        child: const Text('Concluir'),
-      ),
-    ))));
-    await tester.tap(find.text('Concluir'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Compra realizada com sucesso!'), findsOneWidget);
-    expect(find.text('Carteira'), findsOneWidget);
-    expect(find.text('Concluir'), findsNothing);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  for (final cortesia in [false, true]) {
-    testWidgets('barra na confirmação de ${cortesia ? 'resgate' : 'compra'}',
-        (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      const storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
-      tester.binding.defaultBinaryMessenger
-          .setMockMethodCallHandler(storage, (_) async => null);
-      addTearDown(() {
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(storage, null);
-        MainNavigationController.ocultarBarra.value = false;
+  for (final (ingresso, cortesia) in [
+    (true, true),
+    (false, true),
+    (true, false),
+    (false, false),
+  ]) {
+    testWidgets(
+      'sucesso sem barra e carteira acessível: ingresso=$ingresso cortesia=$cortesia',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        const storage = MethodChannel(
+          'plugins.it_nomads.com/flutter_secure_storage',
+        );
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          storage,
+          (_) async => null,
+        );
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            storage,
+            null,
+          );
+          MainNavigationController.ocultarBarra.value = false;
+          MainNavigationController.irParaHome();
+        });
         MainNavigationController.irParaHome();
-      });
-      MainNavigationController.irParaHome();
-      MainNavigationController.ocultarBarra.value = true;
-      MainNavigationController.abrirTela(PagamentoSucessoScreen(resgateCortesia: cortesia));
-
-      await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
-      await tester.pump();
-      expect(find.text(cortesia ? 'Resgate realizado com sucesso!' : 'Compra realizada com sucesso!'), findsOneWidget);
-      expect(find.text('Home'), findsOneWidget);
-      expect(find.text('Carteira'), findsOneWidget);
-      expect(find.text('Cora responde'), findsOneWidget);
-
-      await tester.tap(find.text('Home'));
-      await tester.pump();
-      expect(MainNavigationController.telaInterna.value, isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
+        MainNavigationController.ocultarBarra.value = true;
+        MainNavigationController.abrirTela(
+          PagamentoSucessoScreen(
+            oferecerCardapio: ingresso,
+            resgateCortesia: cortesia,
+          ),
+        );
+        await tester.pumpWidget(
+          const MaterialApp(home: MainNavigationScreen()),
+        );
+        await tester.pump();
+        expect(find.text('Ver minha compra'), findsNWidgets(2));
+        expect(find.text('Home'), findsNothing);
+        expect(find.text('Carteira'), findsNothing);
+        expect(find.text('Cora responde'), findsNothing);
+        await tester.tap(find.text('Ver item comprado na sua carteira'));
+        await tester.pump();
+        expect(MainNavigationController.abaIndex.value, 2);
+        expect(MainNavigationController.ocultarBarra.value, isFalse);
+        expect(find.text('Carteira'), findsWidgets);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
   }
 }
