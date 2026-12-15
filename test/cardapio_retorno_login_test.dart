@@ -58,6 +58,8 @@ void main() {
         if (cancelar) {
           await tester.tap(find.byIcon(Icons.arrow_back).first);
         } else {
+          await tester.tap(find.text('Já tenho cadastro'));
+          await tester.pump();
           await tester.ensureVisible(find.text('Entrar com e-mail'));
           await tester.tap(find.text('Entrar com e-mail'));
           await tester.pumpAndSettle();
