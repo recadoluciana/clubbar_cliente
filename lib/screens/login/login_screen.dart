@@ -862,13 +862,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: ElevatedButton.styleFrom(
                               minimumSize: const Size.fromHeight(72),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
+                                horizontal: 4,
                                 vertical: 8,
                               ),
                               backgroundColor: Colors.amber,
                               foregroundColor: Colors.black,
                               elevation: 0,
-                              alignment: Alignment.centerLeft,
+                              alignment: Alignment.center,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -877,12 +877,23 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            child: const Row(
+                            child: const Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.person_add_alt_1_outlined, size: 24),
-                                SizedBox(width: 8),
-                                Flexible(child: Text('Quero me cadastrar')),
+                                Text(
+                                  'Quero me cadastrar',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                                SizedBox(height: 3),
+                                Text(
+                                  'Criar conta com e-mail',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
