@@ -561,6 +561,7 @@ class _ParticipantesReservaScreenState
 
   @override
   Widget build(BuildContext context) {
+    final tecladoAberto = MediaQuery.viewInsetsOf(context).bottom > 0;
     final tempo = HorarioBrasil.segundosRestantes(restante);
     final minutos = (tempo ~/ 60).toString().padLeft(2, '0');
     final segundos = (tempo % 60).toString().padLeft(2, '0');
@@ -606,7 +607,7 @@ class _ParticipantesReservaScreenState
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
+            if (!tecladoAberto) Container(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
@@ -675,6 +676,7 @@ class _ParticipantesReservaScreenState
             ),
             Expanded(
               child: ListView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 children: [
                   for (var i = 0; i < nomes.length; i++)
@@ -721,12 +723,14 @@ class _ParticipantesReservaScreenState
                           const SizedBox(height: 8),
                           TextField(
                             controller: nomes[i],
+                            scrollPadding: const EdgeInsets.all(24),
                             onChanged: (_) => setState(() {}),
                             decoration: _campoParticipante('Nome completo'),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: cpfs[i],
+                            scrollPadding: const EdgeInsets.all(24),
                             onChanged: (_) => setState(() {}),
                             keyboardType: TextInputType.number,
                             decoration: _campoParticipante('CPF'),
@@ -755,7 +759,7 @@ class _ParticipantesReservaScreenState
                 ],
               ),
             ),
-            Container(
+            if (!tecladoAberto) Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               decoration: const BoxDecoration(
                 color: Color(0xFFF5F5F5),
