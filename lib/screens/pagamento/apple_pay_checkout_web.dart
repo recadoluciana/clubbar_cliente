@@ -221,10 +221,13 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       appBar: AppBar(title: const Text('Apple Pay')),
       body: Column(children: [
         Padding(padding: const EdgeInsets.all(16), child: Text(_status)),
-        if (html.window.location.hostname == 'dev-app.clubbar.com.br' &&
-            (_diagnostico != null || _diagnosticoSdk != null))
+        if (html.window.location.hostname == 'dev-app.clubbar.com.br')
           Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Diagnóstico: ${[_diagnostico, _diagnosticoSdk].whereType<String>().join(' · ')}')),
+            child: Text(
+              _diagnostico == null && _diagnosticoSdk == null
+                  ? ''
+                  : 'Diagnóstico: ${[_diagnostico, _diagnosticoSdk].whereType<String>().join(' · ')}',
+            )),
         IgnorePointer(
           ignoring: _processing || _finished,
           child: Opacity(opacity: _finished ? 0 : 1,
