@@ -32,7 +32,7 @@ class DateFormatters {
       final diaSemanaFormatado =
           diaSemana[0].toLowerCase() + diaSemana.substring(1);
 
-      return '$diaSemanaFormatado, $dataFormatada, às $hora';
+      return '$diaSemanaFormatado, $dataFormatada, ${data.hour == 1 ? "à" : "às"} $hora';
     } catch (_) {
       return valor;
     }
