@@ -779,7 +779,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12,
         mainAxisExtent: (constraints.maxWidth - 12) * 0.4 + 30 +
-            (escala.scale(14) + escala.scale(12)) * 2.5,
+            (escala.scale(16) + escala.scale(14)) * 2.5,
       ),
       itemBuilder: (context, index) {
         final campanha = campanhas[index];
@@ -806,7 +806,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   Text(
                     nome.isEmpty ? (_emIngles ? 'Promotion' : 'Promoção') : nome,
                     maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.bold),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -825,7 +825,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           : campanha['tipo'] == 'COMPRE_GANHE'
                               ? (_emIngles ? 'Buy and get' : 'Compre e ganhe')
                               : (_emIngles ? 'Products on promotion' : 'Produtos em promoção'),
-                      style: TextStyle(fontSize: 12, color: Colors.green.shade900, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 14, color: Colors.green.shade900, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ]),
@@ -899,11 +899,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               children: [
                 Text(_nomeProduto(produto), maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 if (descricao.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(descricao, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
+                      style: TextStyle(fontSize: 13, height: 1.2, color: Colors.grey.shade700)),
                 ],
                 const SizedBox(height: 8),
                 if (cortesia) ...[
@@ -1120,7 +1120,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         onTap: () => _selecionarCategoria(categoria, ofertas: ofertas),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          height: 56,
+          height: 52 + MediaQuery.textScalerOf(context).scale(12),
           constraints: const BoxConstraints(minWidth: 62),
           decoration: BoxDecoration(
             color: selecionada
@@ -1164,7 +1164,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     height: 1.15,
                     fontWeight: FontWeight.w700,
                     color: ofertas && selecionada ? Colors.white : Colors.black87,
@@ -1391,7 +1391,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     bottom: 12,
                   ),
                   child: SizedBox(
-                    height: 64,
+                    height: 60 + MediaQuery.textScalerOf(context).scale(12),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -1702,13 +1702,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   Text(_nomeProduto(produto),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   if (_descricaoProduto(produto).trim().isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(_descricaoProduto(produto),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
+                      style: TextStyle(fontSize: 13, height: 1.2, color: Colors.grey.shade700)),
                   ],
                   if (!somenteGrupo) for (final aviso in validades.entries)
                     _avisoValidade(validades.length == 1
@@ -1999,7 +1999,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [for (final aviso in validades.keys)
-                    Text(aviso, style: TextStyle(fontSize: 11, color: Colors.grey.shade600))],
+                    Text(aviso, style: TextStyle(fontSize: 12, color: Colors.grey.shade700))],
                 ),
               ),
             if (condicoes.isNotEmpty)
