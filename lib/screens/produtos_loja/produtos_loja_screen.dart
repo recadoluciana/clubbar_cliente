@@ -1697,7 +1697,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
             for (final url in imagensCampanhas)
               Image.network(Produto.buildUrl(url)!, height: 100, fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const SizedBox.shrink()),
-            if (grupo != null) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            if (grupo != null && !somenteGrupo) Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Text('${grupo['nome']}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green))),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -1715,7 +1715,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
                   ],
-                  for (final aviso in validades.entries)
+                  if (!somenteGrupo) for (final aviso in validades.entries)
                     _avisoValidade(validades.length == 1
                         ? aviso.key
                         : '${aviso.value.join(' / ')} — ${aviso.key}'),
@@ -1757,14 +1757,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    preco(),
+                    if (somenteGrupo && !ehCortesia)
+                      Row(children: [
+                        Expanded(child: preco()),
+                        _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
+                      ])
+                    else preco(),
                     if (ehCortesia) informacoesCortesia(),
                     if (!acoesCombinadas && (temPromocaoPercentual ||
                         (!ehCortesia && !(exibirOfertas &&
                             (campanhaCompreGanhe != null || temPacote))))) ...[
                       const SizedBox(height: 6),
-                      _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
-                      const SizedBox(height: 6),
+                      if (!somenteGrupo) ...[
+                        _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
+                        const SizedBox(height: 6),
+                      ],
                       SizedBox(width: double.infinity, child: acaoComPrazo(
                         temPromocaoPercentual ? campanhaPercentual : null,
                         _botaoAdicionarProduto(
@@ -1989,6 +1996,15 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                     ),
                   ],
+                ),
+              ),
+            if (somenteGrupo && validades.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [for (final aviso in validades.keys)
+                    Text(aviso, style: TextStyle(fontSize: 11, color: Colors.grey.shade600))],
                 ),
               ),
             if (condicoes.isNotEmpty)
