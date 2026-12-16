@@ -77,7 +77,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pastel'), findsOneWidget);
       expect(find.text('Coxinha'), findsOneWidget);
-      expect(find.text('Você terá 30 dias após a compra para consumir.'), findsNWidgets(3));
+      expect(find.text('Você terá 30 dias após a compra para consumir.'), findsNothing);
       final pastel = tester.getTopLeft(find.text('Pastel'));
       final coxinha = tester.getTopLeft(find.text('Coxinha'));
       expect(coxinha.dx, greaterThan(pastel.dx));
@@ -117,6 +117,8 @@ void main() {
       expect(envios.last['campanha_id'], 48);
       expect(envios.last['grupoitem_id'], isNull);
       await tester.tap(find.byIcon(Icons.arrow_back).first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Mini porções'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mini porções'));
       await tester.pumpAndSettle();

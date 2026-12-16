@@ -2027,15 +2027,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ],
                 ),
               ),
-            if (somenteGrupo && validades.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [for (final aviso in validades.keys)
-                    Text(aviso, style: TextStyle(fontSize: 12, color: Colors.grey.shade700))],
-                ),
-              ),
             if (condicoes.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
