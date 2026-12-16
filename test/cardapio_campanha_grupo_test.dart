@@ -26,7 +26,8 @@ void main() {
       final path = request.url.path;
       Object resposta = <String, dynamic>{};
       if (path.endsWith('/cardapio-publicado')) {
-        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'categorias': [
+        resposta = {'cardapio_id': 10, 'validade_padrao_fichas_dias': 30,
+          'vendas_habilitadas': true, 'categorias': [
           {'categoria_id': 1, 'nmcategoria': 'Mini porções', 'itens': [
             {'produto_id': 1, 'cardapioitem_id': 11, 'categoria_id': 1, 'loja_id': 8,
              'organizacao_id': 6, 'nmproduto': 'Pastel', 'sitproduto': 'ATIVO', 'vrprecoprod': 33.0},
@@ -68,6 +69,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pastel'), findsNothing);
       expect(find.text('Campanha Mini'), findsOneWidget);
+      expect(find.text('Fichas por 30 dias'), findsWidgets);
       expect(find.byWidgetPredicate((widget) => widget is Image &&
           widget.image is NetworkImage &&
           (widget.image as NetworkImage).url.endsWith('/uploads/campanhas/8/test.png')), findsOneWidget);
@@ -75,6 +77,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pastel'), findsOneWidget);
       expect(find.text('Coxinha'), findsOneWidget);
+      expect(find.text('Você terá 30 dias após a compra para consumir.'), findsNWidgets(3));
       final pastel = tester.getTopLeft(find.text('Pastel'));
       final coxinha = tester.getTopLeft(find.text('Coxinha'));
       expect(coxinha.dx, greaterThan(pastel.dx));
@@ -96,11 +99,16 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       final cardCalabresa = find.ancestor(of: find.text('Calabresa'), matching: find.byType(Material)).first;
-      await tester.ensureVisible(find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
-      await tester.tap(find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
+      final comprarCalabresa = find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar'));
+      await tester.ensureVisible(comprarCalabresa);
+      await tester.pumpAndSettle();
+      await tester.tap(comprarCalabresa);
       await tester.pumpAndSettle();
       expect(envios.last['produto_id'], 3);
       expect(envios.last['grupoitem_id'], 8);
+      await tester.scrollUntilVisible(find.text('Todas as promoções'), -200,
+          scrollable: find.ancestor(of: find.text('Calabresa'), matching: find.byType(Scrollable)).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Todas as promoções'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Desconto Pastel'));
