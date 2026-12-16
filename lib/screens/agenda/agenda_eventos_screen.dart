@@ -179,10 +179,7 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
 
   Widget _badgesEvento(Evento evento) {
     final estilos = _estilosDoEvento(evento);
-    final atracoes = evento.atracoes
-        .where((atracao) => atracao.nome.trim().isNotEmpty)
-        .toList();
-    if (estilos.isEmpty && atracoes.isEmpty) return const SizedBox.shrink();
+    if (estilos.isEmpty) return const SizedBox.shrink();
 
     return Wrap(
       spacing: 5,
@@ -195,15 +192,6 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
                 icone: Icons.music_note_rounded,
                 texto: estilo,
                 cor: const Color(0xFF2E7D32),
-              ),
-            ),
-        ...atracoes
-            .take(3)
-            .map(
-              (atracao) => _badge(
-                icone: Icons.mic_rounded,
-                texto: atracao.nome,
-                cor: const Color(0xFF1565C0),
               ),
             ),
       ],
@@ -320,8 +308,10 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
                           height: 1.25,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      _badgesEvento(evento),
+                      if (_estilosDoEvento(evento).isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _badgesEvento(evento),
+                      ],
                     ],
                   ),
                 ),
