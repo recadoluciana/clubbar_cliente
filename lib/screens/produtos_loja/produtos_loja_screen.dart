@@ -1445,10 +1445,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                             constraints: const BoxConstraints(maxWidth: 480),
                             child: LayoutBuilder(builder: (context, constraints) => Wrap(
                               spacing: 12,
+                              alignment: WrapAlignment.center,
                               children: [
                                 for (final p in _produtosDaCampanha(_campanhaSelecionada!))
                                   SizedBox(
-                                    width: (constraints.maxWidth - 12) / 2,
+                                    width: _produtosDaCampanha(_campanhaSelecionada!).length == 1
+                                        ? (constraints.maxWidth < 340 ? constraints.maxWidth : 340)
+                                        : (constraints.maxWidth - 12) / 2,
                                     child: _cardProdutoLista(p, mostrarOfertas: true,
                                       compacto: true,
                                       somenteGrupo: _campanhaSelecionada!['_grupo'] == true,
@@ -1777,7 +1780,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    if (somenteGrupo && !ehCortesia)
+                    if (compacto && campanhaSelecionada?['tipo'] == 'COMPRE_GANHE' && campanhaCompreGanhe != null)
+                      Row(children: [
+                        Expanded(child: preco()),
+                        _controleQuantidadeProduto(produto, compacto: true, quantidades: _quantidadesCompreGanhe),
+                      ])
+                    else if (somenteGrupo && !ehCortesia)
                       Row(children: [
                         Expanded(child: preco()),
                         _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
@@ -1988,10 +1996,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       style: const TextStyle(fontSize: 12),
                     ),
                     if (campanhaSelecionada?['tipo'] != 'COMPRE_GANHE') const SizedBox(height: 6),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: _controleQuantidadeProduto(produto, compacto: true, quantidades: _quantidadesCompreGanhe),
-                    ),
+                    if (!(compacto && campanhaSelecionada?['tipo'] == 'COMPRE_GANHE'))
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: _controleQuantidadeProduto(produto, compacto: true, quantidades: _quantidadesCompreGanhe),
+                      ),
                     const SizedBox(height: 6),
                     acaoComPrazo(
                   campanhaCompreGanhe,
@@ -2023,6 +2032,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     ),
                   ),
                   promocao: campanhaSelecionada?['tipo'] == 'COMPRE_GANHE',
+                  incluirRestantes: false,
                   validadeQrCode: campanhaSelecionada?['tipo'] == 'COMPRE_GANHE'
                       ? _validadeQrCode(campanhaCompreGanhe)
                       : null,
