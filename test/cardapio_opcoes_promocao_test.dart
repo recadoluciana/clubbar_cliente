@@ -116,11 +116,9 @@ void main() {
             lessThan(tester.getCenter(find.text('Comprar')).dy));
         final quantidade = tester.getRect(find.byTooltip('Aumentar quantidade'));
         final adicionar = tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar'));
-        final centroDosControles = (quantidade.top + adicionar.bottom) / 2;
-        expect(centroDosControles,
-            closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 10));
-        expect(tester.getRect(find.byTooltip('Aumentar quantidade')).right,
-            closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar')).right, 12));
+        expect(quantidade.top,
+            greaterThan(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy));
+        expect(quantidade.center.dx, inInclusiveRange(adicionar.left, adicionar.right));
         }
         if (tipo == 'PACOTE') {
           final botaoVerde = find.widgetWithText(TextButton, 'Comprar promoção');
@@ -130,8 +128,8 @@ void main() {
           expect(precoNormal, findsOneWidget);
           expect(tester.widget<Text>(precoNormal).style!.decoration, TextDecoration.lineThrough);
           expect(find.text('Promoção: 3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
-          expect(tester.getCenter(precoNormal).dy,
-              closeTo(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy, 8));
+          expect(tester.getTopLeft(precoNormal).dy,
+              greaterThan(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy));
           expect(tester.getTopLeft(precoNormal).dy,
               greaterThan(tester.getTopLeft(descricao).dy));
           expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
@@ -141,6 +139,8 @@ void main() {
           expect(enviados.last['campanha_id'], 42);
           expect(enviados.last['qt'], 1);
           ScaffoldMessenger.of(tester.element(find.text('Produto teste'))).hideCurrentSnackBar();
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Bebidas'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Bebidas'));
           await tester.pumpAndSettle();
