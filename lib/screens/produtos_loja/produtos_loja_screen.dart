@@ -75,6 +75,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   int? categoriaSelecionadaId;
   bool _categoriaOfertasSelecionada = false;
   bool _selecaoInicialDefinida = false;
+  bool _mostrarDescobertas = true;
+  int _limiteDescobertas = 8;
   int? clienteId;
   int? _cardapioAtualId;
 
@@ -792,7 +794,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           color: Colors.white, elevation: 2, clipBehavior: Clip.antiAlias,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
-            onTap: () => setState(() => _campanhaSelecionada = campanha),
+            onTap: () => setState(() {
+              _mostrarDescobertas = false;
+              _campanhaSelecionada = campanha;
+            }),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(child: url.isEmpty
                   ? Container(color: Colors.green.shade50,
@@ -856,6 +861,20 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         ),
       ),
     );
+  }
+
+  List<Produto> get _produtosVariados {
+    final porCategoria = <int, List<Produto>>{};
+    for (final produto in produtos) {
+      porCategoria.putIfAbsent(produto.categoriaId, () => []).add(produto);
+    }
+    final resultado = <Produto>[];
+    for (var indice = 0; resultado.length < produtos.length; indice++) {
+      for (final itens in porCategoria.values) {
+        if (indice < itens.length) resultado.add(itens[indice]);
+      }
+    }
+    return resultado;
   }
 
   Widget _cardProdutoVitrine(Produto produto) {
@@ -1002,6 +1021,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   void _selecionarCategoria(Categoria categoria, {bool ofertas = false}) {
     setState(() {
+      _mostrarDescobertas = false;
       _campanhaSelecionada = null;
       _categoriaOfertasSelecionada = ofertas;
       if (!ofertas) categoriaSelecionadaId = categoria.id;
@@ -1026,10 +1046,20 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   Future<void> _abrirCategorias() async {
     final temOfertas = produtos.any(_temOfertaDisponivel);
-    final opcoes = [
-      if (temOfertas) Categoria(id: 0, nome: 'Promoções/Cortesias'),
-      ...categorias,
-    ];
+    final grupos = <String, List<Categoria>>{};
+    for (final categoria in categorias) {
+      final nome = categoria.nome.toLowerCase();
+      final grupo = RegExp(r'cerveja|long neck|lit[rãa]o|baldes|chopp').hasMatch(nome)
+          ? (_emIngles ? 'Beers' : 'Cervejas')
+          : RegExp(r'drink|caipirinha|vodka|whisky|whiskey|cacha[cç]a|dose|vinho|destilad').hasMatch(nome)
+              ? (_emIngles ? 'Drinks and spirits' : 'Drinks e destilados')
+              : RegExp(r'por[cç][aõ]|petisco|lanche|salgado|caldo|espetinho').hasMatch(nome)
+                  ? (_emIngles ? 'Food' : 'Comidas')
+                  : RegExp(r'refrigerante|suco|[aá]gua|energ[eé]tico|bebida sem').hasMatch(nome)
+                      ? (_emIngles ? 'Non-alcoholic drinks' : 'Bebidas sem álcool')
+                      : (_emIngles ? 'Others' : 'Outros');
+      grupos.putIfAbsent(grupo, () => []).add(categoria);
+    }
     final escolha = await showModalBottomSheet<(Categoria, bool)>(
       context: context,
       isScrollControlled: true,
@@ -1061,37 +1091,43 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ),
               ),
               Expanded(
-                child: ListView.builder(
-                  itemCount: opcoes.length,
-                  itemBuilder: (contexto, indice) {
-                    final categoria = opcoes[indice];
-                    final ofertas = temOfertas && indice == 0;
-                    final selecionada = ofertas
-                        ? _categoriaOfertasSelecionada
-                        : !_categoriaOfertasSelecionada &&
-                              categoriaSelecionadaId == categoria.id;
+                child: ListView(
+                  children: [
+                    if (temOfertas) ListTile(
+                      leading: const Icon(Icons.card_giftcard, color: Colors.deepOrange),
+                      title: Text(_emIngles ? 'Promotions/Complimentary' : 'Promoções/Cortesias'),
+                      selected: _categoriaOfertasSelecionada,
+                      onTap: () => Navigator.pop(contexto, (Categoria(id: 0, nome: 'Promoções/Cortesias'), true)),
+                    ),
+                    for (final grupo in grupos.entries) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                        child: Text(grupo.key, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    for (final categoria in grupo.value)
+                    Builder(builder: (contexto) {
+                    final selecionada = !_categoriaOfertasSelecionada &&
+                        categoriaSelecionadaId == categoria.id;
                     return ListTile(
                       leading: Icon(
-                        ofertas
-                            ? Icons.card_giftcard
-                            : CategoriaIconUtils.porCategoria(
+                        CategoriaIconUtils.porCategoria(
                                 categoria.nome,
                                 categoria.icone,
                               ),
-                        color: ofertas
-                            ? Colors.deepOrange
-                            : CategoriaIconUtils.corPorNome(categoria.nome),
+                        color: CategoriaIconUtils.corPorNome(categoria.nome),
                       ),
-                      title: Text(_nomeCategoria(categoria, ofertas: ofertas)),
+                      title: Text(_nomeCategoria(categoria)),
                       selected: selecionada,
                       trailing: selecionada
                           ? const Icon(Icons.check, color: Colors.green)
                           : null,
                       onTap: () {
-                        Navigator.pop(contexto, (categoria, ofertas));
+                        Navigator.pop(contexto, (categoria, false));
                       },
                     );
-                  },
+                  }),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -1392,7 +1428,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                   child: SizedBox(
                     height: 64,
-                    child: SingleChildScrollView(
+                    child: Row(children: [
+                    Expanded(child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
@@ -1404,7 +1441,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           ...categorias.map(_chipCategoria),
                         ],
                       ),
+                    )),
+                    const SizedBox(width: 6),
+                    TextButton(
+                      onPressed: _abrirCategorias,
+                      child: Text(_emIngles ? 'View all' : 'Ver todas'),
                     ),
+                    ]),
                   ),
                 ),
 
@@ -1415,7 +1458,27 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                       children: [
-                        if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada == null)
+                        if (termoBusca.trim().isEmpty && _mostrarDescobertas) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                            child: Text(_emIngles ? 'Discover the menu' : 'Conheça o cardápio',
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                          ),
+                          _vitrineProdutos(_produtosVariados.take(_limiteDescobertas).toList()),
+                          if (_produtosVariados.length > _limiteDescobertas)
+                            Center(child: OutlinedButton(
+                              onPressed: () => setState(() => _limiteDescobertas += 8),
+                              child: Text(_emIngles ? 'See more products' : 'Ver mais produtos'),
+                            )),
+                          if (_categoriaOfertasSelecionada) ...[
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 20, 4, 12),
+                              child: Text(_emIngles ? 'Promotions' : 'Promoções e cortesias',
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                            ),
+                            _vitrineCampanhas(),
+                          ],
+                        ] else if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada == null)
                           _vitrineCampanhas()
                         else if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada != null) ...[
                           Align(alignment: Alignment.centerLeft, child: TextButton.icon(
