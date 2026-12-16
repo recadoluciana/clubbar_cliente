@@ -88,7 +88,9 @@ void main() {
       expect(find.text('Promoção: ${ValueFormatters.moeda(44.9)}'), findsNothing);
       expect(find.text('Batata'), findsNothing);
       final card = find.ancestor(of: find.text('Pastel'), matching: find.byType(Material)).first;
-      await tester.tap(find.descendant(of: card, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
+      final comprar = find.descendant(of: card, matching: find.widgetWithText(ElevatedButton, 'Comprar'));
+      expect(tester.getSize(comprar).width, closeTo(tester.getSize(card).width - 24, 1));
+      await tester.tap(comprar);
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], isNull);
       expect(envios.single['grupoitem_id'], 6);
