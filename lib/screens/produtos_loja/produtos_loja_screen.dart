@@ -1605,15 +1605,17 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
     final condicoes = <String, Set<String>>{};
     final validades = <String, Set<String>>{};
-    void incluirCondicao(String nome, Map<String, dynamic>? campanha, {bool cortesia = false}) {
-      final validade = _validadeFichas(campanha, cortesia: cortesia);
-      if (validade.isNotEmpty) validades.putIfAbsent(validade, () => <String>{}).add(nome);
+    void incluirCondicao(String nome, Map<String, dynamic>? campanha, {bool cortesia = false, bool exibirValidade = true}) {
+      if (exibirValidade) {
+        final validade = _validadeFichas(campanha, cortesia: cortesia);
+        if (validade.isNotEmpty) validades.putIfAbsent(validade, () => <String>{}).add(nome);
+      }
       if (campanha == null) return;
       final texto = condicaoPromocao(campanha, emIngles: _emIngles);
       if (texto.isNotEmpty) condicoes.putIfAbsent(texto, () => <String>{}).add(nome);
     }
     if (grupo != null) incluirCondicao('${grupo['nome']}', grupo);
-    if (temPromocaoPercentual || temDesconto) incluirCondicao(_emIngles ? 'Discount' : 'Desconto', campanhaPercentual);
+    if (temPromocaoPercentual || temDesconto) incluirCondicao(_emIngles ? 'Discount' : 'Desconto', campanhaPercentual, exibirValidade: false);
     if (temPacote) incluirCondicao(_emIngles ? 'Bundle' : 'Pacote', campanhaPacote);
     if (ehCortesia) incluirCondicao(_emIngles ? 'Complimentary' : 'Cortesia', campanhaCortesia, cortesia: true);
     if (campanhaCompreGanhe != null) incluirCondicao(_emIngles ? 'Buy and get' : 'Compre e ganhe', campanhaCompreGanhe);
