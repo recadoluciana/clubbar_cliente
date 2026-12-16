@@ -13,7 +13,7 @@ class DateFormatters {
         dataInicio.year == dataFim.year &&
         dataInicio.month == dataFim.month &&
         dataInicio.day == dataFim.day) {
-      return "até ${DateFormat("HH'h'mm").format(dataFim)}";
+      return "até ${DateFormat("HH:mm").format(dataFim)}";
     }
     return 'até ${dataCompleta(fim)}';
   }
@@ -27,7 +27,7 @@ class DateFormatters {
 
       final diaSemana = DateFormat('EEEE', 'pt_BR').format(data);
       final dataFormatada = DateFormat('dd/MM/yyyy').format(data);
-      final hora = DateFormat('HH\'h\'mm').format(data);
+      final hora = DateFormat('HH:mm').format(data);
 
       final diaSemanaFormatado =
           diaSemana[0].toLowerCase() + diaSemana.substring(1);
