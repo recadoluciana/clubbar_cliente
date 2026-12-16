@@ -67,8 +67,6 @@ void main() {
           {'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Oh! Madalena'})));
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Promoções/Cortesias'));
-      await tester.pumpAndSettle();
       expect(find.text('Pastel'), findsNothing);
       expect(find.text('Campanha Mini'), findsOneWidget);
       expect(find.text('Produtos em promoção'), findsWidgets);
@@ -121,7 +119,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 48);
       expect(envios.last['grupoitem_id'], isNull);
-      await tester.ensureVisible(find.text('Mini porções'));
+      await tester.ensureVisible(find.text('Todas as promoções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Todas as promoções'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mini porções'));
       await tester.pumpAndSettle();
