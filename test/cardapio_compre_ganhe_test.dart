@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
+import 'package:clubbar_cliente/utils/value_formatters.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -35,7 +36,7 @@ void main() {
       } else if (path.endsWith('/ofertas')) {
         resposta = [{'produto_id': 10, 'tipo': 'COMPRE_GANHE', 'campanha_id': 45,
           'validade_ticket_dias': 7, 'mostrar_fim_cardapio': true,
-          'dthrfim': '2027-01-07T12:00:00',
+          'dthrfim': '2027-01-07T12:00:00', 'restantes': 2,
           'produto_brinde_id': 10, 'nmproduto_brinde': 'Heineken'}];
       } else if (path == '/carrinho/adicionar') {
         envios.add(Map<String, dynamic>.from(jsonDecode(request.body)));
@@ -68,6 +69,12 @@ void main() {
       expect(find.text('Você terá 7 dias após a compra para consumir.'), findsNothing);
       expect(tester.getTopLeft(validade).dy, greaterThan(tester.getBottomLeft(promocao).dy));
       expect(find.text('Promoção válida até 07/01/2027 às 12:00'), findsOneWidget);
+      expect(find.textContaining('restantes'), findsNothing);
+      final preco = find.text(ValueFormatters.moeda(15));
+      final aumentar = find.byTooltip('Aumentar quantidade');
+      expect(tester.getCenter(preco).dy, closeTo(tester.getCenter(aumentar).dy, 3));
+      expect(tester.getCenter(aumentar).dx, greaterThan(tester.getCenter(preco).dx));
+      expect(tester.getSize(promocao).width, greaterThan(200));
       await tester.ensureVisible(promocao);
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
