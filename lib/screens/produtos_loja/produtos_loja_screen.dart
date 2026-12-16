@@ -1771,11 +1771,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ],
                   if (compacto) ...[
                     AspectRatio(
-                      aspectRatio: 1,
+                      aspectRatio: campanhaSelecionada?['tipo'] == 'CORTESIA' ? 1.6 : 1,
                       child: _imagemProdutoCard(
                         imagem: imagem,
                         temDesconto: temDesconto,
                         seloDesconto: seloDesconto,
+                        ajustarImagem: campanhaSelecionada?['tipo'] == 'CORTESIA',
                         onTap: () => _abrirDetalhesProduto(produto),
                       ),
                     ),
@@ -2318,6 +2319,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     required bool temDesconto,
     required String seloDesconto,
     required VoidCallback onTap,
+    bool ajustarImagem = false,
   }) {
     final borda = BorderRadius.circular(10);
     return DecoratedBox(
@@ -2342,7 +2344,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       color: Colors.white,
                       child: Image.network(
                         imagem,
-                        fit: BoxFit.cover,
+                        fit: ajustarImagem ? BoxFit.contain : BoxFit.cover,
                         filterQuality: FilterQuality.medium,
                         errorBuilder: (_, _, _) => ColoredBox(
                           color: Colors.grey.shade100,
