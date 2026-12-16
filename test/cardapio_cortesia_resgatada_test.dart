@@ -38,7 +38,9 @@ void main() {
           ]};
         } else if (path.endsWith('/ofertas')) {
           data = [{'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 42,
-            'disponivel_para_cliente': disponivel, 'restantes': restantes}];
+            'disponivel_para_cliente': disponivel, 'restantes': restantes,
+            'validade_ticket_dias': 30, 'mostrar_fim_cardapio': true,
+            'dthrfim': '2027-01-07T12:00:00'}];
         } else if (path == '/entregas/pendentes') {
           data = [];
         } else if (path == '/carrinho/itens') {
@@ -65,13 +67,11 @@ void main() {
         expect(find.text('Chá gelado'), findsOneWidget);
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
-        expect(find.text('Fichas sem prazo de validade.'), findsOneWidget);
-        final textoBotao = restantes == null ? 'Resgatar cortesia' :
-            'Resgatar cortesia\n($restantes ${restantes == 1 ? 'restante' : 'restantes'})';
+        expect(find.text('Você terá 30 dias após o resgate para consumir.'), findsNothing);
+        expect(find.text('QR Code válido por 30 dias após o resgate'), findsOneWidget);
+        final textoBotao = 'Resgatar cortesia';
         expect(find.text(textoBotao), findsOneWidget);
-        if (restantes != null) {
-          expect(find.text('$restantes ${restantes == 1 ? 'restante' : 'restantes'}'), findsNothing);
-        }
+        expect(find.textContaining('Promoção válida até 07/01/2027 às 12:00'), findsOneWidget);
         expect(find.text('Cortesias disponíveis'), findsNothing);
         expect(find.textContaining('cortesias restantes'), findsNothing);
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
