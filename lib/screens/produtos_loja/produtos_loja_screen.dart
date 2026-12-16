@@ -1977,7 +1977,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           campanhaCortesia: campanhaCortesia,
                           cortesiaSimplificada: campanhaSelecionada?['tipo'] == 'CORTESIA',
                         ),
-                          incluirRestantes: campanhaSelecionada?['tipo'] == 'CORTESIA',
+                          incluirRestantes: false,
                           promocao: campanhaSelecionada?['tipo'] == 'CORTESIA',
                           validadeQrCode: campanhaSelecionada?['tipo'] == 'CORTESIA' && campanhaCortesia != null
                               ? _validadeQrCode(campanhaCortesia, cortesia: true) : null),
