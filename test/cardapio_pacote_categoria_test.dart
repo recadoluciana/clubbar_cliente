@@ -59,6 +59,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(ValueFormatters.moeda(25)), findsOneWidget);
       expect(find.text('Comprar promoção'), findsNothing);
+      final precoAvulso = tester.getRect(find.text(ValueFormatters.moeda(25)));
+      final aumentar = tester.getRect(find.byTooltip('Aumentar quantidade'));
+      expect(aumentar.center.dy, closeTo(precoAvulso.center.dy, 3));
+      expect(aumentar.left, greaterThan(precoAvulso.right));
       await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
       await tester.pumpAndSettle();
       expect(envios.last['preco_normal'], isTrue);

@@ -944,10 +944,15 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     campanhaCortesia: campanha,
                   ),
                 ] else ...[
-                  Text(ValueFormatters.moeda(produto.vrprecoprod),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 6),
-                  _controleQuantidadeProduto(produto, compacto: true),
+                  Row(children: [
+                    Expanded(child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(ValueFormatters.moeda(produto.vrprecoprod),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                    )),
+                    _controleQuantidadeProduto(produto, compacto: true),
+                  ]),
                   const SizedBox(height: 6),
                   SizedBox(width: double.infinity, child: _botaoAdicionarProduto(produto, precoNormal: true)),
                 ],
