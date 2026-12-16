@@ -569,6 +569,7 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
         final horarios = snapshot.data ?? const <LojaHorario>[];
         final carregando = snapshot.connectionState == ConnectionState.waiting;
         return TextButton.icon(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
           onPressed: carregando || snapshot.hasError
               ? null
               : () => _mostrarHorarios(context, horarios),
@@ -682,7 +683,8 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
 
                 const SizedBox(height: 8),
 
-                InkWell(
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                Expanded(child: InkWell(
                   onTap: () => abrirInstagram(context),
                   child: Row(
                     children: [
@@ -702,44 +704,33 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                       ),
                     ],
                   ),
-                ),
+                )),
+                const SizedBox(width: 8),
+                Flexible(child: TextButton.icon(
+                  onPressed: () => MainNavigationController.abrirTela(ConteudoLojaScreen(loja: loja)),
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: Text('Sobre ${loja.nome}', maxLines: 2),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.blue.shade700,
+                    padding: EdgeInsets.zero,
+                    alignment: Alignment.centerLeft,
+                  ),
+                )),
+                ]),
 
-                if (loja.nrtelloja.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Row(
+                const SizedBox(height: 4),
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  if (loja.nrtelloja.isNotEmpty)
+                  Expanded(child: Row(
                     children: [
                       const Icon(Icons.phone_outlined),
                       const SizedBox(width: 8),
                       Expanded(child: Text(_telefoneFormatado())),
                     ],
-                  ),
-                ],
-
-                const SizedBox(height: 8),
-
-                _horarioAtendimento(context),
-                const SizedBox(height: 12),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      MainNavigationController.abrirTela(
-                        ConteudoLojaScreen(loja: loja),
-                      );
-                    },
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text('Sobre ${loja.nome}'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.blue.shade700,
-                      side: BorderSide(color: Colors.blue.shade600),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ),
+                  )),
+                  if (loja.nrtelloja.isNotEmpty) const SizedBox(width: 8),
+                  Expanded(child: _horarioAtendimento(context)),
+                ]),
 
                 if (_temAgenda == true || _temCardapio == true) ...[
                   const SizedBox(height: 15),
