@@ -106,10 +106,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.last['produto_id'], 3);
       expect(envios.last['grupoitem_id'], 8);
-      await tester.scrollUntilVisible(find.text('Todas as promoções'), -200,
-          scrollable: find.ancestor(of: find.text('Calabresa'), matching: find.byType(Scrollable)).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Todas as promoções'));
+      await tester.tap(find.byIcon(Icons.arrow_back).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Desconto Pastel'));
       await tester.pumpAndSettle();
@@ -119,9 +116,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 48);
       expect(envios.last['grupoitem_id'], isNull);
-      await tester.ensureVisible(find.text('Todas as promoções'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Todas as promoções'));
+      await tester.tap(find.byIcon(Icons.arrow_back).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mini porções'));
       await tester.pumpAndSettle();

@@ -1256,7 +1256,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
             return;
           }
           if (_campanhaSelecionada != null && termoBusca.trim().isEmpty && _categoriaOfertasSelecionada) {
-            setState(() => _campanhaSelecionada = null);
+            setState(() {
+              _campanhaSelecionada = null;
+              _mostrarDescobertas = true;
+            });
             return;
           }
           // O cardápio é aberto pela navegação interna do Client. Fechá-la
@@ -1390,14 +1393,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         ] else if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada == null)
                           _vitrineCampanhas()
                         else if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada != null) ...[
-                          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
-                            onPressed: () => setState(() {
-                              _campanhaSelecionada = null;
-                              _mostrarDescobertas = true;
-                            }),
-                            icon: const Icon(Icons.arrow_back),
-                            label: Text(_emIngles ? 'All promotions' : 'Todas as promoções'),
-                          )),
                           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text(
                             '${_campanhaSelecionada!['nome'] ?? _campanhaSelecionada!['nmcampanha'] ?? 'Promoção'}',
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
