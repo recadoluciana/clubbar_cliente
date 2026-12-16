@@ -1422,11 +1422,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         ] else if (produtosFiltrados.isEmpty)
                           _estadoVazio()
                         else if (termoBusca.trim().isEmpty && !_categoriaOfertasSelecionada) ...[
-                          Align(alignment: Alignment.centerLeft, child: TextButton.icon(
-                            onPressed: () => setState(() => _mostrarDescobertas = true),
-                            icon: const Icon(Icons.arrow_back),
-                            label: Text(_emIngles ? 'All categories' : 'Todas as categorias'),
-                          )),
                           _vitrineProdutos(produtosFiltrados),
                           const SizedBox(height: 12),
                           Center(child: ClubbarContactLinks(
