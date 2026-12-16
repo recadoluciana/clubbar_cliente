@@ -46,6 +46,9 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   late final String _viewId;
   Timer? _loadTimeout;
   StreamSubscription<html.MouseEvent>? _buttonClicks;
+  StreamSubscription<html.Event>? _diagnosticoEventos;
+  String? _diagnostico;
+  String? _diagnosticoSdk;
   bool _loading = true;
   bool _processing = false;
   bool _finished = false;
@@ -55,6 +58,23 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   @override
   void initState() {
     super.initState();
+    if (html.window.location.hostname == 'dev-app.clubbar.com.br') {
+      _diagnosticoEventos = html.window.on['clubbar-apple-pay-diagnostico'].listen((event) {
+        if (!mounted || event is! html.CustomEvent) return;
+        final detail = event.detail;
+        if (detail is! String) return;
+        final match = RegExp(r'^(sessao|tokenizacao):(\d{1,3})$').firstMatch(detail);
+        if (match == null) return;
+        final fase = match.group(1);
+        final status = int.parse(match.group(2)!);
+        if (status > 599) return;
+        setState(() {
+          _diagnostico = '${fase == 'sessao' ? 'Sessão' : 'Tokenização'}: '
+              '${status == 0 ? 'sem resposta' : 'HTTP ${status.toInt()}'}';
+        });
+      });
+      try { js.context.callMethod('clubbarApplePayIniciarDiagnostico'); } catch (_) {}
+    }
     _viewId = 'apple-pay-${DateTime.now().microsecondsSinceEpoch}';
     _container = html.DivElement()
       ..id = _viewId
@@ -130,8 +150,8 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
           'customization': {'locale': 'pt-BR'},
           'callbacks': {
             'onReady': js.JsFunction.withThis((dynamic _) { if (mounted && !_finished) { _loadTimeout?.cancel(); setState(() { _loading = false; _status = 'Pague com Apple Pay.'; }); } }),
-            'onCancel': js.JsFunction.withThis((dynamic _) { if (mounted && !_processing && !_finished) setState(() => _status = 'Pagamento cancelado.'); }),
-            'onError': js.JsFunction.withThis((dynamic _, dynamic error) { if (mounted && !_processing && !_finished) setState(() { _loading = false; _finished = true; _status = 'Não foi possível iniciar o Apple Pay. Volte e escolha outra forma de pagamento.'; }); }),
+            'onCancel': js.JsFunction.withThis((dynamic _) { if (mounted && !_processing && !_finished) setState(() { _status = 'Pagamento cancelado.'; _diagnosticoSdk = 'SDK: sessão encerrada'; }); }),
+            'onError': js.JsFunction.withThis((dynamic _, dynamic error) { if (mounted && !_processing && !_finished) setState(() { _loading = false; _finished = true; _diagnosticoSdk = 'SDK: erro'; _status = 'Não foi possível iniciar o Apple Pay. Volte e escolha outra forma de pagamento.'; }); }),
             'onTokenGenerated': js.JsFunction.withThis((dynamic _, dynamic token, dynamic bin, dynamic method) =>
               _confirmar(token, method).then<JSAny?>((_) => null).toJS),
           },
@@ -145,7 +165,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       }), js.JsFunction.withThis((dynamic _, dynamic error) {
         if (!mounted || _finished) return;
         _loadTimeout?.cancel();
-        setState(() { _loading = false; _finished = true; _status = _started ? 'Não foi possível iniciar a autorização no Apple Pay. Confira o pagamento antes de tentar novamente.' : 'Não foi possível carregar o Apple Pay. Volte e escolha outra forma de pagamento.'; });
+        setState(() { _loading = false; _finished = true; _diagnosticoSdk = 'SDK: inicialização recusada'; _status = _started ? 'Não foi possível iniciar a autorização no Apple Pay. Confira o pagamento antes de tentar novamente.' : 'Não foi possível carregar o Apple Pay. Volte e escolha outra forma de pagamento.'; });
       })]);
     } catch (_) {
       if (!mounted || _finished) return;
@@ -186,6 +206,10 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   void dispose() {
     _loadTimeout?.cancel();
     _buttonClicks?.cancel();
+    _diagnosticoEventos?.cancel();
+    if (html.window.location.hostname == 'dev-app.clubbar.com.br') {
+      try { js.context.callMethod('clubbarApplePayEncerrarDiagnostico'); } catch (_) {}
+    }
     _container.remove();
     super.dispose();
   }
@@ -197,6 +221,10 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       appBar: AppBar(title: const Text('Apple Pay')),
       body: Column(children: [
         Padding(padding: const EdgeInsets.all(16), child: Text(_status)),
+        if (html.window.location.hostname == 'dev-app.clubbar.com.br' &&
+            (_diagnostico != null || _diagnosticoSdk != null))
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text('Diagnóstico: ${[_diagnostico, _diagnosticoSdk].whereType<String>().join(' · ')}')),
         IgnorePointer(
           ignoring: _processing || _finished,
           child: Opacity(opacity: _finished ? 0 : 1,
