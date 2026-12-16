@@ -1483,7 +1483,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
   }
 
   String formatarDataHora(String valor) {
-    return DateFormatters.dataCompleta(valor);
+    return DateFormatters.dataCompleta(valor).replaceFirst(RegExp(r', às? '), ', ');
   }
 
   String formatarPeriodoVenda(String inicio, String fim) {
@@ -3075,7 +3075,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                               DateFormatters.terminoEvento(
                                                 ev.dataInicio,
                                                 ev.dataFim,
-                                              ),
+                                              ).replaceFirst(RegExp(r', às? '), ', '),
                                               style: TextStyle(
                                                 color: Colors.blue.shade700,
                                                 fontSize: 12,
