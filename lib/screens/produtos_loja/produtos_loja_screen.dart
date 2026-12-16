@@ -75,7 +75,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   int? categoriaSelecionadaId;
   bool _categoriaOfertasSelecionada = false;
   bool _selecaoInicialDefinida = false;
-  bool _mostrarDescobertas = true;
   int? clienteId;
   int? _cardapioAtualId;
 
@@ -96,6 +95,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   Map<String, dynamic>? _campanhaSelecionada;
 
   final TextEditingController _buscaController = TextEditingController();
+  final Map<int, GlobalKey> _chavesCategorias = {};
+  final GlobalKey _chaveOfertas = GlobalKey();
   String termoBusca = '';
 
   int _chaveItemCardapio(Produto produto) =>
@@ -791,10 +792,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           color: Colors.white, elevation: 2, clipBehavior: Clip.antiAlias,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
-            onTap: () => setState(() {
-              _mostrarDescobertas = false;
-              _campanhaSelecionada = campanha;
-            }),
+            onTap: () => setState(() => _campanhaSelecionada = campanha),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(child: url.isEmpty
                   ? Container(color: Colors.green.shade50,
@@ -859,49 +857,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       ),
     );
   }
-
-  Widget _vitrineCategorias() {
-    final escala = MediaQuery.textScalerOf(context);
-    return Center(child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 480),
-      child: LayoutBuilder(builder: (context, constraints) => GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: categorias.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12,
-          mainAxisExtent: (constraints.maxWidth - 12) * 0.4 + 30 +
-              (escala.scale(14) + escala.scale(12)) * 2.5,
-        ),
-        itemBuilder: (context, index) {
-          final categoria = categorias[index];
-          final itens = produtos.where((p) => p.categoriaId == categoria.id && (p.urlfotoproduto?.isNotEmpty ?? false));
-          final imagem = itens.isEmpty ? null : itens.first.urlfotoproduto;
-          return Material(
-            color: Colors.white, elevation: 2, clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              onTap: () => _selecionarCategoria(categoria),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(child: imagem == null
-                  ? Container(color: Colors.green.shade50, child: Icon(
-                      CategoriaIconUtils.porCategoria(categoria.nome, categoria.icone),
-                      size: 48, color: CategoriaIconUtils.corPorNome(categoria.nome)))
-                  : Image.network(imagem, fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(color: Colors.green.shade50,
-                        child: const Icon(Icons.restaurant_outlined, size: 48)))),
-                Padding(padding: const EdgeInsets.all(12), child: Text(
-                  _nomeCategoria(categoria), maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.bold),
-                )),
-              ]),
-            ),
-          );
-        },
-      )),
-    ));
-  }
-
 
   Widget _cardProdutoVitrine(Produto produto) {
     final imagem = produto.urlfotoproduto;
@@ -1047,7 +1002,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
   void _selecionarCategoria(Categoria categoria, {bool ofertas = false}) {
     setState(() {
-      _mostrarDescobertas = false;
       _campanhaSelecionada = null;
       _categoriaOfertasSelecionada = ofertas;
       if (!ofertas) categoriaSelecionadaId = categoria.id;
@@ -1055,24 +1009,27 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       termoBusca = '';
     });
     FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final chave = ofertas ? _chaveOfertas : _chavesCategorias[categoria.id];
+      final contexto = chave?.currentContext;
+      if (contexto != null) {
+        Scrollable.ensureVisible(
+          contexto,
+          alignment: 0.0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
   }
 
   Future<void> _abrirCategorias() async {
     final temOfertas = produtos.any(_temOfertaDisponivel);
-    final grupos = <String, List<Categoria>>{};
-    for (final categoria in categorias) {
-      final nome = categoria.nome.toLowerCase();
-      final grupo = RegExp(r'cerveja|long neck|lit[rãa]o|baldes|chopp').hasMatch(nome)
-          ? (_emIngles ? 'Beers' : 'Cervejas')
-          : RegExp(r'drink|caipirinha|vodka|whisky|whiskey|cacha[cç]a|dose|vinho|destilad').hasMatch(nome)
-              ? (_emIngles ? 'Drinks and spirits' : 'Drinks e destilados')
-              : RegExp(r'por[cç][aõ]|petisco|lanche|salgado|caldo|espetinho').hasMatch(nome)
-                  ? (_emIngles ? 'Food' : 'Comidas')
-                  : RegExp(r'refrigerante|suco|[aá]gua|energ[eé]tico|bebida sem').hasMatch(nome)
-                      ? (_emIngles ? 'Non-alcoholic drinks' : 'Bebidas sem álcool')
-                      : (_emIngles ? 'Others' : 'Outros');
-      grupos.putIfAbsent(grupo, () => []).add(categoria);
-    }
+    final opcoes = [
+      if (temOfertas) Categoria(id: 0, nome: 'Promoções/Cortesias'),
+      ...categorias,
+    ];
     final escolha = await showModalBottomSheet<(Categoria, bool)>(
       context: context,
       isScrollControlled: true,
@@ -1104,43 +1061,37 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ),
               ),
               Expanded(
-                child: ListView(
-                  children: [
-                    if (temOfertas) ListTile(
-                      leading: const Icon(Icons.card_giftcard, color: Colors.deepOrange),
-                      title: Text(_emIngles ? 'Promotions/Complimentary' : 'Promoções/Cortesias'),
-                      selected: _categoriaOfertasSelecionada,
-                      onTap: () => Navigator.pop(contexto, (Categoria(id: 0, nome: 'Promoções/Cortesias'), true)),
-                    ),
-                    for (final grupo in grupos.entries) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                        child: Text(grupo.key, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      ),
-                    for (final categoria in grupo.value)
-                    Builder(builder: (contexto) {
-                    final selecionada = !_categoriaOfertasSelecionada &&
-                        categoriaSelecionadaId == categoria.id;
+                child: ListView.builder(
+                  itemCount: opcoes.length,
+                  itemBuilder: (contexto, indice) {
+                    final categoria = opcoes[indice];
+                    final ofertas = temOfertas && indice == 0;
+                    final selecionada = ofertas
+                        ? _categoriaOfertasSelecionada
+                        : !_categoriaOfertasSelecionada &&
+                              categoriaSelecionadaId == categoria.id;
                     return ListTile(
                       leading: Icon(
-                        CategoriaIconUtils.porCategoria(
+                        ofertas
+                            ? Icons.card_giftcard
+                            : CategoriaIconUtils.porCategoria(
                                 categoria.nome,
                                 categoria.icone,
                               ),
-                        color: CategoriaIconUtils.corPorNome(categoria.nome),
+                        color: ofertas
+                            ? Colors.deepOrange
+                            : CategoriaIconUtils.corPorNome(categoria.nome),
                       ),
-                      title: Text(_nomeCategoria(categoria)),
+                      title: Text(_nomeCategoria(categoria, ofertas: ofertas)),
                       selected: selecionada,
                       trailing: selecionada
                           ? const Icon(Icons.check, color: Colors.green)
                           : null,
                       onTap: () {
-                        Navigator.pop(contexto, (categoria, false));
+                        Navigator.pop(contexto, (categoria, ofertas));
                       },
                     );
-                  }),
-                    ],
-                  ],
+                  },
                 ),
               ),
             ],
@@ -1153,6 +1104,79 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     }
   }
 
+  Widget _chipCategoria(Categoria categoria, {bool ofertas = false}) {
+    final selecionada = ofertas
+        ? _categoriaOfertasSelecionada
+        : !_categoriaOfertasSelecionada &&
+              categoriaSelecionadaId == categoria.id;
+
+    return Padding(
+      key: ofertas
+          ? _chaveOfertas
+          : _chavesCategorias.putIfAbsent(categoria.id, GlobalKey.new),
+      padding: const EdgeInsets.only(right: 7),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(13),
+        onTap: () => _selecionarCategoria(categoria, ofertas: ofertas),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 56,
+          constraints: const BoxConstraints(minWidth: 62),
+          decoration: BoxDecoration(
+            color: selecionada
+                ? (ofertas ? Colors.green.shade700 : Colors.amber)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: selecionada
+                  ? (ofertas ? Colors.green.shade700 : Colors.amber)
+                  : Colors.grey.shade300,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  ofertas
+                      ? Icons.card_giftcard
+                      : CategoriaIconUtils.porCategoria(
+                          categoria.nome,
+                          categoria.icone,
+                        ),
+                  color: ofertas
+                      ? (selecionada ? Colors.white : Colors.green.shade700)
+                      : CategoriaIconUtils.corPorNome(categoria.nome),
+                  size: 18,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _nomeCategoria(categoria, ofertas: ofertas),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: ofertas && selecionada ? Colors.white : Colors.black87,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _estadoVazio() {
     return Container(
@@ -1251,15 +1275,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           ),
         ],
         onVoltar: () {
-          if (!_mostrarDescobertas && termoBusca.trim().isEmpty && _campanhaSelecionada == null) {
-            setState(() => _mostrarDescobertas = true);
-            return;
-          }
           if (_campanhaSelecionada != null && termoBusca.trim().isEmpty && _categoriaOfertasSelecionada) {
-            setState(() {
-              _campanhaSelecionada = null;
-              _mostrarDescobertas = true;
-            });
+            setState(() => _campanhaSelecionada = null);
             return;
           }
           // O cardápio é aberto pela navegação interna do Client. Fechá-la
@@ -1367,6 +1384,29 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   child: _campoPesquisa(),
                 ),
 
+                if (termoBusca.trim().isEmpty) Padding(
+                  padding: const EdgeInsets.only(
+                    left: 20,
+                    right: 20,
+                    bottom: 12,
+                  ),
+                  child: SizedBox(
+                    height: 64,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          if (produtos.any(_temOfertaDisponivel))
+                            _chipCategoria(
+                              Categoria(id: 0, nome: 'Promoções/Cortesias'),
+                              ofertas: true,
+                            ),
+                          ...categorias.map(_chipCategoria),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
                 Expanded(
                   child: RefreshIndicator(
@@ -1375,22 +1415,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                       children: [
-                        if (termoBusca.trim().isEmpty && _mostrarDescobertas) ...[
-                          if (_campanhasVisiveis.isNotEmpty) ...[
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                              child: Text(_emIngles ? 'Promotions' : 'Promoções e cortesias',
-                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                            ),
-                            _vitrineCampanhas(),
-                          ],
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 20, 4, 12),
-                            child: Text(_emIngles ? 'Categories' : 'Categorias',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                          ),
-                          _vitrineCategorias(),
-                        ] else if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada == null)
+                        if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada == null)
                           _vitrineCampanhas()
                         else if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada != null) ...[
                           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text(
