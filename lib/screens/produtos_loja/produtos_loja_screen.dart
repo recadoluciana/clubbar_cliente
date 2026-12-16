@@ -1710,7 +1710,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, height: 1.2, color: Colors.grey.shade700)),
                   ],
-                  if (!somenteGrupo) for (final aviso in validades.entries)
+                  if (!somenteGrupo && campanhaSelecionada?['tipo'] != 'PACOTE') for (final aviso in validades.entries)
                     _avisoValidade(validades.length == 1
                         ? aviso.key
                         : '${aviso.value.join(' / ')} — ${aviso.key}'),
@@ -2077,7 +2077,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         !podeComprar || pacoteId == null ? null : () => adicionarProdutoAoCarrinho(
           produto, quantidade: 1, campanhaId: pacoteId),
         Colors.white,
-        texto: 'Comprar promoção ($quantidadePacote por ${ValueFormatters.moeda(valorPacote)})',
+        texto: 'Comprar promoção',
       ),
     );
 

@@ -123,7 +123,7 @@ void main() {
             closeTo(tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar')).right, 12));
         }
         if (tipo == 'PACOTE') {
-          final botaoVerde = find.widgetWithText(TextButton, 'Comprar promoção (3 por ${ValueFormatters.moeda(24)})');
+          final botaoVerde = find.widgetWithText(TextButton, 'Comprar promoção');
           expect(botaoVerde, findsOneWidget);
           expect(find.text('3 por ${ValueFormatters.moeda(24)}'), findsNothing);
           final precoNormal = find.text('${ValueFormatters.moeda(9)} por unidade');
@@ -144,7 +144,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Bebidas'));
           await tester.pumpAndSettle();
-          expect(find.text('Comprar promoção (3 por ${ValueFormatters.moeda(24)})'), findsNothing);
+          expect(find.text('Comprar promoção'), findsNothing);
           expect(find.text(ValueFormatters.moeda(9)), findsOneWidget);
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();
