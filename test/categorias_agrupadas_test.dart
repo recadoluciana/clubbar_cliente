@@ -43,25 +43,15 @@ void main() {
         loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Teste'}),
       )));
       await tester.pumpAndSettle();
-      expect(find.text('Conheça o cardápio'), findsOneWidget);
-      expect(find.text('Produto 1'), findsOneWidget);
-      expect(find.text('Produto 2'), findsOneWidget);
-      expect(find.text('Produto 3'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Ver mais produtos'), 300,
-        scrollable: find.descendant(of: find.byType(RefreshIndicator), matching: find.byType(Scrollable)).first);
-      await tester.tap(find.text('Ver mais produtos'));
-      await tester.pumpAndSettle();
-      expect(find.text('Produto 10'), findsOneWidget);
-      await tester.ensureVisible(find.text('Ver todas'));
-      await tester.tap(find.text('Ver todas'));
-      await tester.pumpAndSettle();
-      expect(find.text('Cervejas'), findsOneWidget);
-      expect(find.text('Comidas'), findsOneWidget);
-      expect(find.text('Outros'), findsOneWidget);
-      await tester.tap(find.text('Porções tradicionais').last);
+      expect(find.text('Categorias'), findsOneWidget);
+      expect(find.text('Produto 1'), findsNothing);
+      await tester.tap(find.text('Porções tradicionais'));
       await tester.pumpAndSettle();
       expect(find.text('Produto 2'), findsOneWidget);
       expect(find.text('Produto 1'), findsNothing);
+      await tester.tap(find.text('Todas as categorias'));
+      await tester.pumpAndSettle();
+      expect(find.text('Categorias'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
   });
