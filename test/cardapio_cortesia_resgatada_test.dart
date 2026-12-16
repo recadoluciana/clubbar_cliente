@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   for (final (restantes, disponivel) in [(0, false), (1, true), (10, false), (10, true), (null, true)]) {
     testWidgets('cortesia nas ofertas: $restantes restantes, disponível $disponivel', (tester) async {
-      tester.view.physicalSize = const Size(500, 900);
+      tester.view.physicalSize = const Size(390, 780);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -39,7 +39,7 @@ void main() {
         } else if (path.endsWith('/ofertas')) {
           data = [{'produto_id': 10, 'tipo': 'CORTESIA', 'campanha_id': 42,
             'disponivel_para_cliente': disponivel, 'restantes': restantes,
-            'validade_ticket_dias': 30, 'mostrar_fim_cardapio': true,
+            'validade_ticket_dias': 7, 'mostrar_fim_cardapio': true,
             'dthrfim': '2027-01-07T12:00:00'}];
         } else if (path == '/entregas/pendentes') {
           data = [];
@@ -68,10 +68,12 @@ void main() {
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
         expect(find.text('Você terá 30 dias após o resgate para consumir.'), findsNothing);
-        expect(find.text('QR Code válido por 30 dias após o resgate'), findsOneWidget);
+        expect(find.text('QR Code válido por 7 dias após o resgate'), findsOneWidget);
         final textoBotao = 'Resgatar cortesia';
         expect(find.text(textoBotao), findsOneWidget);
         expect(find.textContaining('Promoção válida até 07/01/2027 às 12:00'), findsOneWidget);
+        expect(tester.getBottomRight(find.textContaining('Promoção válida até')).dy,
+            lessThanOrEqualTo(tester.getTopLeft(find.text('Minha compra')).dy));
         expect(find.text('Cortesias disponíveis'), findsNothing);
         expect(find.textContaining('cortesias restantes'), findsNothing);
         expect(find.textContaining('restantes'), findsNothing);
@@ -114,6 +116,7 @@ void main() {
         expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
         expect(requisicoes.where((path) => path.endsWith('/resgatar')), isEmpty);
         if (disponivel && restantes == null) {
+          await tester.ensureVisible(find.text('Promoções/Cortesias'));
           await tester.tap(find.text('Promoções/Cortesias'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Chá gelado'));
