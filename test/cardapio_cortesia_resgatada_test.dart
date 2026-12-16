@@ -59,7 +59,7 @@ void main() {
           return;
         }
         expect(find.text('Promoções/Cortesias'), findsOneWidget);
-        expect(find.text('Fichas sem prazo'), findsOneWidget);
+        expect(find.text('Com cortesia'), findsOneWidget);
         await tester.tap(find.text('Chá gelado'));
         await tester.pumpAndSettle();
         expect(find.text('Chá gelado'), findsOneWidget);

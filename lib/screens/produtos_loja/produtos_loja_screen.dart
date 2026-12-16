@@ -808,7 +808,26 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.bold),
                   ),
-                  _avisoValidade(_validadeFichas(campanha, resumo: true)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      campanha['tipo'] == 'PERCENTUAL'
+                          ? '${campanha['percentual_desconto']}% ${_emIngles ? 'off' : 'de desconto'}'
+                          : campanha['tipo'] == 'VALOR'
+                              ? '${ValueFormatters.moeda(double.tryParse('${campanha['valor_desconto']}') ?? 0)} ${_emIngles ? 'off' : 'de desconto'}'
+                              : campanha['tipo'] == 'PACOTE'
+                                  ? '${campanha['qtitenspacote']} ${_emIngles ? 'for' : 'por'} ${ValueFormatters.moeda(double.tryParse('${campanha['vrpacote']}') ?? 0)}'
+                                  : campanha['tipo'] == 'ROLETA'
+                                      ? (_emIngles ? 'Spin the wheel' : 'Gire a roleta')
+                                      : campanha['tipo'] == 'CORTESIA' ||
+                              (campanha['_legado'] == true && produto != null && produto.vrprecoprod <= 0)
+                          ? (_emIngles ? 'Complimentary item' : 'Com cortesia')
+                          : campanha['tipo'] == 'COMPRE_GANHE'
+                              ? (_emIngles ? 'Buy and get' : 'Compre e ganhe')
+                              : (_emIngles ? 'Featured products' : 'Destaque de produtos'),
+                      style: TextStyle(fontSize: 12, color: Colors.green.shade900, fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ]),
               ),
             ]),
