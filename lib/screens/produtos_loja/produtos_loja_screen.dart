@@ -1583,10 +1583,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     bool exibePrazo(Map<String, dynamic>? campanha) =>
         campanha != null && prazoCampanha(campanha).isNotEmpty;
 
-    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao, {bool incluirRestantes = true, bool promocao = false, String? validadeQrCode}) => Column(
+    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao, {bool incluirRestantes = true, bool promocao = false, String? validadeQrCode, bool expandirBotao = false}) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        botao,
+        expandirBotao ? SizedBox(width: double.infinity, child: botao) : botao,
         if (validadeQrCode != null && validadeQrCode.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(validadeQrCode, textAlign: TextAlign.center,
@@ -1800,6 +1800,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           quantidades: quantidadesCard,
                           campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
                         ),
+                        expandirBotao: somenteGrupo,
                       )),
                     ],
                   ] else Row(
