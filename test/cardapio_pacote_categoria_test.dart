@@ -23,7 +23,7 @@ void main() {
     final client = MockClient((request) async {
       Object resposta = <String, dynamic>{};
       if (request.url.path.endsWith('/cardapio-publicado')) {
-        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'categorias': [
+        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'validade_padrao_fichas_dias': 90, 'categorias': [
           {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
             {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1, 'loja_id': 8,
              'organizacao_id': 6, 'nmproduto': 'Xeque Mate', 'sitproduto': 'ATIVO', 'vrprecoprod': 25.0}
@@ -51,13 +51,14 @@ void main() {
       await tester.tap(find.text('Xeque Mate'));
       await tester.pumpAndSettle();
       expect(find.text('Promoção: 5 por ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
-      await tester.tap(find.text('Comprar promoção (5 por ${ValueFormatters.moeda(99.5)})'));
+      expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
+      await tester.tap(find.text('Comprar promoção'));
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 42);
       await tester.tap(find.text('Bebidas'));
       await tester.pumpAndSettle();
       expect(find.text(ValueFormatters.moeda(25)), findsOneWidget);
-      expect(find.text('Comprar promoção (5 por ${ValueFormatters.moeda(99.5)})'), findsNothing);
+      expect(find.text('Comprar promoção'), findsNothing);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
       await tester.pumpAndSettle();
       expect(envios.last['preco_normal'], isTrue);
