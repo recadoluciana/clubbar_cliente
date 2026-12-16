@@ -45,9 +45,11 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   late final html.DivElement _container;
   late final String _viewId;
   Timer? _loadTimeout;
+  StreamSubscription<html.MouseEvent>? _buttonClicks;
   bool _loading = true;
   bool _processing = false;
   bool _finished = false;
+  bool _started = false;
   String _status = 'Carregando Apple Pay...';
 
   @override
@@ -57,9 +59,27 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
     _container = html.DivElement()
       ..id = _viewId
       ..style.width = '100%';
+    _buttonClicks = _container.onClick.listen((_) {
+      if (!mounted || _finished || _processing) return;
+      _loadTimeout?.cancel();
+      setState(() {
+        _started = true;
+        _loading = false;
+        _status = 'Continue no Apple Pay.';
+      });
+    });
     ui_web.platformViewRegistry.registerViewFactory(_viewId, (_) => _container);
     _loadTimeout = Timer(const Duration(seconds: 25), () {
       if (mounted && _loading) {
+        // O SDK pode renderizar o botão antes de resolver a inicialização.
+        // Não encerre a tentativa enquanto o botão já está disponível.
+        if (_container.querySelector('button, apple-pay-button, iframe') != null) {
+          setState(() {
+            _loading = false;
+            _status = 'Pague com Apple Pay.';
+          });
+          return;
+        }
         setState(() {
           _loading = false;
           _finished = true;
@@ -109,7 +129,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
           },
           'customization': {'locale': 'pt-BR'},
           'callbacks': {
-            'onReady': js.JsFunction.withThis((dynamic _) { if (mounted && !_finished) setState(() { _loading = false; _status = 'Pague com Apple Pay.'; }); }),
+            'onReady': js.JsFunction.withThis((dynamic _) { if (mounted && !_finished) { _loadTimeout?.cancel(); setState(() { _loading = false; _status = 'Pague com Apple Pay.'; }); } }),
             'onCancel': js.JsFunction.withThis((dynamic _) { if (mounted && !_processing && !_finished) setState(() => _status = 'Pagamento cancelado.'); }),
             'onError': js.JsFunction.withThis((dynamic _, dynamic error) { if (mounted && !_processing && !_finished) setState(() { _loading = false; _finished = true; _status = 'Não foi possível iniciar o Apple Pay. Volte e escolha outra forma de pagamento.'; }); }),
             'onTokenGenerated': js.JsFunction.withThis((dynamic _, dynamic token, dynamic bin, dynamic method) =>
@@ -125,7 +145,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       }), js.JsFunction.withThis((dynamic _, dynamic error) {
         if (!mounted || _finished) return;
         _loadTimeout?.cancel();
-        setState(() { _loading = false; _finished = true; _status = 'Não foi possível carregar o Apple Pay. Volte e escolha outra forma de pagamento.'; });
+        setState(() { _loading = false; _finished = true; _status = _started ? 'Não foi possível iniciar a autorização no Apple Pay. Confira o pagamento antes de tentar novamente.' : 'Não foi possível carregar o Apple Pay. Volte e escolha outra forma de pagamento.'; });
       })]);
     } catch (_) {
       if (!mounted || _finished) return;
@@ -139,7 +159,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   }
 
   Future<void> _confirmar(dynamic token, dynamic method) async {
-    if (_processing || _finished || !mounted) return;
+    if (_processing || _finished || !mounted) throw StateError('Pagamento indisponível');
     if (token is! String || token.isEmpty || method is! String || method.isEmpty) {
       setState(() { _finished = true; _status = 'Não foi possível identificar o pagamento.'; });
       throw StateError('Token inválido');
@@ -165,6 +185,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   @override
   void dispose() {
     _loadTimeout?.cancel();
+    _buttonClicks?.cancel();
     _container.remove();
     super.dispose();
   }
