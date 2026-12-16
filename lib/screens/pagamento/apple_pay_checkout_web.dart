@@ -7,6 +7,8 @@ import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
 
+import 'apple_pay_orders.dart';
+
 bool applePayDisponivelNoDispositivo() {
   try {
     final session = js.context['ApplePaySession'];
@@ -197,13 +199,21 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       setState(() => _diagnosticoDispositivo =
           'Dispositivo: ${deviceId == null ? 'indisponível' : 'disponível'}');
     }
-    try { approved = await widget.onToken(token, method, deviceId); } catch (_) { /* Resultado precisa ser conferido. */ }
+    var recusado = false;
+    try {
+      approved = await widget.onToken(token, method, deviceId);
+    } on ApplePayRecusado {
+      recusado = true;
+    } catch (_) { /* Resultado precisa ser conferido. */ }
     if (!mounted) return;
     setState(() {
       _processing = false;
       _finished = true;
-      _status = approved ? 'Pagamento confirmado.' :
-          'Pagamento não confirmado. Confira o resultado antes de tentar novamente.';
+      _status = approved
+          ? 'Pagamento confirmado.'
+          : recusado
+              ? 'O Mercado Pago recusou o pagamento. Escolha outra forma de pagamento.'
+              : 'Pagamento não confirmado. Confira o resultado antes de tentar novamente.';
     });
     if (approved) {
       WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) Navigator.of(context).pop(true); });

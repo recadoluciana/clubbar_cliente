@@ -2176,6 +2176,7 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> pagarMercadoPago({
+    bool applePayOrders = false,
     double? valorTotalConfirmado,
     required int clienteId,
     required int organizacaoId,
@@ -2197,8 +2198,9 @@ class ApiService {
     bool usarCartaoSalvo = false,
     bool usarCartaoGlobal = false,
   }) async {
+    final rota = applePayOrders ? 'apple-pay/orders' : 'pagar-mercado-pago';
     final response = await http.post(
-      Uri.parse('$baseUrl/pagamentos/pagar-mercado-pago'),
+      Uri.parse('$baseUrl/pagamentos/$rota'),
       headers: await _headersAutenticado(),
       body: jsonEncode({
         'cliente_id': clienteId,

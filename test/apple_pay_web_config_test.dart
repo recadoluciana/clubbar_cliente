@@ -1,4 +1,5 @@
 import 'package:clubbar_cliente/config/app_config.dart';
+import 'package:clubbar_cliente/screens/pagamento/apple_pay_orders.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -29,7 +30,11 @@ void main() {
     AppConfig.iniciarApplePayWeb(piloto);
     expect(disponivel(prod, api, merchant), isTrue);
     expect(
-      disponivel(prod, 'https://apiclubbar-production.up.railway.app', merchant),
+      disponivel(
+        prod,
+        'https://apiclubbar-production.up.railway.app',
+        merchant,
+      ),
       isTrue,
     );
     expect(disponivel(prod, 'https://outra.up.railway.app', merchant), isFalse);
@@ -60,5 +65,59 @@ void main() {
       expect(AppConfig.valorApplePayPermitido(valor, api: api), isFalse);
     }
     expect(AppConfig.valorApplePayPermitido(10, api: devApi), isTrue);
+  });
+
+  test(
+    'Orders só no link de produção para produtos de R\$ 5 do Forró do X',
+    () {
+      bool orders(
+        String servidor,
+        int loja,
+        double total, {
+        bool ingresso = false,
+      }) => AppConfig.usarOrdersApplePay(
+        api: servidor,
+        lojaId: loja,
+        valor: total,
+        ingresso: ingresso,
+      );
+      expect(orders(api, 2, 5), isFalse);
+      AppConfig.iniciarApplePayWeb(piloto);
+      expect(orders(api, 2, 5), isTrue);
+      expect(
+        orders('https://apiclubbar-production.up.railway.app', 2, 5),
+        isTrue,
+      );
+      expect(orders(devApi, 2, 5), isFalse);
+      expect(orders(api, 1, 5), isFalse);
+      expect(orders(api, 2, 5, ingresso: true), isFalse);
+      expect(orders(api, 2, 5.01), isFalse);
+    },
+  );
+
+  test('recusa explícita e aprovação não fazem consultas extras', () async {
+    Future<Map<String, dynamic>> inesperada(String _) =>
+        throw StateError('GET');
+    expect(
+      await confirmarOrderApplePay({'status': 'APPROVED'}, inesperada),
+      isTrue,
+    );
+    await expectLater(
+      confirmarOrderApplePay({'status': 'REJECTED'}, inesperada),
+      throwsA(isA<ApplePayRecusado>()),
+    );
+  });
+
+  test('pendência é conciliada pela referência sem nova cobrança', () async {
+    final resposta = <String, dynamic>{
+      'status': 'PENDING',
+      'external_reference': 'ref',
+    };
+    final pago = await confirmarOrderApplePay(resposta, (ref) async {
+      expect(ref, 'ref');
+      return {'status': 'PAGO', 'pagamento_id': 'ORD123'};
+    });
+    expect(pago, isTrue);
+    expect(resposta['pagamento_id'], 'ORD123');
   });
 }

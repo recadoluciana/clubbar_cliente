@@ -122,6 +122,21 @@ class AppConfig {
       valor > 0 &&
       ((api ?? apiBaseUrl) == _apiDesenvolvimento || valor == 5.0);
 
+  // Exclusivo do callback do Apple Pay web, após validar domínio e piloto.
+  static bool usarOrdersApplePay({
+    required int lojaId,
+    required double valor,
+    required bool ingresso,
+    String? api,
+  }) {
+    final servidor = api ?? apiBaseUrl;
+    return _pilotoApplePay &&
+        (servidor == _apiProducao || servidor == _apiProducaoRailway) &&
+        lojaId == 2 &&
+        !ingresso &&
+        valor == 5.0;
+  }
+
   static String _removerBarraFinal(String valor) {
     var resultado = valor;
     while (resultado.endsWith('/')) {

@@ -18,6 +18,7 @@ import 'mercado_pago_primeiro_cartao_screen.dart';
 import 'cartao_salvo_dialog.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
+import 'apple_pay_orders.dart';
 import 'apple_pay_checkout_stub.dart'
     if (dart.library.io) 'apple_pay_checkout_ios.dart'
     if (dart.library.html) 'apple_pay_checkout_web.dart';
@@ -1879,6 +1880,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           !AppConfig.valorApplePayPermitido(valor))) {
         throw Exception('Apple Pay indisponível para esta compra.');
       }
+      final usarOrders = kIsWeb && AppConfig.usarOrdersApplePay(
+        lojaId: widget.loja.id,
+        valor: valor,
+        ingresso: widget.reservaIngressoId != null,
+      );
       Map<String, dynamic>? resposta;
       if (!mounted) return;
       final aprovado = await Navigator.of(context, rootNavigator: true).push<bool>(
@@ -1900,6 +1906,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       payerDocument: perfil['nrcpfcliente']?.toString(),
                     )
                   : await apiService.pagarMercadoPago(
+                      applePayOrders: usarOrders,
                       valorTotalConfirmado: valor,
                       clienteId: clienteId, organizacaoId: widget.loja.organizacaoId,
                       lojaId: widget.loja.id, metodo: 'CREDIT_CARD',
@@ -1912,6 +1919,14 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       installments: 1, payerEmail: perfil['emailcliente']?.toString(),
                       payerDocument: perfil['nrcpfcliente']?.toString(),
                     );
+              if (usarOrders) {
+                return confirmarOrderApplePay(
+                  resposta!,
+                  (ref) => apiService.consultarCheckoutMercadoPagoPorReferencia(
+                    referencia: ref,
+                  ),
+                );
+              }
               return (resposta?['status'] ?? '').toString().toUpperCase() == 'APPROVED';
             },
           ),
