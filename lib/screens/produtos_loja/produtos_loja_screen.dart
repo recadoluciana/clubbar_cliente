@@ -749,6 +749,19 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       validadeFichasPromocao(campanha, diasPadrao: _validadePadraoFichasDias,
           diasAteFimEvento: _diasAteFimEvento, emIngles: _emIngles, resumo: resumo, cortesia: cortesia);
 
+  String _validadeQrCodeCompreGanhe(Map<String, dynamic> campanha) {
+    final proprio = int.tryParse('${campanha['validade_ticket_dias']}') ?? 0;
+    final dias = proprio > 0 ? proprio : _validadePadraoFichasDias;
+    if (dias == null) return '';
+    if (_validadeEvento != null && _diasAteFimEvento != null &&
+        (dias == 0 || dias >= _diasAteFimEvento!)) {
+      return _emIngles ? 'QR code valid until $_validadeEvento' : 'QR Code válido até $_validadeEvento';
+    }
+    if (dias == 0) return _emIngles ? 'QR code does not expire' : 'QR Code sem prazo de validade';
+    if (_emIngles) return 'QR code valid for $dias ${dias == 1 ? 'day' : 'days'} after purchase';
+    return 'QR Code válido por $dias ${dias == 1 ? 'dia' : 'dias'} após a compra';
+  }
+
   Widget _avisoValidade(String texto) {
     if (texto.isEmpty) return const SizedBox.shrink();
     final cor = Colors.green.shade900;
@@ -1547,7 +1560,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           if (campanha?['urlimagem'] != null && '${campanha!['urlimagem']}'.isNotEmpty)
             '${campanha['urlimagem']}',
     };
-    String prazoCampanha(Map<String, dynamic> campanha, {bool incluirRestantes = true}) {
+    String prazoCampanha(Map<String, dynamic> campanha, {bool incluirRestantes = true, bool promocao = false}) {
       final fim = campanha['mostrar_fim_cardapio'] == true
           ? HorarioBrasil.deTextoBrasil(campanha['dthrfim'])
           : null;
@@ -1557,7 +1570,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           ? null
           : '$restantes ${restantes == 1 ? 'restante' : 'restantes'}';
       if (fim == null) return quantidade ?? '';
-      final prazo = 'Válida até ${dois(fim.day)}/${dois(fim.month)}/${fim.year} '
+      final prazo = '${promocao ? 'Promoção válida' : 'Válida'} até ${dois(fim.day)}/${dois(fim.month)}/${fim.year} '
           'às ${dois(fim.hour)}:${dois(fim.minute)}';
       return quantidade == null ? prazo : '$prazo ($quantidade)';
     }
@@ -1565,14 +1578,19 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     bool exibePrazo(Map<String, dynamic>? campanha) =>
         campanha != null && prazoCampanha(campanha).isNotEmpty;
 
-    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao, {bool incluirRestantes = true}) => Column(
+    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao, {bool incluirRestantes = true, bool promocao = false, String? validadeQrCode}) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         botao,
-        if (campanha != null && prazoCampanha(campanha, incluirRestantes: incluirRestantes).isNotEmpty) ...[
+        if (validadeQrCode != null && validadeQrCode.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(validadeQrCode, textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 10, color: Colors.black)),
+        ],
+        if (campanha != null && prazoCampanha(campanha, incluirRestantes: incluirRestantes, promocao: promocao).isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
-            prazoCampanha(campanha, incluirRestantes: incluirRestantes),
+            prazoCampanha(campanha, incluirRestantes: incluirRestantes, promocao: promocao),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 10, color: Colors.black),
           ),
@@ -1710,7 +1728,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, height: 1.2, color: Colors.grey.shade700)),
                   ],
-                  if (!somenteGrupo && campanhaSelecionada?['tipo'] != 'PACOTE') for (final aviso in validades.entries)
+                  if (!somenteGrupo && campanhaSelecionada?['tipo'] != 'PACOTE' && campanhaSelecionada?['tipo'] != 'COMPRE_GANHE') for (final aviso in validades.entries)
                     _avisoValidade(validades.length == 1
                         ? aviso.key
                         : '${aviso.value.join(' / ')} — ${aviso.key}'),
@@ -1949,11 +1967,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    if (campanhaSelecionada?['tipo'] != 'COMPRE_GANHE') Text(
                       'Compre 1 e ganhe ${int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId ? 'outro' : campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'}',
                       style: const TextStyle(fontSize: 12),
                     ),
-                    const SizedBox(height: 6),
+                    if (campanhaSelecionada?['tipo'] != 'COMPRE_GANHE') const SizedBox(height: 6),
                     Align(
                       alignment: Alignment.centerRight,
                       child: _controleQuantidadeProduto(produto, compacto: true, quantidades: _quantidadesCompreGanhe),
@@ -1989,6 +2007,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ),
                     ),
                   ),
+                  promocao: campanhaSelecionada?['tipo'] == 'COMPRE_GANHE',
+                  validadeQrCode: campanhaSelecionada?['tipo'] == 'COMPRE_GANHE'
+                      ? _validadeQrCodeCompreGanhe(campanhaCompreGanhe)
+                      : null,
                     ),
                   ],
                 ),
