@@ -25,6 +25,14 @@ void main() {
     );
   });
 
+  test('usa singular para uma hora e plural para os demais horários', () {
+    expect(
+      DateFormatters.terminoEvento('2026-12-16T20:30:00', '2026-12-17T01:00:00'),
+      contains(', à 01h00'),
+    );
+    expect(DateFormatters.dataCompleta('2026-12-17T01:30:00'), contains(', à 01h30'));
+    expect(DateFormatters.dataCompleta('2026-12-17T02:00:00'), contains(', às 02h00'));
+  });
   test('compara os dias no horário de Brasília', () {
     expect(
       DateFormatters.terminoEvento(
