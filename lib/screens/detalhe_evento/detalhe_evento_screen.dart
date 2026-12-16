@@ -3158,7 +3158,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                 children: [
                                   Text('Comprar produto', textAlign: TextAlign.center),
                                   Text('Ver cardápio', textAlign: TextAlign.center,
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400)),
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
                                 ],
                               ),
                               style: FilledButton.styleFrom(
