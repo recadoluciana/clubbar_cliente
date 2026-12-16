@@ -1886,12 +1886,13 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             merchantId: AppConfig.applePayMerchantId,
             certificateId: AppConfig.applePayCertificateId,
             domainName: 'dev-app.clubbar.com.br',
-            onToken: (token, metodo) async {
+            onToken: (token, metodo, deviceId) async {
               resposta = widget.reservaIngressoId != null
                   ? await apiService.criarCheckoutReservaMercadoPago(
                       reservaId: widget.reservaIngressoId!, clienteId: clienteId,
                       metodo: 'CREDIT_CARD', valorTotalConfirmado: valorConfirmado,
                       cardToken: token, paymentMethodId: metodo, installments: 1,
+                      deviceId: deviceId,
                       payerEmail: perfil['emailcliente']?.toString(),
                       payerDocument: perfil['nrcpfcliente']?.toString(),
                     )
@@ -1903,6 +1904,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       usarCashback: usarCashback,
                       valorCashback: usarCashback ? cashbackUtilizavel : null,
                       entrega: entrega, cardToken: token, paymentMethodId: metodo,
+                      deviceId: deviceId,
                       installments: 1, payerEmail: perfil['emailcliente']?.toString(),
                       payerDocument: perfil['nrcpfcliente']?.toString(),
                     );

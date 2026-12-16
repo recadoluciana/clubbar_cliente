@@ -47,7 +47,7 @@ class ApplePayCheckoutScreen extends StatefulWidget {
   // These web-specific parameters are retained for the shared screen contract.
   final String certificateId;
   final String domainName;
-  final Future<bool> Function(String token, String paymentMethodId) onToken;
+  final Future<bool> Function(String token, String paymentMethodId, String? deviceId) onToken;
 
   @override
   State<ApplePayCheckoutScreen> createState() => _ApplePayCheckoutScreenState();
@@ -135,7 +135,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
     if (validToken && validMethod && mounted) {
       setState(() => _status = 'Confirmando pagamento...');
       try {
-        approved = await widget.onToken(token, method).timeout(
+        approved = await widget.onToken(token, method, null).timeout(
               const Duration(seconds: 20),
             );
       } catch (_) {

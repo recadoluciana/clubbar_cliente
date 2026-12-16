@@ -35,7 +35,7 @@ class ApplePayCheckoutScreen extends StatefulWidget {
   final String merchantId;
   final String certificateId;
   final String domainName;
-  final Future<bool> Function(String token, String paymentMethodId) onToken;
+  final Future<bool> Function(String token, String paymentMethodId, String? deviceId) onToken;
 
   @override
   State<ApplePayCheckoutScreen> createState() => _ApplePayCheckoutScreenState();
@@ -49,6 +49,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   StreamSubscription<html.Event>? _diagnosticoEventos;
   String? _diagnostico;
   String? _diagnosticoSdk;
+  String? _diagnosticoDispositivo;
   bool _loading = true;
   bool _processing = false;
   bool _finished = false;
@@ -187,7 +188,16 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
     _loadTimeout?.cancel();
     setState(() { _processing = true; _status = 'Confirmando pagamento...'; });
     var approved = false;
-    try { approved = await widget.onToken(token, method); } catch (_) { /* Resultado precisa ser conferido. */ }
+    String? deviceId;
+    try {
+      final value = js.context['MP_DEVICE_SESSION_ID'];
+      if (value is String && value.trim().isNotEmpty) deviceId = value.trim();
+    } catch (_) { /* O SDK pode não disponibilizar o identificador. */ }
+    if (html.window.location.hostname == 'dev-app.clubbar.com.br') {
+      setState(() => _diagnosticoDispositivo =
+          'Dispositivo: ${deviceId == null ? 'indisponível' : 'disponível'}');
+    }
+    try { approved = await widget.onToken(token, method, deviceId); } catch (_) { /* Resultado precisa ser conferido. */ }
     if (!mounted) return;
     setState(() {
       _processing = false;
@@ -224,9 +234,9 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
         if (html.window.location.hostname == 'dev-app.clubbar.com.br')
           Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              _diagnostico == null && _diagnosticoSdk == null
+              _diagnostico == null && _diagnosticoSdk == null && _diagnosticoDispositivo == null
                   ? ''
-                  : 'Diagnóstico: ${[_diagnostico, _diagnosticoSdk].whereType<String>().join(' · ')}',
+                  : 'Diagnóstico: ${[_diagnostico, _diagnosticoSdk, _diagnosticoDispositivo].whereType<String>().join(' · ')}',
             )),
         IgnorePointer(
           ignoring: _processing || _finished,

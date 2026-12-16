@@ -24,7 +24,7 @@ class ApplePayCheckoutScreen extends StatelessWidget {
   final String domainName;
 
   /// Return true only when the backend has confirmed approval.
-  final Future<bool> Function(String token, String paymentMethodId) onToken;
+  final Future<bool> Function(String token, String paymentMethodId, String? deviceId) onToken;
 
   @override
   Widget build(BuildContext context) => const Scaffold(
