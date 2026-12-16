@@ -1981,7 +1981,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   campanhaCompreGanhe,
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton.icon(
+                    child: ElevatedButton(
                       onPressed: vendasHabilitadas && !resgatandoCortesia
                           ? () => adicionarProdutoAoCarrinho(
                               produto,
@@ -1990,17 +1990,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                               quantidadesParaResetar: _quantidadesCompreGanhe,
                             )
                           : null,
-                      icon: int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId
-                          ? const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.inventory_2_outlined, size: 15),
-                                SizedBox(width: 2),
-                                Icon(Icons.inventory_2_outlined, size: 15),
-                              ],
-                            )
-                          : const Icon(Icons.card_giftcard_rounded, size: 18),
-                      label: const Text('Comprar promoção', textAlign: TextAlign.center),
+                      child: int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId
+                          ? const Text('Comprar promoção', textAlign: TextAlign.center)
+                          : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.card_giftcard_rounded, size: 18),
+                          const SizedBox(width: 8),
+                          const Flexible(child: Text('Comprar promoção', textAlign: TextAlign.center)),
+                        ],
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green.shade700,
                         foregroundColor: Colors.white,

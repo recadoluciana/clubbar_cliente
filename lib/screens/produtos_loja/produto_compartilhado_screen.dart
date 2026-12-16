@@ -608,8 +608,8 @@ class _ProdutoCompartilhadoScreenState
                           padding: EdgeInsets.zero,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Text(
+                      if (_ehCortesia) const SizedBox(width: 12),
+                      if (_ehCortesia) Text(
                         'Máximo $_limiteQuantidade',
                         style: TextStyle(
                           color: Colors.grey.shade600,
