@@ -27,7 +27,7 @@ void main() {
       final path = request.url.path;
       Object resposta = <String, dynamic>{};
       if (path.endsWith('/cardapio-publicado')) {
-        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'categorias': [
+        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'validade_padrao_fichas_dias': 90, 'categorias': [
           {'categoria_id': 1, 'nmcategoria': 'Caipirinhas', 'nmcategoria_en': 'Caipirinha cocktails', 'itens': [
             {'produto_id': 520, 'cardapioitem_id': 11, 'categoria_id': 1,
              'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Caipirinha - cachaça - limão',
@@ -65,6 +65,7 @@ void main() {
       expect(find.text(ValueFormatters.moeda(28)), findsOneWidget);
       expect(find.text('Promoção: ${ValueFormatters.moeda(19.90)}'), findsOneWidget);
       expect(condicao, findsOneWidget);
+      expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
       final botoesBusca = find.widgetWithText(ElevatedButton, 'Comprar');
       expect(botoesBusca, findsNWidgets(2));
       final quantidadesBusca = find.byTooltip('Aumentar quantidade');
@@ -79,7 +80,10 @@ void main() {
       envios.clear();
       await tester.tap(find.byTooltip('Limpar pesquisa'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Caipirinha - cachaça - limão'));
+      await tester.pumpAndSettle();
       expect(condicao, findsOneWidget);
+      expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
       expect(find.text('Promoção: ${ValueFormatters.moeda(19.90)}'), findsOneWidget);
       await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
       await tester.pumpAndSettle();
