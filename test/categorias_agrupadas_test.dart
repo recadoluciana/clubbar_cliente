@@ -49,7 +49,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Produto 2'), findsOneWidget);
       expect(find.text('Produto 1'), findsNothing);
-      await tester.tap(find.text('Todas as categorias'));
+      await tester.tap(find.byIcon(Icons.arrow_back).first);
       await tester.pumpAndSettle();
       expect(find.text('Categorias'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
