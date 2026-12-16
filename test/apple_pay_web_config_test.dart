@@ -28,6 +28,11 @@ void main() {
     expect(disponivel(prod, api, merchant), isFalse);
     AppConfig.iniciarApplePayWeb(piloto);
     expect(disponivel(prod, api, merchant), isTrue);
+    expect(
+      disponivel(prod, 'https://apiclubbar-production.up.railway.app', merchant),
+      isTrue,
+    );
+    expect(disponivel(prod, 'https://outra.up.railway.app', merchant), isFalse);
     expect(disponivel(prod, api, merchant, '  '), isFalse);
     expect(disponivel(prod.replace(scheme: 'http'), api, merchant), isFalse);
     expect(disponivel(prod.replace(port: 8443), api, merchant), isFalse);

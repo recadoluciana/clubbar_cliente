@@ -4,6 +4,8 @@ class AppConfig {
   static const String _apiDesenvolvimento =
       'https://apiclubbar-desenvolvimento.up.railway.app';
   static const String _apiProducao = 'https://api.clubbar.com.br';
+  static const String _apiProducaoRailway =
+      'https://apiclubbar-production.up.railway.app';
 
   static String get ambiente {
     switch (appFlavor) {
@@ -110,7 +112,7 @@ class AppConfig {
           merchant == 'merchant.br.com.clubbar.desenvolvimento';
     }
     return _pilotoApplePay &&
-        servidor == _apiProducao &&
+        (servidor == _apiProducao || servidor == _apiProducaoRailway) &&
         pagina.host == 'app.clubbar.com.br' &&
         merchant == 'merchant.br.com.clubbar';
   }
