@@ -76,7 +76,7 @@ class AppConfig {
     defaultValue: '',
   );
 
-  // O experimento só pode ser ligado no ambiente de desenvolvimento.
+  // Identificadores públicos. Os certificados ficam com o Mercado Pago.
   static const String applePayCertificateId = String.fromEnvironment(
     'APPLE_PAY_CERTIFICATE_ID',
     defaultValue: '',
@@ -86,10 +86,39 @@ class AppConfig {
     defaultValue: 'merchant.br.com.clubbar.desenvolvimento',
   );
 
-  static bool get applePayDesenvolvimento =>
-      applePayCertificateId.isNotEmpty &&
-      applePayMerchantId.isNotEmpty &&
-      apiBaseUrl == _apiDesenvolvimento;
+  static bool _pilotoApplePay = false;
+
+  static void iniciarApplePayWeb(Uri pagina) {
+    // O roteador pode alterar a URL durante a navegação até o carrinho.
+    _pilotoApplePay = pagina.queryParameters['applePay'] == '1';
+  }
+
+  static bool applePayWebDisponivel(
+    Uri pagina, {
+    String? api,
+    String merchant = applePayMerchantId,
+    String certificado = applePayCertificateId,
+  }) {
+    if (pagina.scheme != 'https' ||
+        pagina.port != 443 ||
+        certificado.trim().isEmpty) {
+      return false;
+    }
+    final servidor = api ?? apiBaseUrl;
+    if (servidor == _apiDesenvolvimento) {
+      return pagina.host == 'dev-app.clubbar.com.br' &&
+          merchant == 'merchant.br.com.clubbar.desenvolvimento';
+    }
+    return _pilotoApplePay &&
+        servidor == _apiProducao &&
+        pagina.host == 'app.clubbar.com.br' &&
+        merchant == 'merchant.br.com.clubbar';
+  }
+
+  static bool valorApplePayPermitido(double valor, {String? api}) =>
+      valor.isFinite &&
+      valor > 0 &&
+      ((api ?? apiBaseUrl) == _apiDesenvolvimento || valor == 5.0);
 
   static String _removerBarraFinal(String valor) {
     var resultado = valor;

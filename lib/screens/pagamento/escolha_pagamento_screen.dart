@@ -167,8 +167,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   @override
   void initState() {
     super.initState();
-    if ((kIsWeb && Uri.base.host == 'dev-app.clubbar.com.br' &&
-            AppConfig.applePayDesenvolvimento) ||
+    if ((kIsWeb && AppConfig.applePayWebDisponivel(Uri.base)) ||
         (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && AppConfig.isDev)) {
       verificarApplePayDisponivelNoDispositivo().then((disponivel) {
         if (mounted) setState(() => _applePayDisponivel = disponivel);
@@ -1850,7 +1849,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
   }
 
-  Future<void> _abrirApplePayDesenvolvimento() async {
+  Future<void> _abrirApplePay() async {
     if (_reservaExpirada || totalPagar <= 0) return;
     setState(() => _metodoPagamentoProcessando = 'APPLE_PAY');
     try {
@@ -1876,6 +1875,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         throw Exception('Não foi possível confirmar o resumo da compra.');
       }
       final valor = valorConfirmado ?? totalPagar;
+      if (kIsWeb && (!AppConfig.applePayWebDisponivel(Uri.base) ||
+          !AppConfig.valorApplePayPermitido(valor))) {
+        throw Exception('Apple Pay indisponível para esta compra.');
+      }
       Map<String, dynamic>? resposta;
       if (!mounted) return;
       final aprovado = await Navigator.of(context, rootNavigator: true).push<bool>(
@@ -1885,7 +1888,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             amount: valor,
             merchantId: AppConfig.applePayMerchantId,
             certificateId: AppConfig.applePayCertificateId,
-            domainName: 'dev-app.clubbar.com.br',
+            domainName: kIsWeb ? Uri.base.host : '',
             onToken: (token, metodo, deviceId) async {
               resposta = widget.reservaIngressoId != null
                   ? await apiService.criarCheckoutReservaMercadoPago(
@@ -1897,6 +1900,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       payerDocument: perfil['nrcpfcliente']?.toString(),
                     )
                   : await apiService.pagarMercadoPago(
+                      valorTotalConfirmado: valor,
                       clienteId: clienteId, organizacaoId: widget.loja.organizacaoId,
                       lojaId: widget.loja.id, metodo: 'CREDIT_CARD',
                       percentualTaxaIngresso: percentualTaxaIngresso,
@@ -2487,11 +2491,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           ),
                         const SizedBox(height: 12),
 
-                        if (_applePayDisponivel && _usaMercadoPago) ...[
+                        if (_applePayDisponivel && _usaMercadoPago &&
+                            (!kIsWeb || AppConfig.valorApplePayPermitido(totalPagar))) ...[
                           SizedBox(
                             height: 56,
                             child: ElevatedButton.icon(
-                              onPressed: carregandoPagamento ? null : _abrirApplePayDesenvolvimento,
+                              onPressed: carregandoPagamento ? null : _abrirApplePay,
                               icon: const Icon(Icons.apple),
                               label: const Text('Apple Pay', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                               style: ElevatedButton.styleFrom(

@@ -2176,6 +2176,7 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> pagarMercadoPago({
+    double? valorTotalConfirmado,
     required int clienteId,
     required int organizacaoId,
     required int lojaId,
@@ -2204,6 +2205,8 @@ class ApiService {
         'organizacao_id': organizacaoId,
         'loja_id': lojaId,
         'dsmetodopag': metodo,
+        if (valorTotalConfirmado != null)
+          'valor_total_confirmado': valorTotalConfirmado.toStringAsFixed(2),
         if (usarCartaoSalvoTeste) 'usar_cartao_salvo_teste': true,
         if (usarCartaoSalvo) 'usar_cartao_salvo': true,
         if (usarCartaoGlobal) 'usar_cartao_global': true,

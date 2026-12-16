@@ -39,6 +39,12 @@ RUN flutter build web --release --no-wasm-dry-run \
     --dart-define=APPLE_PAY_CERTIFICATE_ID=${APPLE_PAY_CERTIFICATE_ID} \
     --dart-define=APPLE_PAY_MERCHANT_ID=${APPLE_PAY_MERCHANT_ID}
 
+# A Apple emite um arquivo distinto para cada domínio. Preserve o de dev.
+RUN if [ "${API_BASE_URL%/}" = "https://api.clubbar.com.br" ]; then \
+      mkdir -p build/web/.well-known && \
+      cp apple-pay-production-domain.txt build/web/.well-known/apple-developer-merchantid-domain-association.txt; \
+    fi
+
 # Etapa 2: servidor Nginx
 FROM nginx:alpine
 
