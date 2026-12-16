@@ -60,10 +60,10 @@ void main() {
         if (largura == 375.0) {
           expect(tester.widget<FilledButton>(ingresso).onPressed, isNotNull);
         }
-        final cardapio = find.widgetWithText(TextButton, 'Comprar produto');
+        final cardapio = find.widgetWithText(FilledButton, 'Comprar produto');
         expect(cardapio, findsOneWidget);
         expect(find.descendant(of: cardapio, matching: find.text('Ver cardápio')), findsOneWidget);
-        expect(tester.widget<TextButton>(cardapio).onPressed, isNull);
+        expect(tester.widget<FilledButton>(cardapio).onPressed, isNull);
         expect(find.text(largura == 320.0 ? 'Resgatar cortesia' : 'Cortesia indisponível'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
