@@ -816,7 +816,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           : campanha['tipo'] == 'VALOR'
                               ? '${ValueFormatters.moeda(double.tryParse('${campanha['valor_desconto']}') ?? 0)} ${_emIngles ? 'off' : 'de desconto'}'
                               : campanha['tipo'] == 'PACOTE'
-                                  ? '${campanha['qtitenspacote']} ${_emIngles ? 'for' : 'por'} ${ValueFormatters.moeda(double.tryParse('${campanha['vrpacote']}') ?? 0)}'
+                                  ? '${campanha['qtitenspacote']} ${_emIngles ? (int.tryParse('${campanha['qtitenspacote']}') == 1 ? 'unit' : 'units') : (int.tryParse('${campanha['qtitenspacote']}') == 1 ? 'unidade' : 'unidades')} - ${ValueFormatters.moeda(double.tryParse('${campanha['vrpacote']}') ?? 0)}'
                                   : campanha['tipo'] == 'ROLETA'
                                       ? (_emIngles ? 'Spin the wheel' : 'Gire a roleta')
                                       : campanha['tipo'] == 'CORTESIA' ||
