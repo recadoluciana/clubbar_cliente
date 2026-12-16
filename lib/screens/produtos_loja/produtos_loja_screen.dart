@@ -824,7 +824,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           ? (_emIngles ? 'Complimentary item' : 'Com cortesia')
                           : campanha['tipo'] == 'COMPRE_GANHE'
                               ? (_emIngles ? 'Buy and get' : 'Compre e ganhe')
-                              : (_emIngles ? 'Featured products' : 'Destaque de produtos'),
+                              : (_emIngles ? 'Products on promotion' : 'Produtos em promoção'),
                       style: TextStyle(fontSize: 12, color: Colors.green.shade900, fontWeight: FontWeight.w600),
                     ),
                   ),
