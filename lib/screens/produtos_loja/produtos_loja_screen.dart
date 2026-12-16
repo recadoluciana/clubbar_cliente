@@ -749,7 +749,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       validadeFichasPromocao(campanha, diasPadrao: _validadePadraoFichasDias,
           diasAteFimEvento: _diasAteFimEvento, emIngles: _emIngles, resumo: resumo, cortesia: cortesia);
 
-  String _validadeQrCodeCompreGanhe(Map<String, dynamic> campanha) {
+  String _validadeQrCode(Map<String, dynamic> campanha, {bool cortesia = false}) {
     final proprio = int.tryParse('${campanha['validade_ticket_dias']}') ?? 0;
     final dias = proprio > 0 ? proprio : _validadePadraoFichasDias;
     if (dias == null) return '';
@@ -758,8 +758,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       return _emIngles ? 'QR code valid until $_validadeEvento' : 'QR Code válido até $_validadeEvento';
     }
     if (dias == 0) return _emIngles ? 'QR code does not expire' : 'QR Code sem prazo de validade';
-    if (_emIngles) return 'QR code valid for $dias ${dias == 1 ? 'day' : 'days'} after purchase';
-    return 'QR Code válido por $dias ${dias == 1 ? 'dia' : 'dias'} após a compra';
+    if (_emIngles) return 'QR code valid for $dias ${dias == 1 ? 'day' : 'days'} after ${cortesia ? 'claiming' : 'purchase'}';
+    return 'QR Code válido por $dias ${dias == 1 ? 'dia' : 'dias'} após ${cortesia ? 'o resgate' : 'a compra'}';
   }
 
   Widget _avisoValidade(String texto) {
@@ -1733,7 +1733,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, height: 1.2, color: Colors.grey.shade700)),
                   ],
-                  if (!somenteGrupo && campanhaSelecionada?['tipo'] != 'PACOTE' && campanhaSelecionada?['tipo'] != 'COMPRE_GANHE') for (final aviso in validades.entries)
+                  if (!somenteGrupo && campanhaSelecionada?['tipo'] != 'PACOTE' && campanhaSelecionada?['tipo'] != 'COMPRE_GANHE' && campanhaSelecionada?['tipo'] != 'CORTESIA') for (final aviso in validades.entries)
                     _avisoValidade(validades.length == 1
                         ? aviso.key
                         : '${aviso.value.join(' / ')} — ${aviso.key}'),
@@ -1961,7 +1961,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           cortesiaDisponivel: cortesiaDisponivel,
                           resgatandoCortesia: resgatandoCortesia,
                           campanhaCortesia: campanhaCortesia,
-                        ), incluirRestantes: false),
+                          cortesiaSimplificada: campanhaSelecionada?['tipo'] == 'CORTESIA',
+                        ),
+                          incluirRestantes: campanhaSelecionada?['tipo'] == 'CORTESIA',
+                          promocao: campanhaSelecionada?['tipo'] == 'CORTESIA',
+                          validadeQrCode: campanhaSelecionada?['tipo'] == 'CORTESIA' && campanhaCortesia != null
+                              ? _validadeQrCode(campanhaCortesia, cortesia: true) : null),
                       ),
                   ],
                 ),
@@ -2013,7 +2018,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                   promocao: campanhaSelecionada?['tipo'] == 'COMPRE_GANHE',
                   validadeQrCode: campanhaSelecionada?['tipo'] == 'COMPRE_GANHE'
-                      ? _validadeQrCodeCompreGanhe(campanhaCompreGanhe)
+                      ? _validadeQrCode(campanhaCompreGanhe)
                       : null,
                     ),
                   ],
@@ -2184,6 +2189,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     required bool cortesiaDisponivel,
     required bool resgatandoCortesia,
     required Map<String, dynamic>? campanhaCortesia,
+    bool cortesiaSimplificada = false,
   }) {
     final emAlteracao = produtosEmAlteracao.contains(
       _chaveItemCardapio(produto),
@@ -2194,7 +2200,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final textoRestantes = restantesCortesia == null
         ? ''
         : '\n($restantesCortesia ${restantesCortesia == 1 ? 'restante' : 'restantes'})';
-    final botaoCortesia = ElevatedButton.icon(
+    final botaoCortesia = cortesiaSimplificada ? ElevatedButton(
+      onPressed: !vendasHabilitadas || resgatandoCortesia || !cortesiaDisponivel
+          ? null : () => resgatarCortesiaProduto(produto, campanhaCortesia),
+      style: _estiloBotaoProduto(fundo: Colors.green.shade700, texto: Colors.white, tamanhoFonte: 12),
+      child: const Text('Resgatar cortesia', textAlign: TextAlign.center),
+    ) : ElevatedButton.icon(
       onPressed: !vendasHabilitadas || resgatandoCortesia || !cortesiaDisponivel
           ? null
           : () => resgatarCortesiaProduto(produto, campanhaCortesia),
