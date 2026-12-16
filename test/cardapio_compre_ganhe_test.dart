@@ -53,7 +53,7 @@ void main() {
         loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Copo a Copo'}),
       )));
       await tester.pumpAndSettle();
-      expect(find.text('Compre e ganhe'), findsOneWidget);
+      expect(find.text('Compre 1 e ganhe outro'), findsOneWidget);
       expect(find.textContaining('90 dias'), findsNothing);
       await tester.tap(find.text('Heineken'));
       await tester.pumpAndSettle();
