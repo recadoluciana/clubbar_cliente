@@ -74,6 +74,8 @@ void main() {
         expect(find.textContaining('Promoção válida até 07/01/2027 às 12:00'), findsOneWidget);
         expect(find.text('Cortesias disponíveis'), findsNothing);
         expect(find.textContaining('cortesias restantes'), findsNothing);
+        expect(find.textContaining('restantes'), findsNothing);
+        expect(find.textContaining('1 restante'), findsNothing);
         expect(find.text('Cortesia R\$ 0,00'), findsNothing);
         final precoOriginal = find.text('${ValueFormatters.moeda(3)} por unidade');
         expect(precoOriginal, findsOneWidget);
