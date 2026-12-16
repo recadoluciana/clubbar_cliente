@@ -1944,7 +1944,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           valorPacote: valorPacote,
                           temPacote: temPacote,
                           temPromocaoPercentual: temPromocaoPercentual,
-                        )),
+                        ),
+                          promocao: campanhaSelecionada?['tipo'] == 'PACOTE',
+                          validadeQrCode: campanhaSelecionada?['tipo'] == 'PACOTE' && campanhaPacote != null
+                              ? _validadeQrCode(campanhaPacote) : null),
                       ),
                     if (temPacote && ehCortesia) const SizedBox(width: 8),
                     if (ehCortesia)

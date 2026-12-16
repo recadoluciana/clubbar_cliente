@@ -30,7 +30,8 @@ void main() {
           ]}
         ]};
       } else if (request.url.path.endsWith('/ofertas')) {
-        resposta = [{'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 5, 'vrpacote': 99.50}];
+        resposta = [{'produto_id': 10, 'tipo': 'PACOTE', 'campanha_id': 42, 'qtitenspacote': 5, 'vrpacote': 99.50,
+          'mostrar_fim_cardapio': true, 'dthrfim': '2027-01-07T12:00:00'}];
       } else if (request.url.path == '/carrinho/adicionar') {
         envios.add(Map<String, dynamic>.from(jsonDecode(request.body)));
       } else if (request.url.path == '/entregas/pendentes') {
@@ -52,6 +53,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Promoção: 5 por ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
       expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
+      final botaoPromocao = find.text('Comprar promoção');
+      final validadeQr = find.text('QR Code válido por 90 dias após a compra');
+      expect(validadeQr, findsOneWidget);
+      expect(tester.getTopLeft(validadeQr).dy, greaterThan(tester.getBottomLeft(botaoPromocao).dy));
+      expect(find.text('Promoção válida até 07/01/2027 às 12:00'), findsOneWidget);
       await tester.tap(find.text('Comprar promoção'));
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 42);
