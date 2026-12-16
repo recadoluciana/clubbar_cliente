@@ -684,6 +684,20 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                 const SizedBox(height: 8),
 
                 Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  if (loja.nrtelloja.isNotEmpty)
+                  Expanded(child: Row(
+                    children: [
+                      const Icon(Icons.phone_outlined),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(_telefoneFormatado())),
+                    ],
+                  )),
+                  if (loja.nrtelloja.isNotEmpty) const SizedBox(width: 8),
+                  Expanded(child: _horarioAtendimento(context)),
+                ]),
+
+                const SizedBox(height: 4),
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 Expanded(child: InkWell(
                   onTap: () => abrirInstagram(context),
                   child: Row(
@@ -716,20 +730,6 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                     alignment: Alignment.centerLeft,
                   ),
                 )),
-                ]),
-
-                const SizedBox(height: 4),
-                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  if (loja.nrtelloja.isNotEmpty)
-                  Expanded(child: Row(
-                    children: [
-                      const Icon(Icons.phone_outlined),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(_telefoneFormatado())),
-                    ],
-                  )),
-                  if (loja.nrtelloja.isNotEmpty) const SizedBox(width: 8),
-                  Expanded(child: _horarioAtendimento(context)),
                 ]),
 
                 if (_temAgenda == true || _temCardapio == true) ...[
