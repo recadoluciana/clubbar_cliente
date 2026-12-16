@@ -29,7 +29,7 @@ void main() {
         requisicoes.add(path);
         Object data = <String, dynamic>{};
         if (path.endsWith('/cardapio-publicado')) {
-          data = {'vendas_habilitadas': true, 'categorias': [
+          data = {'vendas_habilitadas': true, 'validade_padrao_fichas_dias': 0, 'categorias': [
             {'categoria_id': 1, 'nmcategoria': 'Bebidas sem álcool', 'itens': [
               {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
                 'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Chá gelado',
@@ -59,11 +59,13 @@ void main() {
           return;
         }
         expect(find.text('Promoções/Cortesias'), findsOneWidget);
+        expect(find.text('Fichas sem prazo'), findsOneWidget);
         await tester.tap(find.text('Chá gelado'));
         await tester.pumpAndSettle();
         expect(find.text('Chá gelado'), findsOneWidget);
         expect(find.text('Você já resgatou esta cortesia.'), disponivel ? findsNothing : findsOneWidget);
         expect(find.text('Cortesia'), findsOneWidget);
+        expect(find.text('Fichas sem prazo de validade.'), findsOneWidget);
         final textoBotao = restantes == null ? 'Resgatar cortesia' :
             'Resgatar cortesia\n($restantes ${restantes == 1 ? 'restante' : 'restantes'})';
         expect(find.text(textoBotao), findsOneWidget);

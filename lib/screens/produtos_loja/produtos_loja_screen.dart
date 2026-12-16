@@ -58,6 +58,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   bool _atualizandoCortesias = false;
   bool _eventoEncerrado = false;
   String? _validadeEvento;
+  int? _diasAteFimEvento;
+  int? _validadePadraoFichasDias;
   bool _emIngles = false;
   String _nomeCategoria(Categoria categoria, {bool ofertas = false}) =>
       _emIngles && ofertas ? 'Promotions/Complimentary' :
@@ -264,7 +266,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       clienteId = await authStorage.obterClienteId();
 
       final cardapio = await apiService.buscarCardapioPublicado(widget.loja.id, eventoId: widget.eventoId);
+      _validadePadraoFichasDias = int.tryParse('${cardapio['validade_padrao_fichas_dias']}');
       final fim = HorarioBrasil.deTextoBrasil(cardapio['evento_fim']);
+      final hoje = HorarioBrasil.agora();
+      _diasAteFimEvento = fim == null ? null : DateTime.utc(fim.year, fim.month, fim.day)
+          .difference(DateTime.utc(hoje.year, hoje.month, hoje.day)).inDays;
       String dois(int valor) => valor.toString().padLeft(2, '0');
       _validadeEvento = fim == null ? null : '${dois(fim.day)}/${dois(fim.month)}/${fim.year} às ${dois(fim.hour)}:${dois(fim.minute)}';
       _fimEventoTimer?.cancel();
@@ -739,16 +745,41 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     return itens;
   }
 
+  String _validadeFichas(Map<String, dynamic>? campanha, {bool resumo = false, bool cortesia = false}) =>
+      validadeFichasPromocao(campanha, diasPadrao: _validadePadraoFichasDias,
+          diasAteFimEvento: _diasAteFimEvento, emIngles: _emIngles, resumo: resumo, cortesia: cortesia);
+
+  Widget _avisoValidade(String texto) {
+    if (texto.isEmpty) return const SizedBox.shrink();
+    final cor = Colors.green.shade900;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.schedule_rounded, size: 15, color: cor),
+          const SizedBox(width: 4),
+          Expanded(child: Text(texto, style: TextStyle(
+            fontSize: 12, height: 1.25, color: cor, fontWeight: FontWeight.w600,
+          ))),
+        ],
+      ),
+    );
+  }
+
   Widget _vitrineCampanhas() {
     final campanhas = _campanhasVisiveis;
     if (campanhas.isEmpty) return _estadoVazio();
-    return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: GridView.builder(
+    final escala = MediaQuery.textScalerOf(context);
+    return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
+      child: LayoutBuilder(builder: (context, constraints) => GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: campanhas.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12,
-        childAspectRatio: 0.86,
+        mainAxisExtent: (constraints.maxWidth - 12) * 0.4 + 30 +
+            (escala.scale(14) + escala.scale(12)) * 2.5,
       ),
       itemBuilder: (context, index) {
         final campanha = campanhas[index];
@@ -771,20 +802,20 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           child: Icon(Icons.local_offer_outlined, size: 48, color: Colors.green.shade700)))),
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: SizedBox(
-                  height: MediaQuery.textScalerOf(context).scale(14) * 2.5,
-                  child: Text(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(
                     nome.isEmpty ? (_emIngles ? 'Promotion' : 'Promoção') : nome,
                     maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.bold),
                   ),
-                ),
+                  _avisoValidade(_validadeFichas(campanha, resumo: true)),
+                ]),
               ),
             ]),
           ),
         );
       },
-    )));
+    ))));
   }
 
   Widget _vitrineProdutos(List<Produto> itens) {
@@ -863,6 +894,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         ? 'Resgate novamente após retirar a cortesia anterior.'
                         : '1 resgate por pessoa e por promoção.',
                         style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800)),
+                  _avisoValidade(_validadeFichas(campanha, cortesia: true)),
                   if (!disponivel)
                     Text(campanha?['disponivel_para_cliente'] == false
                         ? (campanha?['cortesia_na_carteira'] == false
@@ -1535,17 +1567,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
 
     final condicoes = <String, Set<String>>{};
-    void incluirCondicao(String nome, Map<String, dynamic>? campanha) {
+    final validades = <String, Set<String>>{};
+    void incluirCondicao(String nome, Map<String, dynamic>? campanha, {bool cortesia = false}) {
+      final validade = _validadeFichas(campanha, cortesia: cortesia);
+      if (validade.isNotEmpty) validades.putIfAbsent(validade, () => <String>{}).add(nome);
       if (campanha == null) return;
       final texto = condicaoPromocao(campanha, emIngles: _emIngles);
       if (texto.isNotEmpty) condicoes.putIfAbsent(texto, () => <String>{}).add(nome);
     }
-    if (temPromocaoPercentual) incluirCondicao(_emIngles ? 'Discount' : 'Desconto', campanhaPercentual);
+    if (grupo != null) incluirCondicao('${grupo['nome']}', grupo);
+    if (temPromocaoPercentual || temDesconto) incluirCondicao(_emIngles ? 'Discount' : 'Desconto', campanhaPercentual);
     if (temPacote) incluirCondicao(_emIngles ? 'Bundle' : 'Pacote', campanhaPacote);
-    if (ehCortesia) incluirCondicao(_emIngles ? 'Complimentary' : 'Cortesia', campanhaCortesia);
+    if (ehCortesia) incluirCondicao(_emIngles ? 'Complimentary' : 'Cortesia', campanhaCortesia, cortesia: true);
     if (campanhaCompreGanhe != null) incluirCondicao(_emIngles ? 'Buy and get' : 'Compre e ganhe', campanhaCompreGanhe);
     if (campanhaRoletaId != null && precoAtual > 0 && produto.cardapioItemId != null) {
-      incluirCondicao(_emIngles ? 'Wheel' : 'Roleta', _ofertasRoletaPorProduto[produto.produtoId]);
+      incluirCondicao(_emIngles ? 'Wheel' : 'Roleta', ofertaRoleta);
     }
 
     Widget informacoesCortesia() => Column(
@@ -1649,45 +1685,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(_nomeProduto(produto),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                      ),
-                      if (!acoesCombinadas && precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null) ...[
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 112,
-                          child: acaoComPrazo(
-                            _ofertasRoletaPorProduto[produto.produtoId],
-                            SizedBox(
-                              height: 32,
-                              child: OutlinedButton.icon(
-                            onPressed: vendasHabilitadas && !resgatandoCortesia
-                                ? () => _abrirRoleta(produto, campanhaRoletaId)
-                                : null,
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            icon: Image.asset(imagemRoleta, width: 20, height: 20,
-                              semanticLabel: 'Roleta de descontos'),
-                            label: Text(_resultadosRoleta[produto.produtoId] == null
-                                ? 'Girar'
-                                : _resultadosRoleta[produto.produtoId]!.percentual == 0
-                                    ? 'Sem desconto'
-                                    : '${_resultadosRoleta[produto.produtoId]!.percentual}% OFF',
-                              style: const TextStyle(fontSize: 12)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                  Text(_nomeProduto(produto),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                   if (_descricaoProduto(produto).trim().isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(_descricaoProduto(produto),
@@ -1695,7 +1696,37 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 10, height: 1.2, color: Colors.grey.shade700)),
                   ],
+                  for (final aviso in validades.entries)
+                    _avisoValidade(validades.length == 1
+                        ? aviso.key
+                        : '${aviso.value.join(' / ')} — ${aviso.key}'),
                   const SizedBox(height: 6),
+                  if (!acoesCombinadas && precoAtual > 0 && produto.cardapioItemId != null && campanhaRoletaId != null) ...[
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: acaoComPrazo(
+                        ofertaRoleta,
+                        OutlinedButton.icon(
+                          onPressed: vendasHabilitadas && !resgatandoCortesia
+                              ? () => _abrirRoleta(produto, campanhaRoletaId)
+                              : null,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: Image.asset(imagemRoleta, width: 20, height: 20,
+                              semanticLabel: 'Roleta de descontos'),
+                          label: Text(_resultadosRoleta[produto.produtoId] == null
+                              ? 'Girar'
+                              : _resultadosRoleta[produto.produtoId]!.percentual == 0
+                                  ? 'Sem desconto'
+                                  : '${_resultadosRoleta[produto.produtoId]!.percentual}% OFF',
+                            style: const TextStyle(fontSize: 12)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   if (compacto) ...[
                     AspectRatio(
                       aspectRatio: 1,

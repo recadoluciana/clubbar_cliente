@@ -11,6 +11,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('compra promocional fica separada da compra normal', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({'cliente_id': 2});
     const canal = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (_) async => 'token');
@@ -20,7 +24,8 @@ void main() {
       final path = request.url.path;
       Object resposta = <String, dynamic>{};
       if (path.endsWith('/cardapio-publicado')) {
-        resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'categorias': [
+        resposta = {'cardapio_id': 10, 'validade_padrao_fichas_dias': 90,
+          'vendas_habilitadas': true, 'categorias': [
           {'categoria_id': 1, 'nmcategoria': 'Cervejas', 'itens': [
             {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
               'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Heineken',
@@ -29,6 +34,8 @@ void main() {
         ]};
       } else if (path.endsWith('/ofertas')) {
         resposta = [{'produto_id': 10, 'tipo': 'COMPRE_GANHE', 'campanha_id': 45,
+          'validade_ticket_dias': 7, 'mostrar_fim_cardapio': true,
+          'dthrfim': '2027-01-07T12:00:00',
           'produto_brinde_id': 10, 'nmproduto_brinde': 'Heineken'}];
       } else if (path == '/carrinho/adicionar') {
         envios.add(Map<String, dynamic>.from(jsonDecode(request.body)));
@@ -46,6 +53,8 @@ void main() {
         loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Copo a Copo'}),
       )));
       await tester.pumpAndSettle();
+      expect(find.text('Fichas por 7 dias'), findsOneWidget);
+      expect(find.textContaining('90 dias'), findsNothing);
       await tester.tap(find.text('Heineken'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
@@ -54,6 +63,11 @@ void main() {
       expect(find.text('Compre 1 e ganhe outro'), findsOneWidget);
       final promocao = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       expect(promocao, findsOneWidget);
+      final validade = find.text('Você terá 7 dias após a compra para consumir.');
+      expect(validade, findsOneWidget);
+      expect(tester.getBottomLeft(validade).dy, lessThan(tester.getTopLeft(promocao).dy));
+      expect(find.text('Válida até 07/01/2027 às 12:00'), findsOneWidget);
+      await tester.ensureVisible(promocao);
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
       await tester.tap(promocao);
@@ -62,6 +76,7 @@ void main() {
       expect(envios.single['qt'], 2);
       await tester.tap(find.text('Cervejas'));
       await tester.pumpAndSettle();
+      expect(validade, findsNothing);
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsOneWidget);
       expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
       expect(find.text('Compre 1 e ganhe outro'), findsNothing);
