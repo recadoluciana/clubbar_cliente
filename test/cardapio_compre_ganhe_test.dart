@@ -60,13 +60,14 @@ void main() {
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
       expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
       expect(find.text('Tipo de benefício: Compre e ganhe'), findsNothing);
-      expect(find.text('Compre 1 e ganhe outro'), findsOneWidget);
+      expect(find.text('Compre 1 e ganhe outro'), findsNothing);
       final promocao = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       expect(promocao, findsOneWidget);
-      final validade = find.text('Você terá 7 dias após a compra para consumir.');
+      final validade = find.text('QR Code válido por 7 dias após a compra');
       expect(validade, findsOneWidget);
-      expect(tester.getBottomLeft(validade).dy, lessThan(tester.getTopLeft(promocao).dy));
-      expect(find.text('Válida até 07/01/2027 às 12:00'), findsOneWidget);
+      expect(find.text('Você terá 7 dias após a compra para consumir.'), findsNothing);
+      expect(tester.getTopLeft(validade).dy, greaterThan(tester.getBottomLeft(promocao).dy));
+      expect(find.text('Promoção válida até 07/01/2027 às 12:00'), findsOneWidget);
       await tester.ensureVisible(promocao);
       await tester.tap(find.byTooltip('Aumentar quantidade'));
       await tester.pump();
@@ -74,6 +75,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 45);
       expect(envios.single['qt'], 2);
+      await tester.ensureVisible(find.text('Cervejas'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Cervejas'));
       await tester.pumpAndSettle();
       expect(validade, findsNothing);
