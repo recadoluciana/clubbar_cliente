@@ -24,6 +24,8 @@ ARG SITE_URL=https://clubbar.com.br
 ARG GOOGLE_OAUTH_CLIENT_ID=""
 ARG APPLE_SERVICE_ID=""
 ARG APPLE_REDIRECT_URI=""
+ARG APPLE_PAY_CERTIFICATE_ID=""
+ARG APPLE_PAY_MERCHANT_ID=""
 
 # O build JavaScript não usa Wasm. Desabilitamos apenas o dry-run Wasm,
 # incompatível com imports legados de dependências web como secure storage.
@@ -33,7 +35,15 @@ RUN flutter build web --release --no-wasm-dry-run \
     --dart-define=SITE_URL=${SITE_URL} \
     --dart-define=GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID} \
     --dart-define=APPLE_SERVICE_ID=${APPLE_SERVICE_ID} \
-    --dart-define=APPLE_REDIRECT_URI=${APPLE_REDIRECT_URI}
+    --dart-define=APPLE_REDIRECT_URI=${APPLE_REDIRECT_URI} \
+    --dart-define=APPLE_PAY_CERTIFICATE_ID=${APPLE_PAY_CERTIFICATE_ID} \
+    --dart-define=APPLE_PAY_MERCHANT_ID=${APPLE_PAY_MERCHANT_ID}
+
+# A Apple emite um arquivo distinto para cada domínio. Preserve o de dev.
+RUN if [ "${API_BASE_URL%/}" = "https://api.clubbar.com.br" ]; then \
+      mkdir -p build/web/.well-known && \
+      cp apple-pay-production-domain.txt build/web/.well-known/apple-developer-merchantid-domain-association.txt; \
+    fi
 
 # Etapa 2: servidor Nginx
 FROM nginx:alpine
