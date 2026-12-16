@@ -104,7 +104,7 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
   }
 
   String formatarCabecalhoData(String valor) {
-    return DateFormatters.dataCompleta(valor);
+    return DateFormatters.dataCompleta(valor).replaceFirst(RegExp(r', às? '), ', ');
   }
 
   String _normalizarBusca(String texto) {
