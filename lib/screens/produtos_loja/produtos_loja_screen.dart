@@ -834,9 +834,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                       ? (_emIngles ? 'Spin the wheel' : 'Gire a roleta')
                                       : campanha['tipo'] == 'CORTESIA' ||
                               (campanha['_legado'] == true && produto != null && produto.vrprecoprod <= 0)
-                          ? (_emIngles ? 'Complimentary item' : 'Com cortesia')
+                          ? (_emIngles ? 'Complimentary item' : 'Cortesia')
                           : campanha['tipo'] == 'COMPRE_GANHE'
-                              ? (_emIngles ? 'Buy and get' : 'Compre e ganhe')
+                              ? (_emIngles ? 'Buy 1 and get another' : 'Compre 1 e ganhe outro')
                               : (_emIngles ? 'Products on promotion' : 'Produtos em promoção'),
                       style: TextStyle(fontSize: 14, color: Colors.green.shade900, fontWeight: FontWeight.w600),
                     ),
