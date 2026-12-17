@@ -1410,12 +1410,11 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
       _statusLotes.clear();
       _produtosDisponiveis = false;
     });
-    unawaited(_verificarProdutosDisponiveis());
-
     try {
       final resultados = await Future.wait([
         apiService.buscarDetalheEvento(widget.eventoId),
         apiService.buscarLotesDoEvento(widget.eventoId),
+        _verificarProdutosDisponiveis(),
       ]);
 
       final detalhe = resultados[0] as EventoDetalhe;
