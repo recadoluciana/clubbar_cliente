@@ -68,7 +68,8 @@ void main() {
       expect(condicao, findsOneWidget);
       expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
       final botoesBusca = find.widgetWithText(ElevatedButton, 'Comprar');
-      expect(botoesBusca, findsNWidgets(2));
+      expect(botoesBusca, findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Comprar promoção'), findsOneWidget);
       final quantidadesBusca = find.byTooltip('Aumentar quantidade');
       expect(quantidadesBusca, findsNWidgets(2));
       await tester.tap(quantidadesBusca.first);

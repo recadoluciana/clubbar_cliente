@@ -794,8 +794,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       validadeFichasPromocao(campanha, diasPadrao: _validadePadraoFichasDias,
           diasAteFimEvento: _diasAteFimEvento, emIngles: _emIngles, resumo: resumo, cortesia: cortesia);
 
-  String _validadeQrCode(Map<String, dynamic> campanha, {bool cortesia = false}) {
-    final proprio = int.tryParse('${campanha['validade_ticket_dias']}') ?? 0;
+  String _validadeQrCode(Map<String, dynamic>? campanha, {bool cortesia = false}) {
+    final proprio = int.tryParse('${campanha?['validade_ticket_dias']}') ?? 0;
     final dias = proprio > 0 ? proprio : _validadePadraoFichasDias;
     if (dias == null) return '';
     if (_validadeEvento != null && _diasAteFimEvento != null &&
@@ -805,6 +805,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     if (dias == 0) return _emIngles ? 'QR code does not expire' : 'QR Code sem prazo de validade';
     if (_emIngles) return 'QR code valid for $dias ${dias == 1 ? 'day' : 'days'}\nafter ${cortesia ? 'claiming' : 'purchase'}';
     return 'QR Code válido por $dias ${dias == 1 ? 'dia' : 'dias'}\napós ${cortesia ? 'o resgate' : 'a compra'}';
+  }
+
+  Widget _rodapeQrCode(Map<String, dynamic>? campanha, {bool cortesia = false}) {
+    final texto = _validadeQrCode(campanha, cortesia: cortesia);
+    if (texto.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Center(child: Text(texto, textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 10, color: Colors.black))),
+    );
   }
 
   Widget _avisoValidade(String texto) {
@@ -951,7 +961,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         ? 'Resgate novamente após retirar a cortesia anterior.'
                         : '1 resgate por pessoa e por promoção.',
                         style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800)),
-                  _avisoValidade(_validadeFichas(campanha, cortesia: true)),
                   if (!disponivel)
                     Text(campanha?['disponivel_para_cliente'] == false
                         ? (campanha?['cortesia_na_carteira'] == false
@@ -967,7 +976,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     temPromocaoPercentual: false, ehCortesia: true,
                     cortesiaDisponivel: disponivel, resgatandoCortesia: alterando,
                     campanhaCortesia: campanha,
+                    cortesiaSimplificada: true,
                   ),
+                  _rodapeQrCode(campanha, cortesia: true),
                 ] else ...[
                   Row(children: [
                     Expanded(child: FittedBox(
@@ -980,6 +991,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ]),
                   const SizedBox(height: 6),
                   SizedBox(width: double.infinity, child: _botaoAdicionarProduto(produto, precoNormal: true)),
+                  _rodapeQrCode(null),
                 ],
               ],
             ),
@@ -1627,9 +1639,6 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       return quantidade == null ? prazo : '$prazo ($quantidade)';
     }
 
-    bool exibePrazo(Map<String, dynamic>? campanha) =>
-        campanha != null && prazoCampanha(campanha).isNotEmpty;
-
     Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao, {bool incluirRestantes = true, bool promocao = false, String? validadeQrCode, String? condicaoUso, bool expandirBotao = false}) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1852,11 +1861,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         const SizedBox(height: 6),
                       ],
                       SizedBox(width: double.infinity, child: acaoComPrazo(
-                        temPromocaoPercentual ? campanhaPercentual : null,
+                        temPromocaoPercentual ? campanhaPercentual : somenteGrupo ? grupo : null,
                         _botaoAdicionarProduto(
                           produto,
                           promocao: temPromocaoPercentual || somenteGrupo,
-                          compraPromocaoSelecionada: temPromocaoPercentual && campanhaSelecionada != null,
+                        compraPromocaoSelecionada: (temPromocaoPercentual || somenteGrupo) && campanhaSelecionada != null,
                           grupoItemId: somenteGrupo ? grupoItemId : null,
                           precoNormal: !exibirOfertas || somenteGrupo,
                           quantidades: quantidadesCard,
@@ -1864,11 +1873,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         ),
                         expandirBotao: somenteGrupo || (temPromocaoPercentual && campanhaSelecionada != null),
                         incluirRestantes: campanhaSelecionada == null,
-                        promocao: temPromocaoPercentual && campanhaSelecionada != null,
-                        condicaoUso: temPromocaoPercentual && campanhaSelecionada != null && campanhaPercentual != null
-                            ? condicaoPromocao(campanhaPercentual, emIngles: _emIngles) : null,
-                        validadeQrCode: temPromocaoPercentual && campanhaSelecionada != null && campanhaPercentual != null
-                            ? _validadeQrCode(campanhaPercentual) : null,
+                        promocao: campanhaSelecionada != null,
+                        condicaoUso: campanhaSelecionada != null && (campanhaPercentual != null || somenteGrupo && grupo != null)
+                            ? condicaoPromocao(campanhaPercentual ?? grupo!, emIngles: _emIngles) : null,
+                        validadeQrCode: _validadeQrCode(temPromocaoPercentual ? campanhaPercentual : somenteGrupo ? grupo : null),
                       )),
                     ],
                   ] else Row(
@@ -1914,17 +1922,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                             _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
                             const SizedBox(height: 4),
                             SizedBox(
-                              width: exibePrazo(campanhaPercentual) ? 112 : null,
+                              width: 112,
                               child: acaoComPrazo(
-                                temPromocaoPercentual ? campanhaPercentual : null,
+                                temPromocaoPercentual ? campanhaPercentual : somenteGrupo ? grupo : null,
                                 _botaoAdicionarProduto(
                                   produto,
                                   promocao: temPromocaoPercentual || somenteGrupo,
+                                  compraPromocaoSelecionada: temPromocaoPercentual || somenteGrupo,
                                   grupoItemId: somenteGrupo ? grupoItemId : null,
                                   precoNormal: !exibirOfertas || somenteGrupo,
                                   quantidades: quantidadesCard,
                                   campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
                                 ),
+                                incluirRestantes: false,
+                                promocao: temPromocaoPercentual || somenteGrupo,
+                                validadeQrCode: _validadeQrCode(temPromocaoPercentual ? campanhaPercentual : somenteGrupo ? grupo : null),
                               ),
                             ),
                           ],
@@ -2098,7 +2110,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ],
                 ),
               ),
-            if (condicoes.isNotEmpty && !(temPromocaoPercentual && campanhaSelecionada != null))
+            if (condicoes.isNotEmpty && !((temPromocaoPercentual || somenteGrupo) && campanhaSelecionada != null))
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Column(
