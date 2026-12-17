@@ -1,10 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_config.dart';
@@ -208,7 +204,7 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
     }
   }
 
-  Future<void> _compartilharLoja(BuildContext botaoContext) async {
+  Future<void> _compartilharLoja() async {
     final cidadeEstado = loja.sgEstado.isNotEmpty
         ? '${loja.cidade} - ${loja.sgEstado}'
         : loja.cidade;
@@ -230,120 +226,19 @@ $cidadeEstado
 ${AppConfig.appWebUrl}/?loja_id=${loja.id}
 ''';
 
-    final convite = texto.trim();
-    final caixa = botaoContext.findRenderObject();
-    final origem = caixa is RenderBox && caixa.hasSize
-        ? caixa.localToGlobal(Offset.zero) & caixa.size
-        : null;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Row(
-          children: [
-            const Expanded(child: Text('Compartilhar estabelecimento')),
-            IconButton(
-              tooltip: 'Fechar',
-              onPressed: () => Navigator.pop(dialogContext),
-              icon: const Icon(Icons.close_rounded),
-            ),
-          ],
-        ),
-        content: const Text('Escolha como deseja enviar o convite.'),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () async {
-                    try {
-                      await Clipboard.setData(ClipboardData(text: convite));
-                      if (!dialogContext.mounted || !mounted) return;
-                      Navigator.pop(dialogContext);
-                      AppSnackBar.sucesso(
-                        context,
-                        'Convite copiado. Agora é só colar onde desejar.',
-                      );
-                    } catch (_) {
-                      if (mounted) {
-                        AppSnackBar.erro(
-                          context,
-                          'Não foi possível copiar o convite.',
-                        );
-                      }
-                    }
-                  },
-                  icon: const Icon(Icons.copy),
-                  label: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text('Copiar convite', maxLines: 1),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF25D366),
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () async {
-                    try {
-                      final abriu = await launchUrl(
-                        Uri.https('wa.me', '/', {'text': convite}),
-                        mode: LaunchMode.externalApplication,
-                      );
-                      if (!dialogContext.mounted || !mounted) return;
-                      if (abriu) {
-                        Navigator.pop(dialogContext);
-                      } else {
-                        AppSnackBar.erro(
-                          context,
-                          'Não foi possível abrir o WhatsApp. Você pode copiar o convite.',
-                        );
-                      }
-                    } catch (_) {
-                      if (mounted) {
-                        AppSnackBar.erro(
-                          context,
-                          'Não foi possível abrir o WhatsApp. Você pode copiar o convite.',
-                        );
-                      }
-                    }
-                  },
-                  icon: const FaIcon(FontAwesomeIcons.whatsapp),
-                  label: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text('WhatsApp', maxLines: 1),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (!kIsWeb)
-            TextButton.icon(
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-                try {
-                  await Share.share(
-                    convite,
-                    subject: 'Conheça ${loja.nome} no Clubbar',
-                    sharePositionOrigin: origem,
-                  );
-                } catch (_) {
-                  if (mounted) {
-                    AppSnackBar.erro(
-                      context,
-                      'Não foi possível compartilhar esta loja.',
-                    );
-                  }
-                }
-              },
-              icon: const Icon(Icons.ios_share_rounded),
-              label: const Text('Mais opções'),
-            ),
-        ],
-      ),
-    );
+    try {
+      final abriu = await launchUrl(
+        Uri.https('wa.me', '/', {'text': texto.trim()}),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!abriu && mounted) {
+        AppSnackBar.erro(context, 'Não foi possível abrir o WhatsApp.');
+      }
+    } catch (_) {
+      if (mounted) {
+        AppSnackBar.erro(context, 'Não foi possível abrir o WhatsApp.');
+      }
+    }
   }
 
   Widget _imagemRede({
@@ -430,7 +325,7 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
               bottom: 0,
               child: Builder(
                 builder: (shareContext) => TextButton.icon(
-                  onPressed: () => _compartilharLoja(shareContext),
+                  onPressed: _compartilharLoja,
                   icon: const Icon(Icons.ios_share_rounded),
                   label: const Text('Compartilhar'),
                   style: TextButton.styleFrom(foregroundColor: Colors.blue.shade700),
