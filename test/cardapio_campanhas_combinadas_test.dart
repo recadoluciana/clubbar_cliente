@@ -72,8 +72,10 @@ void main() {
       await tester.tap(find.text('Desconto'));
       await tester.pumpAndSettle();
       expect(find.text('Chá gelado'), findsOneWidget);
-      expect(find.text('Promoção válida para consumo apenas às quintas-feiras, das 17:00 às 20:00'), findsOneWidget);
+      final condicaoUso = find.text('Utilizar apenas às quintas-feiras das 17:00 às 20:00');
+      expect(condicaoUso, findsOneWidget);
       expect(find.text('Promoção válida até 25/12/2026, 18:00'), findsOneWidget);
+      expect(tester.getTopLeft(condicaoUso).dy, lessThan(tester.getTopLeft(find.text('Promoção válida até 25/12/2026, 18:00')).dy));
       expect(find.text('Comprar promoção'), findsOneWidget);
       await tester.ensureVisible(find.widgetWithText(ElevatedButton, 'Comprar promoção'));
       await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar promoção'));

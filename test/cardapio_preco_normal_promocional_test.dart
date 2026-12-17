@@ -59,7 +59,7 @@ void main() {
       ));
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
-      final condicao = find.text('Promoção válida para consumo apenas às quintas-feiras, das 17:00 às 20:00');
+      final condicao = find.text('Utilizar apenas às quintas-feiras das 17:00 às 20:00');
       await tester.enterText(find.byType(TextField), 'cai');
       await tester.pumpAndSettle();
       expect(find.text('Caipirinha - cachaça - limão'), findsNWidgets(2));
@@ -101,6 +101,7 @@ void main() {
       final botaoPromocao = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       expect(tester.getSize(botaoPromocao).width, greaterThan(250));
       expect(find.text('QR Code válido por 90 dias\napós a compra'), findsOneWidget);
+      expect(tester.getTopLeft(condicao).dy, lessThan(tester.getTopLeft(find.text('QR Code válido por 90 dias\napós a compra')).dy));
       await tester.tap(botaoPromocao);
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 48);

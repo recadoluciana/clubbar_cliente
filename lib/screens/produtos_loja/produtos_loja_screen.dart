@@ -1630,10 +1630,15 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     bool exibePrazo(Map<String, dynamic>? campanha) =>
         campanha != null && prazoCampanha(campanha).isNotEmpty;
 
-    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao, {bool incluirRestantes = true, bool promocao = false, String? validadeQrCode, bool expandirBotao = false}) => Column(
+    Widget acaoComPrazo(Map<String, dynamic>? campanha, Widget botao, {bool incluirRestantes = true, bool promocao = false, String? validadeQrCode, String? condicaoUso, bool expandirBotao = false}) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         expandirBotao ? SizedBox(width: double.infinity, child: botao) : botao,
+        if (condicaoUso != null && condicaoUso.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(condicaoUso, textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+        ],
         if (validadeQrCode != null && validadeQrCode.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(validadeQrCode, textAlign: TextAlign.center,
@@ -1860,6 +1865,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         expandirBotao: somenteGrupo || (temPromocaoPercentual && campanhaSelecionada != null),
                         incluirRestantes: campanhaSelecionada == null,
                         promocao: temPromocaoPercentual && campanhaSelecionada != null,
+                        condicaoUso: temPromocaoPercentual && campanhaSelecionada != null && campanhaPercentual != null
+                            ? condicaoPromocao(campanhaPercentual, emIngles: _emIngles) : null,
                         validadeQrCode: temPromocaoPercentual && campanhaSelecionada != null && campanhaPercentual != null
                             ? _validadeQrCode(campanhaPercentual) : null,
                       )),
@@ -2091,7 +2098,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ],
                 ),
               ),
-            if (condicoes.isNotEmpty)
+            if (condicoes.isNotEmpty && !(temPromocaoPercentual && campanhaSelecionada != null))
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Column(
