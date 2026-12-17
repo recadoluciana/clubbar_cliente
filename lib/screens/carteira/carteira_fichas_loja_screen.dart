@@ -435,7 +435,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
-                          childAspectRatio: .40,
+                          mainAxisExtent: 300,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
                         ),
