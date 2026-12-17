@@ -77,7 +77,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Xeque Mate'), findsNWidgets(2));
       expect(find.text(ValueFormatters.moeda(25)), findsOneWidget);
-      expect(find.text('Promoção: 5 por ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
+      expect(find.text('5 unidades - ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
+      final cardBuscaPromocional = find.ancestor(
+        of: find.text('5 unidades - ${ValueFormatters.moeda(99.5)}'),
+        matching: find.byType(Material),
+      ).first;
+      expect(find.descendant(of: cardBuscaPromocional, matching: find.text('QR Code válido por 90 dias\napós a compra')), findsOneWidget);
+      expect(find.descendant(of: cardBuscaPromocional, matching: find.text('Você terá 90 dias após a compra para consumir.')), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
   });

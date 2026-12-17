@@ -64,7 +64,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Caipirinha - cachaça - limão'), findsNWidgets(2));
       expect(find.text(ValueFormatters.moeda(28)), findsOneWidget);
-      expect(find.text('Promoção: ${ValueFormatters.moeda(19.90)}'), findsOneWidget);
+      expect(find.text(ValueFormatters.moeda(19.90)), findsOneWidget);
       expect(condicao, findsOneWidget);
       expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
       final botoesBusca = find.widgetWithText(ElevatedButton, 'Comprar');
@@ -114,7 +114,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'cai');
       await tester.pumpAndSettle();
       expect(find.text(ValueFormatters.moeda(28)), findsOneWidget);
-      expect(find.text('Promoção: ${ValueFormatters.moeda(19.90)}'), findsOneWidget);
+      expect(find.text(ValueFormatters.moeda(19.90)), findsOneWidget);
       await tester.tap(find.byTooltip('Limpar pesquisa'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));

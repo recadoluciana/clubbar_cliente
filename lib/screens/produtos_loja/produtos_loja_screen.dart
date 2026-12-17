@@ -1675,11 +1675,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       final texto = condicaoPromocao(campanha, emIngles: _emIngles);
       if (texto.isNotEmpty) condicoes.putIfAbsent(texto, () => <String>{}).add(nome);
     }
-    if (grupo != null) incluirCondicao('${grupo['nome']}', grupo);
+    if (grupo != null) incluirCondicao('${grupo['nome']}', grupo, exibirValidade: false);
     if (temPromocaoPercentual || temDesconto) incluirCondicao(_emIngles ? 'Discount' : 'Desconto', campanhaPercentual, exibirValidade: false);
-    if (temPacote) incluirCondicao(_emIngles ? 'Bundle' : 'Pacote', campanhaPacote);
-    if (ehCortesia) incluirCondicao(_emIngles ? 'Complimentary' : 'Cortesia', campanhaCortesia, cortesia: true);
-    if (campanhaCompreGanhe != null) incluirCondicao(_emIngles ? 'Buy and get' : 'Compre e ganhe', campanhaCompreGanhe);
+    if (temPacote) incluirCondicao(_emIngles ? 'Bundle' : 'Pacote', campanhaPacote, exibirValidade: false);
+    if (ehCortesia) incluirCondicao(_emIngles ? 'Complimentary' : 'Cortesia', campanhaCortesia, cortesia: true, exibirValidade: false);
+    if (campanhaCompreGanhe != null) incluirCondicao(_emIngles ? 'Buy and get' : 'Compre e ganhe', campanhaCompreGanhe, exibirValidade: false);
     if (campanhaRoletaId != null && precoAtual > 0 && produto.cardapioItemId != null) {
       incluirCondicao(_emIngles ? 'Wheel' : 'Roleta', ofertaRoleta, exibirValidade: false);
     }
@@ -1746,9 +1746,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                         ? Text('${ValueFormatters.moeda(precoAtual)} por unidade',
                                             style: const TextStyle(color: Colors.grey, fontSize: 11, decoration: TextDecoration.lineThrough))
                                         : exibirOfertas && temPacote && !temPromocaoPercentual
-                                        ? precoPromocionalEmDuasLinhas(precoAtual, campanhaSelecionada?['tipo'] == 'PACOTE' ? '$quantidadePacote unidades - ${ValueFormatters.moeda(valorPacote)}' : '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}', mostrarRotulo: campanhaSelecionada?['tipo'] != 'PACOTE')
+                                        ? precoPromocionalEmDuasLinhas(precoAtual, '$quantidadePacote unidades - ${ValueFormatters.moeda(valorPacote)}', mostrarRotulo: false)
                                         : temPromocaoPercentual
-                                        ? precoPromocionalEmDuasLinhas(promocaoValor ? produto.vrprecoprod : precoAtual, ValueFormatters.moeda(precoPromocional), mostrarRotulo: campanhaSelecionada == null)
+                                        ? precoPromocionalEmDuasLinhas(promocaoValor ? produto.vrprecoprod : precoAtual, ValueFormatters.moeda(precoPromocional), mostrarRotulo: false)
                                         : somenteGrupo && precoGrupo != null && precoGrupo < produto.vrprecoprod
                                         ? precoPromocionalEmDuasLinhas(produto.vrprecoprod, ValueFormatters.moeda(precoAtual))
                                         : temDesconto
@@ -1822,7 +1822,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   ? 'Sem desconto'
                                   : '${_resultadosRoleta[produto.produtoId]!.percentual}% OFF',
                             style: const TextStyle(fontSize: 12)),
-                        ), incluirRestantes: campanhaSelecionada?['tipo'] != 'ROLETA',
+                        ), incluirRestantes: false,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1931,6 +1931,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   produto,
                                   promocao: temPromocaoPercentual || somenteGrupo,
                                   compraPromocaoSelecionada: temPromocaoPercentual || somenteGrupo,
+                                  estiloCampanha: campanhaRoletaId != null,
                                   grupoItemId: somenteGrupo ? grupoItemId : null,
                                   precoNormal: !exibirOfertas || somenteGrupo,
                                   quantidades: quantidadesCard,
@@ -1977,7 +1978,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       icon: const Icon(Icons.add_circle_outline, size: 16),
                       label: Text('Comprar 1 por ${ValueFormatters.moeda(precoPromocional)}'),
                       style: _estiloBotaoProduto(fundo: Colors.green.shade700, texto: Colors.white, tamanhoFonte: 12),
-                    )),
+                    ), incluirRestantes: false, promocao: true,
+                      validadeQrCode: _validadeQrCode(campanhaPercentual)),
                     const SizedBox(height: 6),
                     acaoComPrazo(campanhaCortesia, _acoesDoProduto(
                       produto: produto, campanhaPacote: campanhaPacote,
@@ -1985,7 +1987,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       valorPacote: valorPacote, temPacote: false, temPromocaoPercentual: false,
                       ehCortesia: true, cortesiaDisponivel: cortesiaDisponivel,
                       resgatandoCortesia: resgatandoCortesia, campanhaCortesia: campanhaCortesia,
-                    ), incluirRestantes: false),
+                      cortesiaSimplificada: true,
+                    ), incluirRestantes: false, promocao: true,
+                      validadeQrCode: _validadeQrCode(campanhaCortesia, cortesia: true)),
                     const SizedBox(height: 6),
                     acaoComPrazo(campanhaPacote, ElevatedButton.icon(
                       onPressed: vendasHabilitadas && !resgatandoCortesia
@@ -1995,7 +1999,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       icon: const Icon(Icons.add_circle_outline, size: 16),
                       label: Text('Comprar $quantidadePacote por ${ValueFormatters.moeda(valorPacote)}'),
                       style: _estiloBotaoProduto(fundo: Colors.green.shade700, texto: Colors.white, tamanhoFonte: 12),
-                    )),
+                    ), incluirRestantes: false, promocao: true,
+                      validadeQrCode: _validadeQrCode(campanhaPacote)),
                     const SizedBox(height: 6),
                     acaoComPrazo(_ofertasRoletaPorProduto[produto.produtoId], OutlinedButton.icon(
                       onPressed: vendasHabilitadas && !resgatandoCortesia
@@ -2028,10 +2033,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           temPacote: temPacote,
                           temPromocaoPercentual: temPromocaoPercentual,
                         ),
-                          incluirRestantes: campanhaSelecionada?['tipo'] != 'PACOTE',
-                          promocao: campanhaSelecionada?['tipo'] == 'PACOTE',
-                          validadeQrCode: campanhaSelecionada?['tipo'] == 'PACOTE' && campanhaPacote != null
-                              ? _validadeQrCode(campanhaPacote) : null),
+                          incluirRestantes: false,
+                          promocao: true,
+                          validadeQrCode: campanhaPacote != null ? _validadeQrCode(campanhaPacote) : null),
                       ),
                     if (temPacote && ehCortesia) const SizedBox(width: 8),
                     if (ehCortesia)
@@ -2048,12 +2052,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           cortesiaDisponivel: cortesiaDisponivel,
                           resgatandoCortesia: resgatandoCortesia,
                           campanhaCortesia: campanhaCortesia,
-                          cortesiaSimplificada: campanhaSelecionada?['tipo'] == 'CORTESIA',
+                          cortesiaSimplificada: true,
                         ),
                           incluirRestantes: false,
-                          promocao: campanhaSelecionada?['tipo'] == 'CORTESIA',
-                          validadeQrCode: campanhaSelecionada?['tipo'] == 'CORTESIA' && campanhaCortesia != null
-                              ? _validadeQrCode(campanhaCortesia, cortesia: true) : null),
+                          promocao: true,
+                          validadeQrCode: _validadeQrCode(campanhaCortesia, cortesia: true)),
                       ),
                   ],
                 ),
@@ -2104,11 +2107,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ),
                     ),
                   ),
-                  promocao: campanhaSelecionada?['tipo'] == 'COMPRE_GANHE',
+                  promocao: true,
                   incluirRestantes: false,
-                  validadeQrCode: campanhaSelecionada?['tipo'] == 'COMPRE_GANHE'
-                      ? _validadeQrCode(campanhaCompreGanhe)
-                      : null,
+                  validadeQrCode: _validadeQrCode(campanhaCompreGanhe),
                     ),
                   ],
                 ),
