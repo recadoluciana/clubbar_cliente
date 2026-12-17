@@ -158,7 +158,7 @@ class _ConteudoLojaScreenState extends State<ConteudoLojaScreen> {
     return [
       linhaEndereco,
       localidade,
-    ].where((texto) => texto.isNotEmpty).join(' • ');
+    ].where((texto) => texto.isNotEmpty).join(' - ');
   }
 
   Widget _informacaoContato({
