@@ -1667,7 +1667,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         if (condicaoUso != null && condicaoUso.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(condicaoUso, textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade800, fontWeight: FontWeight.w600)),
         ],
         if (validadeQrCode != null && validadeQrCode.isNotEmpty) ...[
           const SizedBox(height: 4),
@@ -2144,7 +2144,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       condicoes.length == 1 ? entry.key : '${entry.value.join(' / ')} — ${entry.key}',
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade800, fontWeight: FontWeight.w600),
                     ),
                   )).toList(),
                 ),

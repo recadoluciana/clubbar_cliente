@@ -77,6 +77,6 @@ String condicaoPromocao(Map<String, dynamic> dados, {bool emIngles = false}) {
     final tempo = horario ? ', from ${inicio.substring(0, 5)} to ${fim.substring(0, 5)}${inicio.substring(0, 5).compareTo(fim.substring(0, 5)) > 0 ? ' the next day' : ''}' : '';
     return 'Pickup only ${todos ? textoDias : 'on $textoDias'}$tempo';
   }
-  final tempo = horario ? ' das ${inicio.substring(0, 5)} às ${fim.substring(0, 5)}${inicio.substring(0, 5).compareTo(fim.substring(0, 5)) > 0 ? ' do dia seguinte' : ''}' : '';
+  final tempo = horario ? ', das ${inicio.substring(0, 5)} às ${fim.substring(0, 5)}${inicio.substring(0, 5).compareTo(fim.substring(0, 5)) > 0 ? ' do dia seguinte' : ''}' : '';
   return 'Retirada apenas $textoDias$tempo';
 }
