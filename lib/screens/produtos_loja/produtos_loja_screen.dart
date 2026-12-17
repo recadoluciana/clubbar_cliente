@@ -1437,11 +1437,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           _vitrineCampanhas()
                         else if (termoBusca.trim().isEmpty && _categoriaOfertasSelecionada && _campanhaSelecionada != null) ...[
                           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Text(
                                 '${_campanhaSelecionada!['nome'] ?? _campanhaSelecionada!['nmcampanha'] ?? 'Promoção'}',
-                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green.shade700),
                               ),
                               if (_campanhaSelecionada!['tipo'] == 'COMPRE_GANHE') ...[
                                 const SizedBox(height: 3),
@@ -1451,6 +1452,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                       : (_emIngles
                                           ? 'Buy 1 and get ${_campanhaSelecionada!['nmproduto_brinde'] ?? 'a gift'}'
                                           : 'Compre 1 e ganhe ${_campanhaSelecionada!['nmproduto_brinde'] ?? 'um brinde'}'),
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
                                 ),
                               ],
