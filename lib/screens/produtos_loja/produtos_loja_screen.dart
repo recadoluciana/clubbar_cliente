@@ -1681,7 +1681,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     if (ehCortesia) incluirCondicao(_emIngles ? 'Complimentary' : 'Cortesia', campanhaCortesia, cortesia: true);
     if (campanhaCompreGanhe != null) incluirCondicao(_emIngles ? 'Buy and get' : 'Compre e ganhe', campanhaCompreGanhe);
     if (campanhaRoletaId != null && precoAtual > 0 && produto.cardapioItemId != null) {
-      incluirCondicao(_emIngles ? 'Wheel' : 'Roleta', ofertaRoleta);
+      incluirCondicao(_emIngles ? 'Wheel' : 'Roleta', ofertaRoleta, exibirValidade: false);
     }
 
     Widget informacoesCortesia() => Column(
