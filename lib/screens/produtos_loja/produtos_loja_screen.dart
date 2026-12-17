@@ -1746,7 +1746,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                         ? Text('${ValueFormatters.moeda(precoAtual)} por unidade',
                                             style: const TextStyle(color: Colors.grey, fontSize: 11, decoration: TextDecoration.lineThrough))
                                         : exibirOfertas && temPacote && !temPromocaoPercentual
-                                        ? precoPromocionalEmDuasLinhas(precoAtual, '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}')
+                                        ? precoPromocionalEmDuasLinhas(precoAtual, campanhaSelecionada?['tipo'] == 'PACOTE' ? '$quantidadePacote unidades - ${ValueFormatters.moeda(valorPacote)}' : '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}', mostrarRotulo: campanhaSelecionada?['tipo'] != 'PACOTE')
                                         : temPromocaoPercentual
                                         ? precoPromocionalEmDuasLinhas(promocaoValor ? produto.vrprecoprod : precoAtual, ValueFormatters.moeda(precoPromocional), mostrarRotulo: campanhaSelecionada == null)
                                         : somenteGrupo && precoGrupo != null && precoGrupo < produto.vrprecoprod
@@ -1822,7 +1822,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   ? 'Sem desconto'
                                   : '${_resultadosRoleta[produto.produtoId]!.percentual}% OFF',
                             style: const TextStyle(fontSize: 12)),
-                        ),
+                        ), incluirRestantes: campanhaSelecionada?['tipo'] != 'ROLETA',
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1845,7 +1845,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         _controleQuantidadeProduto(produto, compacto: true, quantidades: _quantidadesCompreGanhe),
                       ])
                     else if ((somenteGrupo && !ehCortesia) ||
-                        (temPromocaoPercentual && campanhaSelecionada != null))
+                        (temPromocaoPercentual && campanhaSelecionada != null) ||
+                        (campanhaSelecionada?['tipo'] == 'ROLETA' && campanhaRoletaId != null))
                       Row(children: [
                         Expanded(child: preco()),
                         _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
@@ -1856,7 +1857,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         (!ehCortesia && !(exibirOfertas &&
                             (campanhaCompreGanhe != null || temPacote))))) ...[
                       const SizedBox(height: 6),
-                      if (!somenteGrupo && !(temPromocaoPercentual && campanhaSelecionada != null)) ...[
+                      if (!somenteGrupo && !(temPromocaoPercentual && campanhaSelecionada != null) && campanhaSelecionada?['tipo'] != 'ROLETA') ...[
                         _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
                         const SizedBox(height: 6),
                       ],
@@ -1866,12 +1867,13 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           produto,
                           promocao: temPromocaoPercentual || somenteGrupo,
                         compraPromocaoSelecionada: (temPromocaoPercentual || somenteGrupo) && campanhaSelecionada != null,
+                          estiloCampanha: campanhaSelecionada?['tipo'] == 'ROLETA',
                           grupoItemId: somenteGrupo ? grupoItemId : null,
                           precoNormal: !exibirOfertas || somenteGrupo,
                           quantidades: quantidadesCard,
                           campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
                         ),
-                        expandirBotao: somenteGrupo || (temPromocaoPercentual && campanhaSelecionada != null),
+                        expandirBotao: somenteGrupo || (temPromocaoPercentual && campanhaSelecionada != null) || campanhaSelecionada?['tipo'] == 'ROLETA',
                         incluirRestantes: campanhaSelecionada == null,
                         promocao: campanhaSelecionada != null,
                         condicaoUso: campanhaSelecionada != null && (campanhaPercentual != null || somenteGrupo && grupo != null)
@@ -2026,6 +2028,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           temPacote: temPacote,
                           temPromocaoPercentual: temPromocaoPercentual,
                         ),
+                          incluirRestantes: campanhaSelecionada?['tipo'] != 'PACOTE',
                           promocao: campanhaSelecionada?['tipo'] == 'PACOTE',
                           validadeQrCode: campanhaSelecionada?['tipo'] == 'PACOTE' && campanhaPacote != null
                               ? _validadeQrCode(campanhaPacote) : null),
@@ -2153,10 +2156,9 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final podeComprar = vendasHabilitadas && !produtosEmAlteracao.contains(chave);
     final pacoteId = int.tryParse('${campanhaPacote?['campanha_id']}');
 
-    Widget adicionar(VoidCallback? acao, Color cor, {String texto = 'Comprar'}) => TextButton.icon(
+    Widget adicionar(VoidCallback? acao, Color cor, {String texto = 'Comprar'}) => TextButton(
       onPressed: acao,
-      icon: const Icon(Icons.add_circle_outline, size: 15),
-      label: Text(texto, maxLines: 1, softWrap: false),
+      child: Text(texto, maxLines: 1, softWrap: false),
       style: TextButton.styleFrom(
         foregroundColor: cor,
         disabledForegroundColor: cor.withValues(alpha: 0.5),
@@ -2221,6 +2223,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     bool promocao = false,
     bool precoNormal = false,
     bool compraPromocaoSelecionada = false,
+    bool estiloCampanha = false,
     Map<int, int>? quantidades,
     int? campanhaId,
     int? grupoItemId,
@@ -2242,16 +2245,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 quantidadesParaResetar: quantidades,
               );
     final estilo = _estiloBotaoProduto(
-      fundo: promocao ? Colors.green.shade700 : const Color(0xFFFFD166),
-      texto: promocao ? Colors.white : Colors.black,
+      fundo: promocao || estiloCampanha ? Colors.green.shade700 : const Color(0xFFFFD166),
+      texto: promocao || estiloCampanha ? Colors.white : Colors.black,
       tamanhoFonte: 11,
     );
     return SizedBox(
       height: 34,
-      child: compraPromocaoSelecionada ? ElevatedButton(
+      child: compraPromocaoSelecionada || estiloCampanha ? ElevatedButton(
         onPressed: comprar,
         style: estilo,
-        child: const Text('Comprar promoção'),
+        child: Text(compraPromocaoSelecionada ? 'Comprar promoção' : 'Comprar'),
       ) : ElevatedButton.icon(
         onPressed: comprar,
         icon: const Icon(Icons.add_circle_outline, size: 16),

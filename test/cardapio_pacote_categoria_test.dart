@@ -51,7 +51,7 @@ void main() {
       expect(find.text('5 unidades - ${ValueFormatters.moeda(99.5)}'), findsNothing);
       await tester.tap(find.text('Xeque Mate'));
       await tester.pumpAndSettle();
-      expect(find.text('Promoção: 5 por ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
+      expect(find.text('5 unidades - ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
       expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
       final botaoPromocao = find.text('Comprar promoção');
       final validadeQr = find.text('QR Code válido por 90 dias\napós a compra');
