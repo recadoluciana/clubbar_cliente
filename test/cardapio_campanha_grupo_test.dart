@@ -41,7 +41,7 @@ void main() {
           ]}
         ]};
       } else if (path.endsWith('/grupos/lojas/8/ativas')) {
-        resposta = [{'grupo_id': 5, 'nome': 'Campanha Mini', 'inicio': '2020-01-01T00:00:00',
+        resposta = [{'grupo_id': 5, 'nome': 'Campanha Mini', 'inicio': '2020-01-01T00:00:00', 'validade_ticket_dias': 14,
           'urlimagem': '/uploads/campanhas/8/test.png', 'itens': [
           {'produto_id': 1, 'grupoitem_id': 6, 'preco_promocional': 25},
           {'produto_id': 2, 'grupoitem_id': 7, 'preco_promocional': null},
@@ -78,6 +78,7 @@ void main() {
       expect(find.text('Pastel'), findsOneWidget);
       expect(find.text('Coxinha'), findsOneWidget);
       expect(find.text('Você terá 30 dias após a compra para consumir.'), findsNothing);
+      expect(find.text('QR Code válido por 14 dias\napós a compra'), findsNWidgets(3));
       final pastel = tester.getTopLeft(find.text('Pastel'));
       final coxinha = tester.getTopLeft(find.text('Coxinha'));
       expect(coxinha.dx, greaterThan(pastel.dx));
@@ -88,20 +89,20 @@ void main() {
       expect(find.text('Promoção: ${ValueFormatters.moeda(44.9)}'), findsNothing);
       expect(find.text('Batata'), findsNothing);
       final card = find.ancestor(of: find.text('Pastel'), matching: find.byType(Material)).first;
-      final comprar = find.descendant(of: card, matching: find.widgetWithText(ElevatedButton, 'Comprar'));
+      final comprar = find.descendant(of: card, matching: find.widgetWithText(ElevatedButton, 'Comprar promoção'));
       expect(tester.getSize(comprar).width, closeTo(tester.getSize(card).width - 24, 1));
       await tester.tap(comprar);
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], isNull);
       expect(envios.single['grupoitem_id'], 6);
       final segundoCard = find.ancestor(of: find.text('Coxinha'), matching: find.byType(Material)).first;
-      await tester.tap(find.descendant(of: segundoCard, matching: find.widgetWithText(ElevatedButton, 'Comprar')));
+      await tester.tap(find.descendant(of: segundoCard, matching: find.widgetWithText(ElevatedButton, 'Comprar promoção')));
       await tester.pumpAndSettle();
       expect(envios.last['grupoitem_id'], 7);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       final cardCalabresa = find.ancestor(of: find.text('Calabresa'), matching: find.byType(Material)).first;
-      final comprarCalabresa = find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar'));
+      final comprarCalabresa = find.descendant(of: cardCalabresa, matching: find.widgetWithText(ElevatedButton, 'Comprar promoção'));
       await tester.ensureVisible(comprarCalabresa);
       await tester.pumpAndSettle();
       await tester.tap(comprarCalabresa);
@@ -112,9 +113,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Desconto Pastel'));
       await tester.pumpAndSettle();
-      expect(find.text('Promoção: ${ValueFormatters.moeda(29.7)}'), findsOneWidget);
+      expect(find.text(ValueFormatters.moeda(29.7)), findsOneWidget);
       expect(find.text('Coxinha'), findsNothing);
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar promoção'));
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 48);
       expect(envios.last['grupoitem_id'], isNull);
