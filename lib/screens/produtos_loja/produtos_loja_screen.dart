@@ -1454,6 +1454,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                         : (constraints.maxWidth - 12) / 2,
                                     child: _cardProdutoLista(p, mostrarOfertas: true,
                                       compacto: true,
+                                      campanhaProdutoUnico: _produtosDaCampanha(_campanhaSelecionada!).length == 1,
                                       somenteGrupo: _campanhaSelecionada!['_grupo'] == true,
                                       campanhaSelecionada: _campanhaSelecionada),
                                   ),
@@ -1502,7 +1503,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
   }
 
-  Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas, bool somenteGrupo = false, bool compacto = false, Map<String, dynamic>? campanhaSelecionada}) {
+  Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas, bool somenteGrupo = false, bool compacto = false, bool campanhaProdutoUnico = false, Map<String, dynamic>? campanhaSelecionada}) {
     final exibirOfertas = mostrarOfertas ?? _categoriaOfertasSelecionada;
     final grupo = exibirOfertas && _grupoDisponivel(produto)
         ? (campanhaSelecionada?['_grupo'] == true
@@ -1771,12 +1772,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ],
                   if (compacto) ...[
                     AspectRatio(
-                      aspectRatio: campanhaSelecionada?['tipo'] == 'CORTESIA' ? 1.6 : 1,
+                      aspectRatio: campanhaProdutoUnico ? 1.6 : 1,
                       child: _imagemProdutoCard(
                         imagem: imagem,
                         temDesconto: temDesconto,
                         seloDesconto: seloDesconto,
-                        ajustarImagem: campanhaSelecionada?['tipo'] == 'CORTESIA',
+                        ajustarImagem: campanhaProdutoUnico,
                         onTap: () => _abrirDetalhesProduto(produto),
                       ),
                     ),
