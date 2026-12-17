@@ -67,8 +67,8 @@ void main() {
       {'idtipoproduto': 'I', 'nmevento': 'Ingresso cortesia', 'tipopreco': 'CORTESIA', 'qtitvenda': 1},
       {'idtipoproduto': 'I', 'nmevento': 'Ingresso comprado', 'tipopreco': 'INTEIRA', 'vrunititvenda': 10, 'qtitvenda': 1},
       {'idtipoproduto': 'I', 'nmevento': 'Quinta Black', 'tipopreco': 'INTEIRA', 'vrunititvenda': 0, 'vrtaxaitvenda': 0, 'qtitvenda': 1},
-      {'idtipoproduto': 'P', 'nmproduto': 'Produto cortesia', 'vrunititvenda': 0, 'qtitvenda': 1},
-      {'idtipoproduto': 'P', 'nmproduto': 'Produto comprado', 'vrunititvenda': 5, 'qtitvenda': 1},
+      {'idtipoproduto': 'P', 'nmproduto': 'Produto cortesia', 'vrunititvenda': 0, 'qtitvenda': 1, 'dtcriacao_fmt': '12/12/2026 14:30'},
+      {'idtipoproduto': 'P', 'nmproduto': 'Produto comprado', 'vrunititvenda': 5, 'qtitvenda': 1, 'dtcriacao_fmt': '13/12/2026 15:30'},
       {'idtipoproduto': 'P', 'nmproduto': 'Produto sem valor', 'qtitvenda': 1},
     ];
     await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
@@ -80,6 +80,8 @@ void main() {
     expect(find.text('Compra'), findsNWidgets(2));
     expect(find.text('Ingresso gratuito'), findsOneWidget);
     expect(find.text('Tipo não informado'), findsOneWidget);
+    expect(find.text('Data da venda: 12/12/2026'), findsOneWidget);
+    expect(find.text('Data da venda: 13/12/2026'), findsOneWidget);
     for (final texto in tester.widgetList<Text>(find.text('Cortesia'))) {
       expect(texto.style?.color, Colors.green.shade700);
     }
