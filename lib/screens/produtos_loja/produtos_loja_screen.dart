@@ -1805,7 +1805,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         Expanded(child: preco()),
                         _controleQuantidadeProduto(produto, compacto: true, quantidades: _quantidadesCompreGanhe),
                       ])
-                    else if (somenteGrupo && !ehCortesia)
+                    else if ((somenteGrupo && !ehCortesia) ||
+                        (temPromocaoPercentual && campanhaSelecionada != null))
                       Row(children: [
                         Expanded(child: preco()),
                         _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
@@ -1816,7 +1817,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         (!ehCortesia && !(exibirOfertas &&
                             (campanhaCompreGanhe != null || temPacote))))) ...[
                       const SizedBox(height: 6),
-                      if (!somenteGrupo) ...[
+                      if (!somenteGrupo && !(temPromocaoPercentual && campanhaSelecionada != null)) ...[
                         _controleQuantidadeProduto(produto, compacto: true, quantidades: quantidadesCard),
                         const SizedBox(height: 6),
                       ],
@@ -1830,7 +1831,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           quantidades: quantidadesCard,
                           campanhaId: int.tryParse('${campanhaPercentual?['campanha_id']}'),
                         ),
-                        expandirBotao: somenteGrupo,
+                        expandirBotao: somenteGrupo || (temPromocaoPercentual && campanhaSelecionada != null),
+                        incluirRestantes: campanhaSelecionada == null,
+                        promocao: temPromocaoPercentual && campanhaSelecionada != null,
+                        validadeQrCode: temPromocaoPercentual && campanhaSelecionada != null && campanhaPercentual != null
+                            ? _validadeQrCode(campanhaPercentual) : null,
                       )),
                     ],
                   ] else Row(
@@ -2069,7 +2074,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(
                       condicoes.length == 1 ? entry.key : '${entry.value.join(' / ')} — ${entry.key}',
-                      style: const TextStyle(fontSize: 12, color: Colors.black, fontWeight: FontWeight.w700),
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
                     ),
                   )).toList(),
                 ),
