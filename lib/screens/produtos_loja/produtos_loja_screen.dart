@@ -1960,7 +1960,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                 ),
                                 incluirRestantes: false,
                                 promocao: temPromocaoPercentual || somenteGrupo,
-                                validadeQrCode: _validadeQrCode(temPromocaoPercentual ? campanhaPercentual : somenteGrupo ? grupo : null),
+                                expandirBotao: true,
                               ),
                             ),
                           ],
@@ -1969,6 +1969,18 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       ],
                     ],
                   ),
+                  if (!compacto && !acoesCombinadas && (temPromocaoPercentual ||
+                      (!ehCortesia && !(exibirOfertas &&
+                          (campanhaCompreGanhe != null || temPacote))))) ...[
+                    const SizedBox(height: 4),
+                    Center(
+                      child: Text(
+                        _validadeQrCode(temPromocaoPercentual ? campanhaPercentual : somenteGrupo ? grupo : null).replaceAll('\n', ' '),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 10, color: Colors.black),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
