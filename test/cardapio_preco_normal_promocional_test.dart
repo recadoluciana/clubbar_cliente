@@ -31,6 +31,7 @@ void main() {
           {'categoria_id': 1, 'nmcategoria': 'Caipirinhas', 'nmcategoria_en': 'Caipirinha cocktails', 'itens': [
             {'produto_id': 520, 'cardapioitem_id': 11, 'categoria_id': 1,
              'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Caipirinha - cachaça - limão',
+             'dsproduto': 'Caipirinha de cachaça com limão. Consulte as opções de frutas e os acréscimos disponíveis para preparar sua bebida.',
              'sitproduto': 'ATIVO', 'vrprecoprod': 28.0}
           ]}
         ]};
@@ -82,17 +83,25 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Caipirinha - cachaça - limão'));
       await tester.pumpAndSettle();
+      expect(find.text('Leia mais...'), findsOneWidget);
+      await tester.tap(find.text('Leia mais...'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ler menos'), findsOneWidget);
+      expect(tester.widget<Text>(find.textContaining('Consulte as opções')).maxLines, isNull);
+      await tester.tap(find.text('Ler menos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Leia mais...'), findsOneWidget);
       expect(condicao, findsOneWidget);
       expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
-      final precoPromocional = find.text('Promoção: ${ValueFormatters.moeda(19.90)}');
+      final precoPromocional = find.text(ValueFormatters.moeda(19.90));
       expect(precoPromocional, findsOneWidget);
       final quantidade = find.byTooltip('Aumentar quantidade');
       expect(tester.getCenter(precoPromocional).dy, closeTo(tester.getCenter(quantidade).dy, 12));
       expect(tester.getCenter(quantidade).dx, greaterThan(tester.getCenter(precoPromocional).dx));
-      final botaoPromocao = find.widgetWithText(ElevatedButton, 'Comprar');
+      final botaoPromocao = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       expect(tester.getSize(botaoPromocao).width, greaterThan(250));
       expect(find.text('QR Code válido por 90 dias\napós a compra'), findsOneWidget);
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
+      await tester.tap(botaoPromocao);
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 48);
       expect(envios.single['ignorar_beneficio_automatico'], false);

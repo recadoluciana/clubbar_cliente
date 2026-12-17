@@ -34,6 +34,51 @@ class ProdutosLojaScreen extends StatefulWidget {
   State<ProdutosLojaScreen> createState() => _ProdutosLojaScreenState();
 }
 
+class _DescricaoExpansivel extends StatefulWidget {
+  const _DescricaoExpansivel({super.key, required this.descricao});
+
+  final String descricao;
+
+  @override
+  State<_DescricaoExpansivel> createState() => _DescricaoExpansivelState();
+}
+
+class _DescricaoExpansivelState extends State<_DescricaoExpansivel> {
+  bool expandida = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = TextStyle(fontSize: 13, height: 1.2, color: Colors.grey.shade700);
+    return LayoutBuilder(builder: (context, constraints) {
+      final medidor = TextPainter(
+        text: TextSpan(text: widget.descricao, style: estilo),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 2,
+      )..layout(maxWidth: constraints.maxWidth);
+      final precisaExpandir = medidor.didExceedMaxLines;
+      medidor.dispose();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.descricao, style: estilo,
+            maxLines: expandida ? null : 2,
+            overflow: expandida ? TextOverflow.visible : TextOverflow.ellipsis),
+          if (precisaExpandir)
+            InkWell(
+              onTap: () => setState(() => expandida = !expandida),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(expandida ? 'Ler menos' : 'Leia mais...',
+                  style: TextStyle(fontSize: 13, color: Colors.green.shade700, fontWeight: FontWeight.w600)),
+              ),
+            ),
+        ],
+      );
+    });
+  }
+}
+
 class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   final apiService = ApiService();
   final authStorage = AuthStorage();
@@ -1664,12 +1709,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       ],
     );
 
-    Widget precoPromocionalEmDuasLinhas(double original, String promocao) => Column(
+    Widget precoPromocionalEmDuasLinhas(double original, String promocao, {bool mostrarRotulo = true}) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('${ValueFormatters.moeda(original)} por unidade',
             style: const TextStyle(color: Colors.grey, fontSize: 11, decoration: TextDecoration.lineThrough)),
-        Text('Promoção: $promocao',
+        Text(mostrarRotulo ? 'Promoção: $promocao' : promocao,
             style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.w900)),
       ],
     );
@@ -1689,7 +1734,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                         : exibirOfertas && temPacote && !temPromocaoPercentual
                                         ? precoPromocionalEmDuasLinhas(precoAtual, '$quantidadePacote por ${ValueFormatters.moeda(valorPacote)}')
                                         : temPromocaoPercentual
-                                        ? precoPromocionalEmDuasLinhas(promocaoValor ? produto.vrprecoprod : precoAtual, ValueFormatters.moeda(precoPromocional))
+                                        ? precoPromocionalEmDuasLinhas(promocaoValor ? produto.vrprecoprod : precoAtual, ValueFormatters.moeda(precoPromocional), mostrarRotulo: campanhaSelecionada == null)
                                         : somenteGrupo && precoGrupo != null && precoGrupo < produto.vrprecoprod
                                         ? precoPromocionalEmDuasLinhas(produto.vrprecoprod, ValueFormatters.moeda(precoAtual))
                                         : temDesconto
@@ -1732,10 +1777,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   if (_descricaoProduto(produto).trim().isNotEmpty) ...[
                     const SizedBox(height: 3),
-                    Text(_descricaoProduto(produto),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, height: 1.2, color: Colors.grey.shade700)),
+                    _DescricaoExpansivel(
+                      key: ValueKey('descricao-${produto.produtoId}'),
+                      descricao: _descricaoProduto(produto),
+                    ),
                   ],
                   if (!somenteGrupo && campanhaSelecionada?['tipo'] != 'PACOTE' && campanhaSelecionada?['tipo'] != 'COMPRE_GANHE' && campanhaSelecionada?['tipo'] != 'CORTESIA') for (final aviso in validades.entries)
                     _avisoValidade(validades.length == 1
@@ -1806,6 +1851,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                         _botaoAdicionarProduto(
                           produto,
                           promocao: temPromocaoPercentual || somenteGrupo,
+                          compraPromocaoSelecionada: temPromocaoPercentual && campanhaSelecionada != null,
                           grupoItemId: somenteGrupo ? grupoItemId : null,
                           precoNormal: !exibirOfertas || somenteGrupo,
                           quantidades: quantidadesCard,
@@ -2155,6 +2201,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     Produto produto, {
     bool promocao = false,
     bool precoNormal = false,
+    bool compraPromocaoSelecionada = false,
     Map<int, int>? quantidades,
     int? campanhaId,
     int? grupoItemId,
@@ -2164,10 +2211,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         vendasHabilitadas &&
         !produtosEmAlteracao.contains(chave) &&
         (!promocao || campanhaId != null || grupoItemId != null);
-    return SizedBox(
-      height: 34,
-      child: ElevatedButton.icon(
-        onPressed: !podeComprar
+    final VoidCallback? comprar = !podeComprar
             ? null
             : () => adicionarProdutoAoCarrinho(
                 produto,
@@ -2177,14 +2221,23 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 ignorarBeneficioAutomatico: precoNormal,
                 precoNormal: precoNormal,
                 quantidadesParaResetar: quantidades,
-              ),
+              );
+    final estilo = _estiloBotaoProduto(
+      fundo: promocao ? Colors.green.shade700 : const Color(0xFFFFD166),
+      texto: promocao ? Colors.white : Colors.black,
+      tamanhoFonte: 11,
+    );
+    return SizedBox(
+      height: 34,
+      child: compraPromocaoSelecionada ? ElevatedButton(
+        onPressed: comprar,
+        style: estilo,
+        child: const Text('Comprar promoção'),
+      ) : ElevatedButton.icon(
+        onPressed: comprar,
         icon: const Icon(Icons.add_circle_outline, size: 16),
         label: const Text('Comprar'),
-        style: _estiloBotaoProduto(
-          fundo: promocao ? Colors.green.shade700 : const Color(0xFFFFD166),
-          texto: promocao ? Colors.white : Colors.black,
-          tamanhoFonte: 11,
-        ),
+        style: estilo,
       ),
     );
   }

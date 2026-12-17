@@ -119,9 +119,9 @@ void main() {
           (widget.decoration as BoxDecoration).color == const Color(0xFFFFD166));
         if (tipo != 'PACOTE') {
         expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
-            lessThan(tester.getCenter(find.text('Comprar')).dy));
+            lessThan(tester.getCenter(find.text('Comprar promoção')).dy));
         final quantidade = tester.getRect(find.byTooltip('Aumentar quantidade'));
-        final adicionar = tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar'));
+        final adicionar = tester.getRect(find.widgetWithText(ElevatedButton, 'Comprar promoção'));
         expect(quantidade.top,
             greaterThan(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy));
         expect(quantidade.center.dx, inInclusiveRange(adicionar.left, adicionar.right));
@@ -161,19 +161,19 @@ void main() {
           expect(enviados.last['qt'], 2);
         } else {
           expect(amarelo, findsNothing);
-          expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Comprar'))
+          expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Comprar promoção'))
               .style!.backgroundColor!.resolve({}), Colors.green.shade700);
-          final preco = find.text('Promoção: ${ValueFormatters.moeda(8.1)}');
+          final preco = find.text(ValueFormatters.moeda(8.1));
           expect(find.text('${ValueFormatters.moeda(9)} por unidade'), findsOneWidget);
           expect(preco, findsOneWidget);
           expect(tester.getTopLeft(preco).dy,
               greaterThan(tester.getTopLeft(descricao).dy));
-          expect(find.text('Comprar'), findsOneWidget);
+          expect(find.text('Comprar promoção'), findsOneWidget);
           expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy,
-            lessThan(tester.getCenter(find.text('Comprar')).dy));
+            lessThan(tester.getCenter(find.text('Comprar promoção')).dy));
           await tester.tap(find.byTooltip('Aumentar quantidade'));
           await tester.pump();
-          await tester.tap(find.text('Comprar'));
+          await tester.tap(find.text('Comprar promoção'));
           await tester.pumpAndSettle();
           expect(enviados.last['campanha_id'], 42);
           expect(enviados.last['qt'], 2);
