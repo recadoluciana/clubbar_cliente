@@ -237,7 +237,7 @@ class _ConteudoLojaScreenState extends State<ConteudoLojaScreen> {
               width: larguraContato,
               child: _informacaoContato(
                 titulo: 'WhatsApp',
-                valor: _telefoneFormatado(loja.whatsapp),
+                valor: _telefoneFormatado(loja.nrtelloja),
                 icone: Icons.chat_bubble_outline_rounded,
                 cor: Colors.green.shade700,
               ),
