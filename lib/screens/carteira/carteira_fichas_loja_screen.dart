@@ -150,6 +150,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     final data = dataFormatada.isNotEmpty ? dataFormatada :
         dataOriginal.isNotEmpty ? DateFormatters.dataHoraSimples(dataOriginal) : '';
     final dataCurta = RegExp(r'\d{2}/\d{2}/\d{4}').firstMatch(data)?.group(0);
+    final rotuloData = cortesia == true || gratuito
+        ? 'Resgate'
+        : cortesia == false ? 'Compra' : 'Data';
     final participante = (item['nmparticipante'] ?? '').toString().trim();
     final historico = item['historico_participantes'];
     final alterado = historico is List && historico.whereType<Map>().isNotEmpty;
@@ -246,7 +249,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                 ),
               ),
               Text(
-                dataCurta == null ? 'Compra/resgate: data não informada' : 'Compra/resgate em $dataCurta',
+                dataCurta == null
+                    ? rotuloData == 'Data' ? 'Data não informada' : '$rotuloData: data não informada'
+                    : rotuloData == 'Data' ? 'Data: $dataCurta' : '$rotuloData em $dataCurta',
                 style: const TextStyle(fontSize: 11),
               ),
               if (participante.isNotEmpty && ingresso)

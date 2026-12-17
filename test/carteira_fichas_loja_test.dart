@@ -104,8 +104,9 @@ void main() {
     expect(find.text('Compra'), findsNWidgets(2));
     expect(find.text('Ingresso gratuito'), findsOneWidget);
     expect(find.text('Tipo não informado'), findsOneWidget);
-    expect(find.text('Compra/resgate em 12/12/2026'), findsOneWidget);
-    expect(find.text('Compra/resgate em 13/12/2026'), findsOneWidget);
+    expect(find.text('Resgate em 12/12/2026'), findsOneWidget);
+    expect(find.text('Compra em 13/12/2026'), findsOneWidget);
+    expect(find.text('Data não informada'), findsOneWidget);
     for (final texto in tester.widgetList<Text>(find.text('Cortesia'))) {
       expect(texto.style?.color, Colors.green.shade700);
     }
