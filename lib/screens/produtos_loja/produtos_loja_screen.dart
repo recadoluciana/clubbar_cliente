@@ -1579,7 +1579,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           ? null
           : '$restantes ${restantes == 1 ? 'restante' : 'restantes'}';
       if (fim == null) return quantidade ?? '';
-      final prazo = '${promocao ? 'Promoção válida' : 'Válida'} até ${dois(fim.day)}/${dois(fim.month)}/${fim.year} '
+      final prazo = '${promocao ? 'Promoção válida' : 'Válida'} até ${dois(fim.day)}/${dois(fim.month)}/${fim.year}, '
           '${dois(fim.hour)}:${dois(fim.minute)}';
       return quantidade == null ? prazo : '$prazo ($quantidade)';
     }

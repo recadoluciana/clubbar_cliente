@@ -71,7 +71,7 @@ void main() {
         expect(find.text('QR Code válido por 7 dias\napós o resgate'), findsOneWidget);
         final textoBotao = 'Resgatar cortesia';
         expect(find.text(textoBotao), findsOneWidget);
-        expect(find.textContaining('Promoção válida até 07/01/2027 12:00'), findsOneWidget);
+        expect(find.textContaining('Promoção válida até 07/01/2027, 12:00'), findsOneWidget);
         expect(tester.getBottomRight(find.textContaining('Promoção válida até')).dy,
             lessThanOrEqualTo(tester.getTopLeft(find.text('Minha compra')).dy));
         expect(find.text('Cortesias disponíveis'), findsNothing);
