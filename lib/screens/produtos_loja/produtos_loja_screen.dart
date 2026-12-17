@@ -70,7 +70,7 @@ class _DescricaoExpansivelState extends State<_DescricaoExpansivel> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(expandida ? 'Ler menos' : 'Leia mais...',
-                  style: TextStyle(fontSize: 13, color: Colors.green.shade700, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(fontSize: 13, color: Colors.black)),
               ),
             ),
         ],
