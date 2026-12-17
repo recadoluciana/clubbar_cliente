@@ -215,14 +215,11 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
 
     final texto =
         '''
-🍻 ${loja.nome}
-
-📍 $endereco
+${loja.nome}
+$endereco
 ${loja.bairro}
 $cidadeEstado
-
-🍺 Conheça esta casa pelo Clubbar
-
+Compre ingressos e produtos pelo Clubbar.
 ${AppConfig.appWebUrl}/?loja_id=${loja.id}
 ''';
 
