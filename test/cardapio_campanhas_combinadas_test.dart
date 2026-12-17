@@ -74,9 +74,9 @@ void main() {
       expect(find.text('Chá gelado'), findsOneWidget);
       expect(find.text('Promoção válida para consumo apenas às quintas-feiras, das 17:00 às 20:00'), findsOneWidget);
       expect(find.text('Promoção válida até 25/12/2026, 18:00'), findsOneWidget);
-      expect(find.text('Comprar promoção'), findsNothing);
-      await tester.ensureVisible(find.widgetWithText(ElevatedButton, 'Comprar'));
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar'));
+      expect(find.text('Comprar promoção'), findsOneWidget);
+      await tester.ensureVisible(find.widgetWithText(ElevatedButton, 'Comprar promoção'));
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Comprar promoção'));
       await tester.pumpAndSettle();
       expect(envios.single['campanha_id'], 41);
       expect(envios.single['qt'], 1);
