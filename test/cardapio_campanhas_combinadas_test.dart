@@ -68,7 +68,7 @@ void main() {
       for (final nome in ['Desconto', 'Pacote', 'Roleta', 'Cortesia especial', 'Compre e ganhe especial']) {
         expect(find.text(nome), findsOneWidget);
       }
-      expect(find.text('Compre 1 e ganhe outro'), findsOneWidget);
+      expect(find.text('Compre 1 e ganhe outro'), findsNothing);
       await tester.tap(find.text('Desconto'));
       await tester.pumpAndSettle();
       expect(find.text('Chá gelado'), findsOneWidget);

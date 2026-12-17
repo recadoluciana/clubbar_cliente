@@ -69,7 +69,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pastel'), findsNothing);
       expect(find.text('Campanha Mini'), findsOneWidget);
-      expect(find.text('Produtos em promoção'), findsWidgets);
+      expect(find.text('Produtos em promoção'), findsNothing);
       expect(find.byWidgetPredicate((widget) => widget is Image &&
           widget.image is NetworkImage &&
           (widget.image as NetworkImage).url.endsWith('/uploads/campanhas/8/test.png')), findsOneWidget);
