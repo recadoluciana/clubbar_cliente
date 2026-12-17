@@ -35,6 +35,30 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
   for (final largura in [320.0, 500.0]) {
+    testWidgets('mostra duas fichas por linha em $largura', (tester) async {
+      tester.view.physicalSize = Size(largura, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final itens = <Map<String, dynamic>>[
+        {'idtipoproduto': 'P', 'nmproduto': 'Primeiro', 'vrunititvenda': 5, 'dtcriacao_fmt': '13/12/2026 15:30'},
+        {'idtipoproduto': 'P', 'nmproduto': 'Segundo', 'vrunititvenda': 0, 'dtcriacao_fmt': '12/12/2026 14:30'},
+        {'idtipoproduto': 'P', 'nmproduto': 'Terceiro', 'vrunititvenda': 5},
+      ];
+      await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
+        nomeLoja: 'Loja', logoLoja: '', nomeCliente: 'Ana', itens: itens,
+        onAtualizar: () async => itens, onVoltar: () {},
+      )));
+      await tester.pumpAndSettle();
+      final primeiro = tester.getTopLeft(find.text('Primeiro'));
+      final segundo = tester.getTopLeft(find.text('Segundo'));
+      final terceiro = tester.getTopLeft(find.text('Terceiro'));
+      expect(segundo.dx, greaterThan(primeiro.dx));
+      expect(segundo.dy, primeiro.dy);
+      expect(terceiro.dy, greaterThan(primeiro.dy));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('ações de ingresso têm espaço para toque em $largura', (tester) async {
       tester.view.physicalSize = Size(largura, 900);
       tester.view.devicePixelRatio = 1;
@@ -80,8 +104,8 @@ void main() {
     expect(find.text('Compra'), findsNWidgets(2));
     expect(find.text('Ingresso gratuito'), findsOneWidget);
     expect(find.text('Tipo não informado'), findsOneWidget);
-    expect(find.text('Data da venda: 12/12/2026'), findsOneWidget);
-    expect(find.text('Data da venda: 13/12/2026'), findsOneWidget);
+    expect(find.text('Compra/resgate em 12/12/2026'), findsOneWidget);
+    expect(find.text('Compra/resgate em 13/12/2026'), findsOneWidget);
     for (final texto in tester.widgetList<Text>(find.text('Cortesia'))) {
       expect(texto.style?.color, Colors.green.shade700);
     }
@@ -145,7 +169,7 @@ void main() {
         greaterThan(tester.getTopLeft(find.text('Alterar participante')).dy),
       );
       final grid = tester.widget<GridView>(find.byType(GridView));
-      expect((grid.gridDelegate as SliverGridDelegateWithMaxCrossAxisExtent).childAspectRatio, lessThan(1));
+      expect((grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount).crossAxisCount, 2);
       await tester.tap(find.text('Água'));
       await tester.pumpAndSettle();
       expect(tester.widget<QrImageView>(find.byType(QrImageView)).key, const ValueKey('CLUBBAR-PRODUTO:produto'));
