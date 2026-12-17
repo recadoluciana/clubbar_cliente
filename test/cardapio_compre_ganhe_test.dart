@@ -34,7 +34,7 @@ void main() {
           ]}
         ]};
       } else if (path.endsWith('/ofertas')) {
-        resposta = [{'produto_id': 10, 'tipo': 'COMPRE_GANHE', 'campanha_id': 45,
+        resposta = [{'produto_id': 10, 'tipo': 'COMPRE_GANHE', 'nome': 'Double Heineken', 'campanha_id': 45,
           'validade_ticket_dias': 7, 'mostrar_fim_cardapio': true,
           'dthrfim': '2027-01-07T12:00:00', 'restantes': 2,
           'produto_brinde_id': 10, 'nmproduto_brinde': 'Heineken'}];
@@ -56,14 +56,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Compre 1 e ganhe outro'), findsOneWidget);
       expect(find.textContaining('90 dias'), findsNothing);
-      await tester.tap(find.text('Heineken'));
+      await tester.tap(find.text('Double Heineken'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
       expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
       expect(find.text('Tipo de benefício: Compre e ganhe'), findsNothing);
       final beneficio = find.text('Compre 1 e ganhe outro');
       expect(beneficio, findsOneWidget);
-      expect(tester.getTopLeft(beneficio).dy, greaterThan(tester.getBottomLeft(find.text('Heineken')).dy));
+      expect(tester.getTopLeft(beneficio).dy, greaterThan(tester.getBottomLeft(find.text('Double Heineken')).dy));
+      expect(tester.getBottomLeft(beneficio).dy, lessThan(tester.getTopLeft(find.text('Heineken')).dy));
       final promocao = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       expect(promocao, findsOneWidget);
       final validade = find.text('QR Code válido por 7 dias\napós a compra');
