@@ -61,7 +61,9 @@ void main() {
       expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNothing);
       expect(find.byTooltip('Aumentar quantidade'), findsOneWidget);
       expect(find.text('Tipo de benefício: Compre e ganhe'), findsNothing);
-      expect(find.text('Compre 1 e ganhe outro'), findsNothing);
+      final beneficio = find.text('Compre 1 e ganhe outro');
+      expect(beneficio, findsOneWidget);
+      expect(tester.getTopLeft(beneficio).dy, greaterThan(tester.getBottomLeft(find.text('Heineken')).dy));
       final promocao = find.widgetWithText(ElevatedButton, 'Comprar promoção');
       expect(promocao, findsOneWidget);
       final validade = find.text('QR Code válido por 7 dias\napós a compra');

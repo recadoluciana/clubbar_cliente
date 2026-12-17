@@ -1732,6 +1732,17 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  if (campanhaSelecionada?['tipo'] == 'COMPRE_GANHE' && campanhaCompreGanhe != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      int.tryParse('${campanhaCompreGanhe['produto_brinde_id']}') == produto.produtoId
+                          ? (_emIngles ? 'Buy 1 and get another' : 'Compre 1 e ganhe outro')
+                          : (_emIngles
+                              ? 'Buy 1 and get ${campanhaCompreGanhe['nmproduto_brinde'] ?? 'a gift'}'
+                              : 'Compre 1 e ganhe ${campanhaCompreGanhe['nmproduto_brinde'] ?? 'um brinde'}'),
+                      style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                    ),
+                  ],
                   if (_descricaoProduto(produto).trim().isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(_descricaoProduto(produto),
