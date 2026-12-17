@@ -1461,17 +1461,13 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
       Map<String, dynamic> cardapio;
       var especifico = true;
       try {
-        cardapio = await apiService.buscarCardapioPublicado(widget.loja.id, eventoId: widget.eventoId);
+        cardapio = await apiService.buscarCardapioPublicado(widget.loja.id, eventoId: widget.eventoId, somenteDisponibilidade: true);
       } catch (_) {
         especifico = false;
-        cardapio = await apiService.buscarCardapioPublicado(widget.loja.id);
+        cardapio = await apiService.buscarCardapioPublicado(widget.loja.id, somenteDisponibilidade: true);
       }
-      final categorias = cardapio['categorias'] as List? ?? const [];
       final disponivel = cardapio['vendas_habilitadas'] != false &&
-          categorias.whereType<Map>().any((categoria) =>
-              (categoria['itens'] as List? ?? const []).whereType<Map>().any(
-                (item) => '${item['sitproduto'] ?? ''}'.toUpperCase() == 'ATIVO',
-              ));
+          cardapio['disponivel'] == true;
       if (mounted && consulta == _consultaProdutos) {
         setState(() { _produtosDisponiveis = disponivel; _cardapioEspecifico = especifico; });
       }
