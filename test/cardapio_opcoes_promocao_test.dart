@@ -67,6 +67,12 @@ void main() {
         await tester.tap(find.text('Produto teste'));
         await tester.pumpAndSettle();
         expect(find.text('Produto teste'), findsOneWidget);
+        final imagem = find.ancestor(
+          of: find.byIcon(Icons.fastfood_outlined),
+          matching: find.byType(AspectRatio),
+        ).first;
+        expect(tester.getSize(imagem).width / tester.getSize(imagem).height,
+            closeTo(1.6, 0.01));
         final descricao = find.text('Descrição longa do produto para verificar o limite de duas linhas no cardápio');
         expect(tester.widget<Text>(descricao).maxLines, 2);
         expect(tester.getSize(descricao).height, greaterThan(12));
