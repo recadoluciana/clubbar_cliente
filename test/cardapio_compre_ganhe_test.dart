@@ -68,7 +68,7 @@ void main() {
       expect(validade, findsOneWidget);
       expect(find.text('Você terá 7 dias após a compra para consumir.'), findsNothing);
       expect(tester.getTopLeft(validade).dy, greaterThan(tester.getBottomLeft(promocao).dy));
-      expect(find.text('Promoção válida até 07/01/2027 12:00'), findsOneWidget);
+      expect(find.text('Promoção válida até 07/01/2027, 12:00'), findsOneWidget);
       expect(find.textContaining('restantes'), findsNothing);
       final preco = find.text(ValueFormatters.moeda(15));
       final aumentar = find.byTooltip('Aumentar quantidade');
