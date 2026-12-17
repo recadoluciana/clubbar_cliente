@@ -1580,6 +1580,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   }
 
   Widget _cardProdutoLista(Produto produto, {bool? mostrarOfertas, bool somenteGrupo = false, bool compacto = false, bool campanhaProdutoUnico = false, Map<String, dynamic>? campanhaSelecionada}) {
+    final categoriasProduto = categorias.where((categoria) => categoria.id == produto.categoriaId);
+    final nomeCategoriaBusca = termoBusca.trim().isNotEmpty && categoriasProduto.isNotEmpty
+        ? _nomeCategoria(categoriasProduto.first).trim()
+        : '';
     final exibirOfertas = mostrarOfertas ?? _categoriaOfertasSelecionada;
     final grupo = exibirOfertas && _grupoDisponivel(produto)
         ? (campanhaSelecionada?['_grupo'] == true
@@ -1810,6 +1814,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  if (nomeCategoriaBusca.isNotEmpty)
+                    Text(nomeCategoriaBusca,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
                   if (_descricaoProduto(produto).trim().isNotEmpty) ...[
                     const SizedBox(height: 3),
                     _DescricaoExpansivel(
