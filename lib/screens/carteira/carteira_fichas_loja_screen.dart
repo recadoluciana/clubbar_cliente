@@ -246,7 +246,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                 ),
               ),
               Text(
-                'Data da venda: ${dataCurta ?? 'não informada'}',
+                dataCurta == null ? 'Compra/resgate: data não informada' : 'Compra/resgate em $dataCurta',
                 style: const TextStyle(fontSize: 11),
               ),
               if (participante.isNotEmpty && ingresso)
@@ -428,9 +428,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 220,
-                          childAspectRatio: .48,
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: .40,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
                         ),
