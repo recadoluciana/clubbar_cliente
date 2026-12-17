@@ -32,7 +32,7 @@ void main() {
             {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
               {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
                'loja_id': 2, 'organizacao_id': 1, 'nmproduto': 'Produto teste',
-               'dsproduto': 'Descrição longa do produto para verificar o limite de duas linhas no cardápio', 'sitproduto': 'ATIVO', 'vrprecoprod': 9.0}
+               'dsproduto': 'Descrição longa do produto para verificar o limite de duas linhas no cardápio, incluindo detalhes adicionais e informações sobre o preparo da bebida.', 'sitproduto': 'ATIVO', 'vrprecoprod': 9.0}
             ]}
           ]};
         } else if (path.endsWith('/ofertas')) {
@@ -74,10 +74,12 @@ void main() {
         ).first;
         expect(tester.getSize(imagem).width / tester.getSize(imagem).height,
             closeTo(1.6, 0.01));
-        final descricao = find.text('Descrição longa do produto para verificar o limite de duas linhas no cardápio');
-        expect(tester.widget<Text>(descricao).maxLines, 2);
+        final descricao = find.ancestor(of: find.text('Leia mais...'), matching: find.byType(Text)).first;
+        expect(descricao, findsOneWidget);
+        expect(find.text('Leia mais...'), findsOneWidget);
         expect(tester.getSize(descricao).height, greaterThan(12));
-        expect(tester.widget<Text>(descricao).overflow, TextOverflow.ellipsis);
+        expect(tester.getSize(descricao).height, lessThan(40));
+        expect(tester.getBottomLeft(find.text('Leia mais...')).dy, lessThanOrEqualTo(tester.getBottomLeft(descricao).dy + 1));
         expect(tester.getTopLeft(descricao).dy, greaterThan(tester.getTopLeft(find.text('Produto teste')).dy));
         if (tipo == 'ROLETA') {
           expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
