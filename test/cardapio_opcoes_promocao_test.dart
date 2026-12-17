@@ -38,6 +38,7 @@ void main() {
         } else if (path.endsWith('/ofertas')) {
           data = [{'produto_id': 10, 'tipo': tipo, 'campanha_id': 42,
             'qtitenspacote': 3, 'vrpacote': 24, 'percentual_desconto': 10,
+            'restantes': 99,
             if (tipo == 'ROLETA' && giroPendente) 'resultado_roleta': {'resgate_id': 1, 'percentual_desconto': 0}}];
         } else if (path == '/entregas/pendentes') {
           data = [];
@@ -82,6 +83,10 @@ void main() {
           expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
           final validade = find.text('QR Code válido por 90 dias\napós a compra');
           expect(validade, findsOneWidget);
+          expect(find.text('99 restantes'), findsNothing);
+          final botao = find.widgetWithText(ElevatedButton, 'Comprar');
+          expect(tester.widget<ElevatedButton>(botao).style!.backgroundColor!.resolve({}), Colors.green.shade700);
+          expect(tester.getCenter(find.byTooltip('Aumentar quantidade')).dy, closeTo(tester.getCenter(find.text(ValueFormatters.moeda(9))).dy, 3));
           expect(tester.getTopLeft(validade).dy, greaterThan(tester.getBottomLeft(find.widgetWithText(ElevatedButton, 'Comprar')).dy));
           expect(find.bySemanticsLabel('Roleta de descontos'), findsWidgets);
           expect(tester.getTopLeft(find.text('Girar')).dy, lessThan(tester.getTopLeft(find.byIcon(Icons.fastfood_outlined)).dy));
@@ -137,7 +142,8 @@ void main() {
           final precoNormal = find.text('${ValueFormatters.moeda(9)} por unidade');
           expect(precoNormal, findsOneWidget);
           expect(tester.widget<Text>(precoNormal).style!.decoration, TextDecoration.lineThrough);
-          expect(find.text('Promoção: 3 por ${ValueFormatters.moeda(24)}'), findsOneWidget);
+          expect(find.text('3 unidades - ${ValueFormatters.moeda(24)}'), findsOneWidget);
+          expect(find.text('99 restantes'), findsNothing);
           expect(tester.getTopLeft(precoNormal).dy,
               greaterThan(tester.getCenter(find.byIcon(Icons.fastfood_outlined)).dy));
           expect(tester.getTopLeft(precoNormal).dy,
