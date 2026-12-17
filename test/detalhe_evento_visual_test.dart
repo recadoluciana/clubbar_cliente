@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/detalhe_evento/detalhe_evento_screen.dart';
+import 'package:clubbar_cliente/widgets/clubbar_page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -53,7 +54,11 @@ void main() {
         ));
         await tester.pumpAndSettle();
         expect(find.text('Festival'), findsOneWidget);
-        expect(find.text('APRESENTADO POR'), findsOneWidget);
+        expect(find.text('APRESENTADO POR'), findsNothing);
+        final cabecalho = tester.widget<ClubbarPageHeader>(find.byType(ClubbarPageHeader));
+        expect(cabecalho.titulo, 'Casa');
+        expect(cabecalho.tamanhoAvatar, 52);
+        expect(cabecalho.subtitulo, isEmpty);
         expect(find.byTooltip('Compartilhar'), findsOneWidget);
         final ingresso = find.widgetWithText(FilledButton, 'Comprar ingresso');
         expect(ingresso, largura == 375.0 ? findsOneWidget : findsNothing);
