@@ -261,7 +261,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
                 _itemAcao(
                   icon: Icons.notifications_active_rounded,
-                  titulo: 'Preferências de notificação/e-mail',
+                  titulo: 'Notificações',
                   onTap: () {
                     MainNavigationController.abrirTela(
                       const PreferenciasPromocaoScreen(),
