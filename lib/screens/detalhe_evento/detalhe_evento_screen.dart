@@ -2920,47 +2920,21 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
               child: CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(
+                    child: ClubbarPageHeader(
+                      titulo: ev.nomeLoja.trim().isNotEmpty ? ev.nomeLoja : widget.loja.nome,
+                      subtitulo: '',
+                      imagemAvatarUrl: widget.loja.imagemUrl,
+                      icone: Icons.storefront_rounded,
+                      tamanhoAvatar: 52,
+                      maxLinhasTitulo: 2,
+                    ),
+                  ),
+                  SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                clipBehavior: Clip.antiAlias,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF0C5),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: widget.loja.imagemUrl.trim().isEmpty
-                                    ? Icon(Icons.storefront_rounded, size: 18, color: Colors.amber.shade900)
-                                    : Image.network(
-                                        widget.loja.imagemUrl,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => Icon(
-                                          Icons.storefront_rounded,
-                                          size: 18,
-                                          color: Colors.amber.shade900,
-                                        ),
-                                      ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('APRESENTADO POR', style: TextStyle(color: Colors.grey.shade600, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .7)),
-                                    Text(ev.nomeLoja.trim().isNotEmpty ? ev.nomeLoja : widget.loja.nome,
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
                           Center(
                             child: Container(
                             width: double.infinity,
