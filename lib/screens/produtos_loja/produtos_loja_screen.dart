@@ -755,11 +755,11 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     if (dias == null) return '';
     if (_validadeEvento != null && _diasAteFimEvento != null &&
         (dias == 0 || dias >= _diasAteFimEvento!)) {
-      return _emIngles ? 'QR code valid until $_validadeEvento' : 'QR Code válido até $_validadeEvento';
+      return _emIngles ? 'QR code valid until\n$_validadeEvento' : 'QR Code válido até\n$_validadeEvento';
     }
     if (dias == 0) return _emIngles ? 'QR code does not expire' : 'QR Code sem prazo de validade';
-    if (_emIngles) return 'QR code valid for $dias ${dias == 1 ? 'day' : 'days'} after ${cortesia ? 'claiming' : 'purchase'}';
-    return 'QR Code válido por $dias ${dias == 1 ? 'dia' : 'dias'} após ${cortesia ? 'o resgate' : 'a compra'}';
+    if (_emIngles) return 'QR code valid for $dias ${dias == 1 ? 'day' : 'days'}\nafter ${cortesia ? 'claiming' : 'purchase'}';
+    return 'QR Code válido por $dias ${dias == 1 ? 'dia' : 'dias'}\napós ${cortesia ? 'o resgate' : 'a compra'}';
   }
 
   Widget _avisoValidade(String texto) {
@@ -1580,7 +1580,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           : '$restantes ${restantes == 1 ? 'restante' : 'restantes'}';
       if (fim == null) return quantidade ?? '';
       final prazo = '${promocao ? 'Promoção válida' : 'Válida'} até ${dois(fim.day)}/${dois(fim.month)}/${fim.year} '
-          'às ${dois(fim.hour)}:${dois(fim.minute)}';
+          '${dois(fim.hour)}:${dois(fim.minute)}';
       return quantidade == null ? prazo : '$prazo ($quantidade)';
     }
 

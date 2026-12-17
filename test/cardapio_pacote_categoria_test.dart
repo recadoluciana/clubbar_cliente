@@ -54,10 +54,10 @@ void main() {
       expect(find.text('Promoção: 5 por ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
       expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
       final botaoPromocao = find.text('Comprar promoção');
-      final validadeQr = find.text('QR Code válido por 90 dias após a compra');
+      final validadeQr = find.text('QR Code válido por 90 dias\napós a compra');
       expect(validadeQr, findsOneWidget);
       expect(tester.getTopLeft(validadeQr).dy, greaterThan(tester.getBottomLeft(botaoPromocao).dy));
-      expect(find.text('Promoção válida até 07/01/2027 às 12:00'), findsOneWidget);
+      expect(find.text('Promoção válida até 07/01/2027 12:00'), findsOneWidget);
       await tester.tap(find.text('Comprar promoção'));
       await tester.pumpAndSettle();
       expect(envios.last['campanha_id'], 42);
