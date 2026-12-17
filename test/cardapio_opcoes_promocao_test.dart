@@ -28,7 +28,7 @@ void main() {
         final path = request.url.path;
         Object data = <String, dynamic>{};
         if (path.endsWith('/cardapio-publicado')) {
-          data = {'vendas_habilitadas': true, 'categorias': [
+          data = {'vendas_habilitadas': true, 'validade_padrao_fichas_dias': 90, 'categorias': [
             {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
               {'produto_id': 10, 'cardapioitem_id': 11, 'categoria_id': 1,
                'loja_id': 2, 'organizacao_id': 1, 'nmproduto': 'Produto teste',
@@ -79,6 +79,10 @@ void main() {
         expect(tester.widget<Text>(descricao).overflow, TextOverflow.ellipsis);
         expect(tester.getTopLeft(descricao).dy, greaterThan(tester.getTopLeft(find.text('Produto teste')).dy));
         if (tipo == 'ROLETA') {
+          expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
+          final validade = find.text('QR Code válido por 90 dias\napós a compra');
+          expect(validade, findsOneWidget);
+          expect(tester.getTopLeft(validade).dy, greaterThan(tester.getBottomLeft(find.widgetWithText(ElevatedButton, 'Comprar')).dy));
           expect(find.bySemanticsLabel('Roleta de descontos'), findsWidgets);
           expect(tester.getTopLeft(find.text('Girar')).dy, lessThan(tester.getTopLeft(find.byIcon(Icons.fastfood_outlined)).dy));
           expect(tester.getTopLeft(find.text('Girar')).dx, greaterThan(tester.getTopLeft(find.text('Produto teste')).dx));
