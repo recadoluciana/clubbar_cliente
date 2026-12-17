@@ -59,13 +59,14 @@ void main() {
       ));
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
-      final condicao = find.text('Retirada apenas às quintas-feiras das 17:00 às 20:00');
+      final condicao = find.text('Retirada apenas às quintas-feiras, das 17:00 às 20:00');
       await tester.enterText(find.byType(TextField), 'cai');
       await tester.pumpAndSettle();
       expect(find.text('Caipirinha - cachaça - limão'), findsNWidgets(2));
       expect(find.text(ValueFormatters.moeda(28)), findsOneWidget);
       expect(find.text(ValueFormatters.moeda(19.90)), findsOneWidget);
       expect(condicao, findsOneWidget);
+      expect(tester.widget<Text>(condicao).style?.fontWeight, FontWeight.w600);
       expect(find.text('Você terá 90 dias após a compra para consumir.'), findsNothing);
       final botoesBusca = find.widgetWithText(ElevatedButton, 'Comprar');
       expect(botoesBusca, findsOneWidget);
