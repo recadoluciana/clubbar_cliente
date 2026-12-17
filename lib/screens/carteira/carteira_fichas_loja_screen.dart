@@ -6,6 +6,7 @@ import '../../config/app_config.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../utils/classificacao_ingresso.dart';
 import '../../utils/consumo_promocao.dart';
+import '../../utils/date_formatters.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import 'carteira_ingressos_screen.dart';
@@ -144,6 +145,11 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     final detalhe = ingresso
         ? (item['dtinicioevento_fmt'] ?? '').toString()
         : (item['dtexpiraitvenda_fmt'] ?? '').toString();
+    final dataFormatada = (item['dtcriacao_fmt'] ?? '').toString().trim();
+    final dataOriginal = (item['dtcriacao'] ?? '').toString().trim();
+    final data = dataFormatada.isNotEmpty ? dataFormatada :
+        dataOriginal.isNotEmpty ? DateFormatters.dataHoraSimples(dataOriginal) : '';
+    final dataCurta = RegExp(r'\d{2}/\d{2}/\d{4}').firstMatch(data)?.group(0);
     final participante = (item['nmparticipante'] ?? '').toString().trim();
     final historico = item['historico_participantes'];
     final alterado = historico is List && historico.whereType<Map>().isNotEmpty;
@@ -238,6 +244,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
+              ),
+              Text(
+                'Data da venda: ${dataCurta ?? 'não informada'}',
+                style: const TextStyle(fontSize: 11),
               ),
               if (participante.isNotEmpty && ingresso)
                 Text(
