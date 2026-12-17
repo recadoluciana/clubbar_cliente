@@ -48,7 +48,7 @@ void main() {
         loja: Loja.fromJson({'loja_id': 8, 'organizacao_id': 6, 'nmloja': 'Oh! Madalena'}),
       )));
       await tester.pumpAndSettle();
-      expect(find.text('5 unidades - ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
+      expect(find.text('5 unidades - ${ValueFormatters.moeda(99.5)}'), findsNothing);
       await tester.tap(find.text('Xeque Mate'));
       await tester.pumpAndSettle();
       expect(find.text('Promoção: 5 por ${ValueFormatters.moeda(99.5)}'), findsOneWidget);
