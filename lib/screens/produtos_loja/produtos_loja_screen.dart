@@ -58,23 +58,44 @@ class _DescricaoExpansivelState extends State<_DescricaoExpansivel> {
       )..layout(maxWidth: constraints.maxWidth);
       final precisaExpandir = medidor.didExceedMaxLines;
       medidor.dispose();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.descricao, style: estilo,
-            maxLines: expandida ? null : 2,
-            overflow: expandida ? TextOverflow.visible : TextOverflow.ellipsis),
-          if (precisaExpandir)
-            InkWell(
-              onTap: () => setState(() => expandida = !expandida),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(expandida ? 'Ler menos' : 'Leia mais...',
-                  style: const TextStyle(fontSize: 13, color: Colors.black)),
-              ),
-            ),
-        ],
-      );
+      if (!precisaExpandir) return Text(widget.descricao, style: estilo);
+
+      const estiloAcao = TextStyle(fontSize: 13, height: 1.2,
+        color: Colors.black, fontWeight: FontWeight.bold);
+      var texto = widget.descricao;
+      if (!expandida) {
+        final caracteres = widget.descricao.runes.toList();
+        var inicio = 0;
+        var fim = caracteres.length;
+        while (inicio < fim) {
+          final meio = (inicio + fim + 1) ~/ 2;
+          final trecho = String.fromCharCodes(caracteres.take(meio)).trimRight();
+          final teste = TextPainter(
+            text: TextSpan(style: estilo, children: [
+              TextSpan(text: '$trecho... '),
+              const TextSpan(text: 'Leia mais...', style: estiloAcao),
+            ]),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 2,
+          )..layout(maxWidth: constraints.maxWidth);
+          final cabe = !teste.didExceedMaxLines;
+          teste.dispose();
+          if (cabe) { inicio = meio; } else { fim = meio - 1; }
+        }
+        texto = '${String.fromCharCodes(caracteres.take(inicio)).trimRight()}...';
+      }
+      return Text.rich(TextSpan(style: estilo, children: [
+        TextSpan(text: '$texto '),
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: InkWell(
+            onTap: () => setState(() => expandida = !expandida),
+            child: Text(expandida ? 'Ler menos' : 'Leia mais...', style: estiloAcao),
+          ),
+        ),
+      ]));
     });
   }
 }
