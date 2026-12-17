@@ -59,7 +59,7 @@ void main() {
       ));
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
       await tester.pumpAndSettle();
-      final condicao = find.text('Utilizar apenas às quintas-feiras das 17:00 às 20:00');
+      final condicao = find.text('Retirada apenas às quintas-feiras das 17:00 às 20:00');
       await tester.enterText(find.byType(TextField), 'cai');
       await tester.pumpAndSettle();
       expect(find.text('Caipirinha - cachaça - limão'), findsNWidgets(2));
