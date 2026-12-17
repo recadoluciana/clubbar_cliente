@@ -42,7 +42,7 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
   void initState() {
     super.initState();
     _emailContato = loja.emailContato;
-    _whatsappContato = loja.whatsapp;
+    _whatsappContato = loja.nrtelloja;
     _carregarContatos();
     _horariosFuture = _apiService.buscarHorariosLoja(loja.id);
     _verificarAgenda();
@@ -64,9 +64,7 @@ class _DetalheLojaScreenState extends State<DetalheLojaScreen> {
         if (dados.emailContato.trim().isNotEmpty) {
           _emailContato = dados.emailContato;
         }
-        if (dados.whatsapp.trim().isNotEmpty) {
-          _whatsappContato = dados.whatsapp;
-        }
+        _whatsappContato = dados.nrtelloja;
       });
     } catch (_) {
       // Mantém os contatos já recebidos quando a consulta falhar.
