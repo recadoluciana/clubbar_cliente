@@ -77,17 +77,15 @@ void main() {
     }
   });
 
-  test('produção exige produtos habilitados e sempre usa Orders', () {
+  test('os dois ambientes exigem produtos habilitados e usam Orders', () {
     const railway = 'https://apiclubbar-production.up.railway.app';
-    for (final servidor in [api, railway]) {
+    for (final servidor in [api, railway, devApi]) {
       expect(AppConfig.usarOrdersApplePay(api: servidor), isTrue);
       expect(permitido(5, servidor: servidor), isTrue);
       expect(permitido(10, servidor: servidor, habilitado: false), isFalse);
       expect(permitido(10, servidor: servidor, ingresso: true), isFalse);
     }
     expect(permitido(10, servidor: 'https://outra.com.br'), isFalse);
-    expect(AppConfig.usarOrdersApplePay(api: devApi), isFalse);
-    expect(permitido(10, servidor: devApi), isTrue);
   });
 
   test('recusa explícita e aprovação não fazem consultas extras', () async {

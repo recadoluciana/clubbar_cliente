@@ -111,7 +111,9 @@ class AppConfig {
 
   static bool usarOrdersApplePay({String? api}) {
     final servidor = api ?? apiBaseUrl;
-    return servidor == _apiProducao || servidor == _apiProducaoRailway;
+    return servidor == _apiDesenvolvimento ||
+        servidor == _apiProducao ||
+        servidor == _apiProducaoRailway;
   }
 
   static bool applePayWebPermitido({
@@ -121,7 +123,6 @@ class AppConfig {
     String? api,
   }) {
     if (!valor.isFinite || valor < 0.01) return false;
-    if ((api ?? apiBaseUrl) == _apiDesenvolvimento) return true;
     return usarOrdersApplePay(api: api) && !ingresso && produtosHabilitados;
   }
 
