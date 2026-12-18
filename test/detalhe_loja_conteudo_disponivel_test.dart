@@ -60,11 +60,20 @@ void main() {
           of: topo,
           matching: find.text(logado ? 'Mariana' : 'Login'),
         );
+        final icone = find.descendant(
+          of: topo,
+          matching: find.byIcon(Icons.person_rounded),
+        );
+        expect(tester.widget<Icon>(icone).color, Colors.amber);
         expect(tester.getTopLeft(loja).dx, lessThan(80));
         expect(tester.getTopLeft(sessao).dx, greaterThan(220));
         expect(
           tester.getTopRight(loja).dx,
-          lessThanOrEqualTo(tester.getTopLeft(sessao).dx),
+          lessThanOrEqualTo(tester.getTopLeft(icone).dx),
+        );
+        expect(
+          tester.getTopRight(icone).dx,
+          lessThan(tester.getTopLeft(sessao).dx),
         );
 
         await tester.tap(sessao);

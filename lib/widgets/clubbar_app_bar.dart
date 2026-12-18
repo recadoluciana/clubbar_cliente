@@ -8,6 +8,12 @@ import 'app_version_text.dart';
 import '../core/theme/app_colors.dart';
 
 class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
+  static const _iconePerfil = Icon(
+    Icons.person_rounded,
+    size: 20,
+    color: Colors.amber,
+  );
+
   final String? titulo;
   final IconData? iconeTitulo;
   final Color corIconeTitulo;
@@ -26,6 +32,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool mostrarPerfil;
   final VoidCallback? onPerfilTap;
   final bool mostrarIconeSessao;
+  final bool usarIconePerfilNoLogin;
   final double? larguraMaximaNomeSessao;
   final bool logoAlinhadaEsquerda;
   final Widget? logoEsquerda;
@@ -54,6 +61,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.mostrarPerfil = true,
     this.onPerfilTap,
     this.mostrarIconeSessao = true,
+    this.usarIconePerfilNoLogin = false,
     this.larguraMaximaNomeSessao,
     this.logoAlinhadaEsquerda = false,
     this.logoEsquerda,
@@ -180,11 +188,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
           return TextButton.icon(
             onPressed: onPerfilTap ?? abrirPerfil,
             style: estilo,
-            icon: const Icon(
-              Icons.person_rounded,
-              size: 20,
-              color: Colors.amber,
-            ),
+            icon: _iconePerfil,
             label: nome,
           );
         }
@@ -195,7 +199,9 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           style: TextButton.styleFrom(foregroundColor: Colors.white),
-          icon: const Icon(Icons.login_rounded, size: 21),
+          icon: usarIconePerfilNoLogin
+              ? _iconePerfil
+              : const Icon(Icons.login_rounded, size: 21),
           label: const Text(
             'Login',
             style: TextStyle(fontWeight: FontWeight.w800),
