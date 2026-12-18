@@ -31,6 +31,8 @@ import '../../utils/horario_brasil.dart';
 import '../../utils/cpf_utils.dart';
 import '../pagamento/pagamento_sucesso_screen.dart';
 import '../dados_pessoais/dados_pessoais_screen.dart';
+import '../login/login_screen.dart';
+import '../perfil/perfil_screen.dart';
 import '../produtos_loja/produtos_loja_screen.dart';
 import 'participantes_reserva_screen.dart';
 import '../pagamento/politica_compra_screen.dart';
@@ -1798,6 +1800,24 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     return clienteId;
   }
 
+  Future<void> _abrirLogin() async {
+    final entrou = await Navigator.of(context, rootNavigator: true).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const LoginScreen(retornarAoConcluir: true),
+      ),
+    );
+    if (!mounted || entrou != true) return;
+    setState(() {});
+    await _carregarQuantidadesDaLoja();
+  }
+
+  Future<void> _abrirPerfil() async {
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(builder: (_) => const PerfilScreen()),
+    );
+    if (mounted) setState(() {});
+  }
+
   Future<void> _resgatarCortesia(EventoLote lote) async {
     if (processandoCompra || !mounted) return;
     final clienteId = await _obterClienteIdLogado();
@@ -2874,11 +2894,13 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: ClubbarAppBar(
         titulo: 'Detalhes do evento',
-        iconeTitulo: Icons.confirmation_number_rounded,
-        corIconeTitulo: Colors.blue,
         tituloAlinhadoEsquerda: true,
         mostrarVoltar: true,
-        mostrarSessao: false,
+        usarIconePerfilNoLogin: true,
+        larguraMaximaNomeSessao:
+            (MediaQuery.sizeOf(context).width * 0.34).clamp(80.0, 160.0),
+        onPerfilTap: _abrirPerfil,
+        onLoginTap: _abrirLogin,
         onVoltar: () => unawaited(_confirmarSaida()),
         actions: [
           if (_compraEvento != null && _segundosReservaSacola > 0)

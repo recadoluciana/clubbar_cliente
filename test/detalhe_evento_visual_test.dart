@@ -2,7 +2,11 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/detalhe_evento/detalhe_evento_screen.dart';
+import 'package:clubbar_cliente/screens/login/login_screen.dart';
+import 'package:clubbar_cliente/screens/perfil/perfil_screen.dart';
+import 'package:clubbar_cliente/widgets/clubbar_app_bar.dart';
 import 'package:clubbar_cliente/widgets/clubbar_page_header.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -14,14 +18,23 @@ void main() {
   for (final largura in [320.0, 375.0]) {
     testWidgets('detalhes do evento mantêm ações e informações em $largura', (tester) async {
       await initializeDateFormatting('pt_BR');
-      SharedPreferences.setMockInitialValues({'cliente_id': 1});
+      final logado = largura == 375.0;
+      SharedPreferences.setMockInitialValues({
+        if (logado) 'cliente_id': 1,
+        if (logado) 'nmcliente': 'Mariana Compradora',
+      });
+      FlutterSecureStorage.setMockInitialValues({
+        if (logado) 'access_token': 'token',
+      });
       tester.view.physicalSize = Size(largura, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      var consultasEvento = 0;
       final client = MockClient((request) async {
         final Object resposta;
         if (request.url.path == '/eventos/10') {
+          consultasEvento++;
           resposta = {
             'evento_id': 10,
             'nmtituloevento': 'Festival',
@@ -39,6 +52,12 @@ void main() {
                 'vrpreco': largura == 375.0 ? 10 : 0}],
             },
           ];
+        } else if (request.url.path == '/auth/login') {
+          resposta = {
+            'access_token': 'token',
+            'cliente_id': 1,
+            'nmcliente': 'Mariana Compradora',
+          };
         } else {
           resposta = [];
         }
@@ -53,6 +72,30 @@ void main() {
           ),
         ));
         await tester.pumpAndSettle();
+        final topbar = find.byType(ClubbarAppBar);
+        final titulo = find.descendant(
+          of: topbar,
+          matching: find.text('Detalhes do evento'),
+        );
+        final sessao = find.descendant(
+          of: topbar,
+          matching: find.text(logado ? 'Mariana' : 'Login'),
+        );
+        final iconePerfil = find.descendant(
+          of: topbar,
+          matching: find.byIcon(Icons.person_rounded),
+        );
+        expect(sessao.hitTestable(), findsOneWidget);
+        expect(tester.getTopLeft(titulo).dx, lessThan(tester.getTopLeft(sessao).dx));
+        expect(tester.getTopRight(sessao).dx, greaterThan(largura - 24));
+        expect(tester.widget<Icon>(iconePerfil).color, Colors.amber);
+        expect(
+          find.descendant(
+            of: topbar,
+            matching: find.byIcon(Icons.confirmation_number_rounded),
+          ),
+          findsNothing,
+        );
         expect(find.text('Festival'), findsOneWidget);
         expect(find.text('APRESENTADO POR'), findsNothing);
         final cabecalho = tester.widget<ClubbarPageHeader>(find.byType(ClubbarPageHeader));
@@ -70,6 +113,31 @@ void main() {
         expect(find.descendant(of: cardapio, matching: find.text('Ver cardápio')), findsOneWidget);
         expect(tester.widget<FilledButton>(cardapio).onPressed, isNull);
         expect(find.text(largura == 320.0 ? 'Resgatar cortesia' : 'Cortesia indisponível'), findsOneWidget);
+
+        await tester.tap(sessao);
+        await tester.pumpAndSettle();
+        if (logado) {
+          expect(find.byType(PerfilScreen), findsOneWidget);
+          await tester.tap(find.byIcon(Icons.arrow_back));
+        } else {
+          expect(find.byType(LoginScreen), findsOneWidget);
+          await tester.tap(find.byIcon(Icons.arrow_back));
+          await tester.pumpAndSettle();
+          expect(sessao.hitTestable(), findsOneWidget);
+
+          await tester.tap(sessao);
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField).at(0), 'cliente@example.com');
+          await tester.enterText(find.byType(TextField).at(1), 'senha123');
+          await tester.ensureVisible(find.text('Entrar'));
+          await tester.tap(find.text('Entrar'));
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(LoginScreen), findsNothing);
+        expect(find.byType(PerfilScreen), findsNothing);
+        expect(find.text('Festival'), findsOneWidget);
+        expect(find.descendant(of: topbar, matching: find.text('Mariana')), findsOneWidget);
+        expect(consultasEvento, 1);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
