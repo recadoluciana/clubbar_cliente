@@ -18,6 +18,7 @@ import 'mercado_pago_primeiro_cartao_screen.dart';
 import 'cartao_salvo_dialog.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
+import 'apple_pay_orders.dart';
 import 'apple_pay_checkout_stub.dart'
     if (dart.library.io) 'apple_pay_checkout_ios.dart'
     if (dart.library.html) 'apple_pay_checkout_web.dart';
@@ -86,6 +87,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _provedorConfirmado = false;
   bool _falhaProvedor = false;
   bool _applePayDisponivel = false;
+  bool _applePayProdutos = false;
   bool _conexaoMercadoPagoPendente = false;
   String? _mercadoPagoPublicKey;
   bool receberNoEndereco = true;
@@ -115,6 +117,19 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       (_reservaExpiracaoAtual != null &&
           _tempoReservaRestante <= Duration.zero);
   bool get _usaMercadoPago => _provedorPagamento == 'MERCADO_PAGO';
+
+  bool _podeUsarApplePay(double valor) =>
+      _applePayDisponivel &&
+      _provedorConfirmado &&
+      _usaMercadoPago &&
+      (_mercadoPagoPublicKey?.trim().isNotEmpty ?? false) &&
+      (!kIsWeb ||
+          (AppConfig.applePayWebDisponivel(Uri.base) &&
+              AppConfig.applePayWebPermitido(
+                valor: valor,
+                ingresso: !compraDeProdutos,
+                produtosHabilitados: _applePayProdutos,
+              )));
   ValueListenable<Duration>? get _tempoReservaParaCheckout =>
       widget.reservaIngressoId != null && _reservaExpiracaoAtual != null
       ? _tempoReservaNotifier
@@ -362,6 +377,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             .toString()
             .toUpperCase();
         _provedorConfirmado = true;
+        _applePayProdutos = dados['apple_pay_produtos'] == true;
         _falhaProvedor = false;
         _conexaoMercadoPagoPendente = false;
         if (_provedorPagamento == 'MERCADO_PAGO') {
@@ -1875,10 +1891,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         throw Exception('Não foi possível confirmar o resumo da compra.');
       }
       final valor = valorConfirmado ?? totalPagar;
-      if (kIsWeb && (!AppConfig.applePayWebDisponivel(Uri.base) ||
-          !AppConfig.valorApplePayPermitido(valor))) {
+      if (!_podeUsarApplePay(valor)) {
         throw Exception('Apple Pay indisponível para esta compra.');
       }
+      final usarOrders = kIsWeb && AppConfig.usarOrdersApplePay();
       Map<String, dynamic>? resposta;
       if (!mounted) return;
       final aprovado = await Navigator.of(context, rootNavigator: true).push<bool>(
@@ -1900,6 +1916,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       payerDocument: perfil['nrcpfcliente']?.toString(),
                     )
                   : await apiService.pagarMercadoPago(
+                      applePayOrders: usarOrders,
                       valorTotalConfirmado: valor,
                       clienteId: clienteId, organizacaoId: widget.loja.organizacaoId,
                       lojaId: widget.loja.id, metodo: 'CREDIT_CARD',
@@ -1912,6 +1929,14 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                       installments: 1, payerEmail: perfil['emailcliente']?.toString(),
                       payerDocument: perfil['nrcpfcliente']?.toString(),
                     );
+              if (usarOrders) {
+                return confirmarOrderApplePay(
+                  resposta!,
+                  (ref) => apiService.consultarCheckoutMercadoPagoPorReferencia(
+                    referencia: ref,
+                  ),
+                );
+              }
               return (resposta?['status'] ?? '').toString().toUpperCase() == 'APPROVED';
             },
           ),
@@ -2491,19 +2516,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           ),
                         const SizedBox(height: 12),
 
-                        if (kIsWeb && AppConfig.pilotoApplePay)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              'Teste Apple Pay: configuração ${AppConfig.applePayWebDisponivel(Uri.base) ? 'disponível' : 'indisponível'} · '
-                              'aparelho ${_applePayDisponivel ? 'disponível' : 'indisponível'} · '
-                              'pagamento ${!_provedorConfirmado ? 'verificando' : _usaMercadoPago ? 'disponível' : 'indisponível'} · '
-                              'valor ${AppConfig.valorApplePayPermitido(totalPagar) ? 'válido' : 'inválido'}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
-                        if (_applePayDisponivel && _usaMercadoPago &&
-                            (!kIsWeb || AppConfig.valorApplePayPermitido(totalPagar))) ...[
+                        if (_podeUsarApplePay(totalPagar)) ...[
                           SizedBox(
                             height: 56,
                             child: ElevatedButton.icon(

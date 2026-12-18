@@ -88,14 +88,6 @@ class AppConfig {
     defaultValue: 'merchant.br.com.clubbar.desenvolvimento',
   );
 
-  static bool _pilotoApplePay = false;
-  static bool get pilotoApplePay => _pilotoApplePay;
-
-  static void iniciarApplePayWeb(Uri pagina) {
-    // O roteador pode alterar a URL durante a navegação até o carrinho.
-    _pilotoApplePay = pagina.queryParameters['applePay'] == '1';
-  }
-
   static bool applePayWebDisponivel(
     Uri pagina, {
     String? api,
@@ -112,16 +104,26 @@ class AppConfig {
       return pagina.host == 'dev-app.clubbar.com.br' &&
           merchant == 'merchant.br.com.clubbar.desenvolvimento';
     }
-    return _pilotoApplePay &&
-        (servidor == _apiProducao || servidor == _apiProducaoRailway) &&
+    return usarOrdersApplePay(api: servidor) &&
         pagina.host == 'app.clubbar.com.br' &&
         merchant == 'merchant.br.com.clubbar';
   }
 
-  static bool valorApplePayPermitido(double valor, {String? api}) =>
-      valor.isFinite &&
-      valor > 0 &&
-      ((api ?? apiBaseUrl) == _apiDesenvolvimento || valor == 10.0);
+  static bool usarOrdersApplePay({String? api}) {
+    final servidor = api ?? apiBaseUrl;
+    return servidor == _apiProducao || servidor == _apiProducaoRailway;
+  }
+
+  static bool applePayWebPermitido({
+    required double valor,
+    required bool ingresso,
+    required bool produtosHabilitados,
+    String? api,
+  }) {
+    if (!valor.isFinite || valor < 0.01) return false;
+    if ((api ?? apiBaseUrl) == _apiDesenvolvimento) return true;
+    return usarOrdersApplePay(api: api) && !ingresso && produtosHabilitados;
+  }
 
   static String _removerBarraFinal(String valor) {
     var resultado = valor;
