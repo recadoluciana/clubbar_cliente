@@ -15,7 +15,11 @@ import '../../utils/consumo_promocao.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/login_redirect.dart';
 import '../../widgets/clubbar_app_bar.dart';
+import '../../widgets/clubbar_navigation_bar.dart';
+import '../atendimento_cora/atendimento_cora_screen.dart';
+import '../main/main_navigation_screen.dart';
 import '../pagamento/pagamento_sucesso_screen.dart';
+import '../perfil/perfil_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import 'produto_compartilhado_screen.dart';
 import 'roleta_produto_dialog.dart';
@@ -1101,6 +1105,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   }
 
   Future<void> _abrirCategorias() async {
+    FocusScope.of(context).unfocus();
     final temOfertas = produtos.any(_temOfertaDisponivel);
     final opcoes = [
       if (temOfertas) Categoria(id: 0, nome: 'Promoções/Cortesias'),
@@ -1316,40 +1321,113 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     );
   }
 
+  Future<void> _abrirCarteiraPelaBarra() async {
+    final logado = await authStorage.estaLogado();
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (!logado) {
+      AppSnackBar.aviso(context, 'Faça login para acessar sua carteira');
+      return;
+    }
+    MainNavigationScreen.retornarComDestino(
+      context,
+      MainNavigationController.irParaCarteira,
+    );
+  }
+
+  void _abrirPerfil() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(builder: (_) => const PerfilScreen()),
+    );
+  }
+
+  Widget _rodapeCompra(bool usaBarraPrincipal) {
+    return ValueListenableBuilder<int>(
+      valueListenable: CartBadgeNotifier.itensDaLojaSelecionada,
+      builder: (context, quantidade, _) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Colors.grey.shade200)),
+          ),
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.blue.shade700,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.grey.shade300,
+                  disabledForegroundColor: Colors.grey.shade700,
+                ),
+                onPressed: quantidade <= 0
+                    ? null
+                    : () async {
+                        final compra = CarrinhoScreen(
+                          loja: widget.loja,
+                          abertaNaNavegacaoPrincipal: usaBarraPrincipal,
+                        );
+                        if (usaBarraPrincipal) {
+                          MainNavigationController.abrirTela(compra);
+                        } else {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => compra),
+                          );
+                          if (mounted) await carregarQuantidadeCarrinho();
+                        }
+                      },
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: Text(
+                  quantidade > 0 ? 'Minha compra ($quantidade)' : 'Minha compra',
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final usaBarraPrincipal =
+        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
     return ScaffoldMessenger(
       key: _mensagensCardapio,
       child: Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
 
       appBar: ClubbarAppBar(
-        titulo: 'Cardápio - ${widget.loja.nome}',
-        iconeTitulo: Icons.local_drink_rounded,
-        corIconeTitulo: Colors.amber,
-        tituloAlinhadoEsquerda: true,
+        titulo: widget.loja.nome,
         mostrarVoltar: true,
-        mostrarSessao: false,
-        mostrarIconeSessao: false,
-        actions: [
-          TextButton.icon(
-            onPressed: () => setState(() => _emIngles = !_emIngles),
-            icon: const Icon(Icons.language, size: 19),
-            label: Text(_emIngles ? 'Português' : 'English'),
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              visualDensity: VisualDensity.compact,
-            ),
+        usarIconePerfilNoLogin: true,
+        larguraMaximaNomeSessao:
+            (MediaQuery.sizeOf(context).width * 0.34).clamp(80.0, 160.0),
+        onPerfilTap: usaBarraPrincipal ? null : _abrirPerfil,
+        acaoCentral: TextButton(
+          onPressed: () => setState(() => _emIngles = !_emIngles),
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            minimumSize: const Size(0, 48),
           ),
-          IconButton(
-            tooltip: 'Ver todas as categorias',
-            onPressed: carregando || erro != null || categorias.isEmpty
-                ? null
-                : _abrirCategorias,
-            icon: const Icon(Icons.list_rounded, color: Colors.white),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.language, size: 17),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  _emIngles ? 'Português' : 'English',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
         onVoltar: () {
           if (_campanhaSelecionada != null && termoBusca.trim().isEmpty && _categoriaOfertasSelecionada) {
             setState(() => _campanhaSelecionada = null);
@@ -1358,7 +1436,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
           // O cardápio é aberto pela navegação interna do Client. Fechá-la
           // primeiro evita que o navegador intercepte o retorno e mantenha a
           // tela atual visível.
-          if (MainNavigationController.telaInterna.value != null) {
+          if (usaBarraPrincipal && MainNavigationController.telaInterna.value != null) {
             MainNavigationController.fecharTelaInterna();
             return;
           }
@@ -1377,44 +1455,24 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         },
       ),
 
-      bottomNavigationBar: ValueListenableBuilder<int>(
-        valueListenable: CartBadgeNotifier.itensDaLojaSelecionada,
-        builder: (context, quantidade, _) {
-          return Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Colors.grey.shade200)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.blue.shade700,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: Colors.grey.shade300,
-                    disabledForegroundColor: Colors.grey.shade700,
-                  ),
-                  onPressed: quantidade <= 0 ? null : () async {
-                    final interna = MainNavigationController.telaInterna.value is ProdutosLojaScreen;
-                    final compra = CarrinhoScreen(loja: widget.loja, abertaNaNavegacaoPrincipal: interna);
-                    if (interna) {
-                      MainNavigationController.abrirTela(compra);
-                    } else {
-                      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => compra));
-                      if (mounted) await carregarQuantidadeCarrinho();
-                    }
-                  },
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: Text(quantidade > 0
-                      ? 'Minha compra ($quantidade)'
-                      : 'Minha compra'),
-                ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _rodapeCompra(usaBarraPrincipal),
+          if (!usaBarraPrincipal)
+            ClubbarNavigationBar(
+              onHome: () => MainNavigationScreen.retornarComDestino(
+                context,
+                MainNavigationController.irParaHome,
               ),
+              onCarteira: _abrirCarteiraPelaBarra,
+              onCora: () => MainNavigationScreen.retornarComDestino(context, () {
+                MainNavigationController.irParaHome();
+                MainNavigationController.abrirTela(const AtendimentoCoraScreen());
+              }),
             ),
-          );
-        },
+        ],
       ),
 
       body: carregando
@@ -1457,7 +1515,24 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-                  child: _campoPesquisa(),
+                  child: Row(
+                    children: [
+                      Expanded(child: _campoPesquisa()),
+                      const SizedBox(width: 8),
+                      IconButton.outlined(
+                        tooltip: 'Ver todas as categorias',
+                        onPressed: categorias.isEmpty ? null : _abrirCategorias,
+                        icon: const Icon(Icons.list_rounded),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          side: BorderSide(color: Colors.grey.shade300),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
 
                 if (termoBusca.trim().isEmpty) Padding(

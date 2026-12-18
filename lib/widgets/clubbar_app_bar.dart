@@ -28,6 +28,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String logoPath;
   final VoidCallback? onVoltar;
   final List<Widget> actions;
+  final Widget? acaoCentral;
   final bool mostrarSessao;
   final bool mostrarPerfil;
   final VoidCallback? onPerfilTap;
@@ -57,6 +58,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.logoPath = 'assets/images/clubbar_topbar.png',
     this.onVoltar,
     this.actions = const [],
+    this.acaoCentral,
     this.mostrarSessao = true,
     this.mostrarPerfil = true,
     this.onPerfilTap,
@@ -229,9 +231,9 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     ),
   );
 
-  Widget _textoTitulo() => Text(
+  Widget _textoTitulo({int maxLines = 1}) => Text(
     titulo!,
-    maxLines: 1,
+    maxLines: maxLines,
     overflow: TextOverflow.ellipsis,
     style: const TextStyle(
       color: Colors.white,
@@ -240,8 +242,60 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     ),
   );
 
+  Widget _botaoVoltar(BuildContext context) => IconButton(
+    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    icon: const Icon(Icons.arrow_back),
+    onPressed: () {
+      if (onVoltar != null) {
+        onVoltar!();
+        return;
+      }
+
+      // Fecha rotas temporárias antes das telas internas da navegação.
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+        return;
+      }
+      if (MainNavigationController.telaInterna.value != null) {
+        MainNavigationController.fecharTelaInterna();
+      } else {
+        MainNavigationController.irParaHome();
+      }
+    },
+  );
+
+  Widget _tituloComAcaoCentral(Widget acao) {
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                if (mostrarVoltar)
+                  SizedBox(width: 44, child: _botaoVoltar(context)),
+                if (titulo?.trim().isNotEmpty == true)
+                  Flexible(child: _textoTitulo(maxLines: 2)),
+              ],
+            ),
+          ),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth / 3),
+            child: acao,
+          ),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: mostrarSessao ? _botaoSessao(context) : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final acao = acaoCentral;
     final bool temTitulo = titulo != null && titulo!.trim().isNotEmpty;
     final exibirHome = mostrarHome && !mostrarVoltar;
     final exibirLogoPequenaEsquerda =
@@ -263,35 +317,18 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
           : exibirLogoPequenaEsquerda
           ? 118
           : null,
-      titleSpacing: temTitulo
+      titleSpacing: acao != null
+          ? 0
+          : temTitulo
           ? (tituloAlinhadoEsquerda ? 8 : NavigationToolbar.kMiddleSpacing)
           : logoAlinhadaEsquerda
           ? 16
           : 10,
 
-      leading: mostrarVoltar
-          ? IconButton(
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () {
-                if (onVoltar != null) {
-                  onVoltar!();
-                  return;
-                }
-
-                // Rotas temporárias (diálogos de fluxo, compra e pagamento)
-                // devem ser fechadas antes das telas internas da navegação.
-                if (Navigator.canPop(context)) {
-                  Navigator.pop(context);
-                  return;
-                }
-
-                if (MainNavigationController.telaInterna.value != null) {
-                  MainNavigationController.fecharTelaInterna();
-                } else {
-                  MainNavigationController.irParaHome();
-                }
-              },
-            )
+      leading: acao != null
+          ? null
+          : mostrarVoltar
+          ? _botaoVoltar(context)
           : exibirHome
           ? TextButton.icon(
               onPressed: MainNavigationController.irParaHome,
@@ -321,7 +358,9 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
 
-      title: temTitulo
+      title: acao != null
+          ? _tituloComAcaoCentral(acao)
+          : temTitulo
           ? iconeTitulo == null && imagemTituloAsset == null
                 ? _textoTitulo()
                 : Row(
@@ -348,7 +387,8 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
 
-      flexibleSpace: temTitulo || logoAlinhadaEsquerda || !mostrarLogo
+      flexibleSpace:
+          acao != null || temTitulo || logoAlinhadaEsquerda || !mostrarLogo
           ? null
           : SafeArea(
               bottom: false,
@@ -370,7 +410,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         ...actions,
         if (mostrarCarrinho && carrinhoAntesDaSessao) _acaoCarrinho(),
-        if (mostrarSessao) _botaoSessao(context),
+        if (mostrarSessao && acao == null) _botaoSessao(context),
         if (mostrarCarrinho && !carrinhoAntesDaSessao)
           _acaoCarrinho()
         else if (mostrarVersao)

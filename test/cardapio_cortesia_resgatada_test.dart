@@ -71,8 +71,11 @@ void main() {
         expect(find.text('QR Code válido por 7 dias\napós o resgate'), findsOneWidget);
         final textoBotao = 'Resgatar cortesia';
         expect(find.text(textoBotao), findsOneWidget);
-        expect(find.textContaining('Promoção válida até 07/01/2027, 12:00'), findsOneWidget);
-        expect(tester.getBottomRight(find.textContaining('Promoção válida até')).dy,
+        final validade = find.textContaining('Promoção válida até 07/01/2027, 12:00');
+        expect(validade, findsOneWidget);
+        await tester.ensureVisible(validade);
+        await tester.pumpAndSettle();
+        expect(tester.getBottomRight(validade).dy,
             lessThanOrEqualTo(tester.getTopLeft(find.text('Minha compra')).dy));
         expect(find.text('Cortesias disponíveis'), findsNothing);
         expect(find.textContaining('cortesias restantes'), findsNothing);
@@ -98,6 +101,8 @@ void main() {
             disponivel ? Colors.green.shade700 : Colors.grey.shade300);
         expect(tester.widget<Text>(find.text('Cortesia')).style!.color, Colors.green.shade700);
         if (disponivel) {
+          await tester.ensureVisible(botao);
+          await tester.pumpAndSettle();
           await tester.tap(botao);
           await tester.pumpAndSettle();
           final cancelar = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cancelar'));
@@ -120,6 +125,8 @@ void main() {
           await tester.tap(find.text('Promoções/Cortesias'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Chá gelado'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(botao);
           await tester.pumpAndSettle();
           await tester.tap(botao);
           await tester.pumpAndSettle();
