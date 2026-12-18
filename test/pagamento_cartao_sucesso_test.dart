@@ -137,7 +137,7 @@ void main() {
           }
 
           if (statusInicial == 'SEM_COBRANCA') {
-            await tester.tap(find.text('Salvar cartão sem pagar'));
+            await tester.tap(find.text('Cadastrar método de pagamento'));
             await tester.pumpAndSettle();
             await confirmarEmail();
             final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);

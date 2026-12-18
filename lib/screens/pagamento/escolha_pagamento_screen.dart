@@ -2868,7 +2868,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             child: Text(
                               _metodoPagamentoProcessando == 'SALVAR_CARTAO'
                                   ? 'Preparando cadastro do cartão…'
-                                  : 'Salvar cartão sem pagar',
+                                  : 'Cadastrar método de pagamento',
                             ),
                           ),
                         if (_podeUsarApplePay(_valorApplePay)) ...[
