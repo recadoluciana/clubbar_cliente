@@ -51,7 +51,7 @@ void main() {
     await _comPagamentoAberto(tester, () async {
       final nome = find.descendant(
         of: find.byType(ClubbarAppBar),
-        matching: find.text('Ana'),
+        matching: find.text('Mariana'),
       );
       expect(nome.hitTestable(), findsOneWidget);
       await tester.tap(nome);
@@ -78,7 +78,7 @@ Future<void> _comPagamentoAberto(
   addTearDown(MainNavigationController.irParaHome);
   SharedPreferences.setMockInitialValues({
     'cliente_id': 1,
-    'nmcliente': 'Ana Compradora',
+    'nmcliente': 'Mariana Compradora',
   });
   const canal = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   final canais = tester.binding.defaultBinaryMessenger;
@@ -87,7 +87,7 @@ Future<void> _comPagamentoAberto(
 
   final cliente = MockClient((request) async {
     final dados = switch (request.url.path) {
-      '/clientes/me' => {'nmcliente': 'Ana Compradora'},
+      '/clientes/me' => {'nmcliente': 'Mariana Compradora'},
       final caminho when caminho.endsWith('/provedor') => {
         'provedor_pagamento': 'MERCADO_PAGO',
       },
@@ -118,12 +118,29 @@ Future<void> _comPagamentoAberto(
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Pagamento').hitTestable(), findsOneWidget);
-    final loja = find.text('Copo a Copo').hitTestable();
-    expect(loja, findsOneWidget);
+    final topbar = find.byType(ClubbarAppBar);
     expect(
-      tester.renderObject<RenderParagraph>(loja).didExceedMaxLines,
+      find.descendant(of: topbar, matching: find.text('Pagamento')),
+      findsNothing,
+    );
+    final loja = find.descendant(
+      of: topbar,
+      matching: find.text('Copo a Copo'),
+    );
+    final clienteLogado = find.descendant(
+      of: topbar,
+      matching: find.text('Mariana'),
+    );
+    expect(loja.hitTestable(), findsOneWidget);
+    expect(clienteLogado.hitTestable(), findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(clienteLogado).didExceedMaxLines,
       isFalse,
+    );
+    expect(tester.getTopLeft(loja).dx, lessThan(80));
+    expect(
+      tester.getTopRight(loja).dx,
+      lessThanOrEqualTo(tester.getTopLeft(clienteLogado).dx),
     );
     expect(find.text('Pix'), findsOneWidget);
     expect(find.text('Cartão de crédito'), findsOneWidget);
