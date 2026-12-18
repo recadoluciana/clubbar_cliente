@@ -58,7 +58,9 @@ void main() {
       await tester.pumpAndSettle();
       final perfil = find.byType(PerfilScreen);
       expect(perfil, findsOneWidget);
-      Navigator.of(tester.element(perfil)).pop();
+      await tester.tap(
+        find.descendant(of: perfil, matching: find.byIcon(Icons.arrow_back)),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(EscolhaPagamentoScreen), findsOneWidget);
       expect(nome.hitTestable(), findsOneWidget);
