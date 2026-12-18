@@ -52,6 +52,8 @@ class ApplePayCheckoutScreen extends StatefulWidget {
 }
 
 class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
+  static const _alturaBotao = 56.0;
+  static const _raioBotao = 14.0;
   static int _proximoId = 0;
   static Future<void>? _carregamentoSdk;
   final String _viewId = 'apple-pay-${_proximoId++}';
@@ -180,6 +182,10 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       ..style.display = 'flex'
       ..style.alignItems = 'center'
       ..style.justifyContent = 'center';
+    container.style
+      ..setProperty('--apple-pay-button-width', '100%')
+      ..setProperty('--apple-pay-button-height', '${_alturaBotao}px')
+      ..setProperty('--apple-pay-button-border-radius', '${_raioBotao}px');
     _container = container;
     _atualizarInteracao();
     _buttonClicks = container.onClick.listen((_) {
@@ -440,7 +446,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
             ),
           ),
         SizedBox(
-          height: _finished ? 1 : 56,
+          height: _finished ? 1 : _alturaBotao,
           width: double.infinity,
           child: HtmlElementView.fromTagName(
             tagName: 'div',

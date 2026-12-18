@@ -2738,25 +2738,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           ),
                         const SizedBox(height: 12),
 
-                        if (_podeUsarApplePay(_valorApplePay)) ...[
-                          if (kIsWeb)
-                            _botaoApplePayWeb()
-                          else SizedBox(
-                            height: 56,
-                            child: ElevatedButton.icon(
-                              onPressed: carregandoPagamento ? null : _abrirApplePay,
-                              icon: const Icon(Icons.apple),
-                              label: const Text('Apple Pay', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.black,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-
                         SizedBox(
                           height: 56,
                           child: ElevatedButton.icon(
@@ -2790,6 +2771,33 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ),
                           ),
                         ),
+                        if (_podeUsarApplePay(_valorApplePay)) ...[
+                          const Divider(height: 24, thickness: 1),
+                          if (kIsWeb)
+                            _botaoApplePayWeb()
+                          else
+                            SizedBox(
+                              height: 56,
+                              child: ElevatedButton.icon(
+                                onPressed: carregandoPagamento ? null : _abrirApplePay,
+                                icon: const Icon(Icons.apple, size: 24),
+                                label: const Text(
+                                  'Apple Pay',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.black,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ],
                     ),
                   ),
