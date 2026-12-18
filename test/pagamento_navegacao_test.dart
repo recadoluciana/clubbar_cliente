@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/atendimento_cora/atendimento_cora_screen.dart';
+import 'package:clubbar_cliente/screens/login/login_screen.dart';
 import 'package:clubbar_cliente/screens/pagamento/escolha_pagamento_screen.dart';
 import 'package:clubbar_cliente/screens/perfil/perfil_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
@@ -66,12 +67,23 @@ void main() {
       expect(nome.hitTestable(), findsOneWidget);
     });
   });
+
+  testWidgets('visitante acessa o login pelo topo do pagamento', (
+    tester,
+  ) async {
+    await _comPagamentoAberto(tester, () async {
+      await tester.tap(find.text('Login'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+    }, logado: false);
+  });
 }
 
 Future<void> _comPagamentoAberto(
   WidgetTester tester,
-  Future<void> Function() verificar,
-) async {
+  Future<void> Function() verificar, {
+  bool logado = true,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(320, 568);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -79,12 +91,15 @@ Future<void> _comPagamentoAberto(
   MainNavigationController.irParaHome();
   addTearDown(MainNavigationController.irParaHome);
   SharedPreferences.setMockInitialValues({
-    'cliente_id': 1,
-    'nmcliente': 'Mariana Compradora',
+    if (logado) 'cliente_id': 1,
+    if (logado) 'nmcliente': 'Mariana Compradora',
   });
   const canal = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   final canais = tester.binding.defaultBinaryMessenger;
-  canais.setMockMethodCallHandler(canal, (_) async => 'token-teste');
+  canais.setMockMethodCallHandler(
+    canal,
+    (_) async => logado ? 'token-teste' : null,
+  );
   addTearDown(() => canais.setMockMethodCallHandler(canal, null));
 
   final cliente = MockClient((request) async {
@@ -129,20 +144,29 @@ Future<void> _comPagamentoAberto(
       of: topbar,
       matching: find.text('Copo a Copo'),
     );
-    final clienteLogado = find.descendant(
+    final sessao = find.descendant(
       of: topbar,
-      matching: find.text('Mariana'),
+      matching: find.text(logado ? 'Mariana' : 'Login'),
     );
+    final icone = find.descendant(
+      of: topbar,
+      matching: find.byIcon(Icons.person_rounded),
+    );
+    expect(tester.widget<Icon>(icone).color, Colors.amber);
     expect(loja.hitTestable(), findsOneWidget);
-    expect(clienteLogado.hitTestable(), findsOneWidget);
+    expect(sessao.hitTestable(), findsOneWidget);
     expect(
-      tester.renderObject<RenderParagraph>(clienteLogado).didExceedMaxLines,
+      tester.renderObject<RenderParagraph>(sessao).didExceedMaxLines,
       isFalse,
     );
     expect(tester.getTopLeft(loja).dx, lessThan(80));
     expect(
       tester.getTopRight(loja).dx,
-      lessThanOrEqualTo(tester.getTopLeft(clienteLogado).dx),
+      lessThanOrEqualTo(tester.getTopLeft(icone).dx),
+    );
+    expect(
+      tester.getTopRight(icone).dx,
+      lessThan(tester.getTopLeft(sessao).dx),
     );
     expect(find.text('Pix'), findsOneWidget);
     expect(find.text('Cartão de crédito'), findsOneWidget);

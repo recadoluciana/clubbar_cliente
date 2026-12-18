@@ -2496,7 +2496,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             ),
         ],
         mostrarVoltar: true,
-        mostrarIconeSessao: false,
+        usarIconePerfilNoLogin: true,
         onPerfilTap: _abrirPerfil,
         onVoltar: widget.onVoltar,
       ),
