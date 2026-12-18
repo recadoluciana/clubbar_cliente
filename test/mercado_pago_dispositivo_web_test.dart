@@ -77,14 +77,15 @@ void main() {
   });
 
   test(
-    'a leitura de reserva pode ocorrer sem repetir a espera do iframe',
+    'usa a sessão que chega depois de o iframe informar device_id nulo',
     () async {
       final id = obterDispositivoMercadoPago(
         formulario: formulario,
-        aguardar: false,
+        idDoSdk: null,
       );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       web.window.setProperty(chave, 'sessao-que-chegou-depois'.toJS);
-      expect(await id, isNull);
+      expect(await id, 'sessao-que-chegou-depois');
     },
   );
 

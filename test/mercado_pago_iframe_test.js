@@ -14,7 +14,7 @@ const emissorJs = fs.readFileSync(path.join(
   __dirname, '../lib/screens/pagamento/mercado_pago_emissor_js.dart',
 ), 'utf8').split("'''")[1];
 
-function formulario(modo, sessao, { falharSalvamento = false, emissores } = {}) {
+function formulario(modo, sessao, { falharSalvamento = false, emissores, sessaoApos = 2 } = {}) {
   const origem = 'https://checkout.example';
   const callbacks = {};
   const elementos = new Map();
@@ -109,7 +109,7 @@ function formulario(modo, sessao, { falharSalvamento = false, emissores } = {}) 
       if (tempo === 100) {
         queueMicrotask(() => {
           leituras++;
-          if (leituras === 2 && sessao !== undefined) {
+          if (leituras === sessaoApos && sessao !== undefined) {
             window.MP_DEVICE_SESSION_ID = sessao;
           }
           fn();
@@ -178,8 +178,16 @@ test('omite um identificador inválido após a espera e envia um único token de
   await tela.enviar();
   assert.equal(tela.mensagens.length, 1);
   assert.equal(tela.mensagens[0].data.device_id, null);
-  assert.equal(tela.leituras(), 8);
+  assert.equal(tela.leituras(), 12);
   assert.equal(tela.tokens(), 1);
+});
+
+test('envia a sessão tardia do iframe com o mesmo token de pagamento', async () => {
+  const tela = formulario('novo', 'sessao-tardia', { sessaoApos: 11 });
+  await tela.enviar();
+  assert.equal(tela.tokens(), 1);
+  assert.equal(tela.mensagens.length, 1);
+  assert.equal(tela.mensagens[0].data.device_id, 'sessao-tardia');
 });
 
 test('solicita a seleção do emissor correto antes de gerar o token', async () => {

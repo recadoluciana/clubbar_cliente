@@ -95,7 +95,7 @@ async function montarMensagemPagamento(dados) {
   // Aguarde apenas a coleta, sem repetir a criação do token.
   for (let tentativa = 0; ; tentativa++) {
     deviceId = normalizarDeviceId(window.MP_DEVICE_SESSION_ID) ?? idDoSdk;
-    if (deviceId || tentativa >= 8) break;
+    if (deviceId || tentativa >= 12) break;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   return JSON.stringify({
@@ -386,11 +386,9 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
           'clubbar-mp-card-received'.toJS,
           origem.toJS,
         );
-        final sessaoEnviadaPeloFormulario = data.containsKey('device_id');
         final deviceId = await obterDispositivoMercadoPago(
           formulario: _frame,
           idDoSdk: data.remove('device_id'),
-          aguardar: !sessaoEnviadaPeloFormulario,
         );
         if (!mounted) return;
         final rota = ModalRoute.of(context);
