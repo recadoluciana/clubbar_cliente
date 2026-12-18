@@ -8,8 +8,15 @@ import '../../services/auth_storage.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/confetes_celebracao.dart';
+import '../../widgets/confirmar_email_dialog.dart';
 import '../detalhe_loja/detalhe_loja_screen.dart';
 import '../main/main_navigation_screen.dart';
+
+typedef CartaoPendente = ({
+  int clienteId,
+  String token,
+  Map<String, String>? dados,
+});
 
 class PagamentoSucessoScreen extends StatefulWidget {
   final bool sucesso;
@@ -20,6 +27,8 @@ class PagamentoSucessoScreen extends StatefulWidget {
   final Loja? lojaDestino;
   final bool oferecerCardapio;
   final bool resgateCortesia;
+  final String? avisoCartao;
+  final CartaoPendente? cartaoPendente;
 
   const PagamentoSucessoScreen({
     super.key,
@@ -31,6 +40,8 @@ class PagamentoSucessoScreen extends StatefulWidget {
     this.lojaDestino,
     this.oferecerCardapio = false,
     this.resgateCortesia = false,
+    this.avisoCartao,
+    this.cartaoPendente,
   });
 
   static void abrirResgate(
@@ -59,6 +70,9 @@ class PagamentoSucessoScreen extends StatefulWidget {
 class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animacaoCelebracao;
+  late String? _avisoCartao = widget.avisoCartao;
+  late CartaoPendente? _cartaoPendente = widget.cartaoPendente;
+  bool _ocupadoComCartao = false;
 
   @override
   void initState() {
@@ -124,6 +138,39 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
       (_) => false,
     );
+  }
+
+  Future<void> _confirmarEmailESalvarCartao() async {
+    final pendente = _cartaoPendente;
+    final loja = widget.lojaDestino;
+    if (pendente == null || loja == null || _ocupadoComCartao) return;
+    setState(() => _ocupadoComCartao = true);
+    try {
+      final auth = AuthStorage();
+      if (await auth.obterClienteId() != pendente.clienteId || !mounted) return;
+      if (!await ConfirmarEmailDialog.abrir(context) || !mounted) return;
+      if (await auth.obterClienteId() != pendente.clienteId || !mounted) return;
+
+      // Repete apenas o cadastro, com o token de salvamento da compra aprovada.
+      setState(() => _cartaoPendente = null);
+      try {
+        await ApiService().salvarCartaoGlobal(
+          loja.id,
+          pendente.token,
+          dadosCartao: pendente.dados,
+        );
+        if (mounted)
+          setState(() => _avisoCartao = 'Cartão salvo para próximas compras.');
+      } catch (_) {
+        if (mounted)
+          setState(() {
+            _avisoCartao =
+                'E-mail confirmado. Não foi possível salvar o cartão.';
+          });
+      }
+    } finally {
+      if (mounted) setState(() => _ocupadoComCartao = false);
+    }
   }
 
   @override
@@ -302,6 +349,22 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                       ],
                     ),
                   ),
+                  if (_avisoCartao case final aviso? when sucesso) ...[
+                    const SizedBox(height: 16),
+                    Text(aviso, textAlign: TextAlign.center),
+                    if (_cartaoPendente != null)
+                      TextButton(
+                        onPressed: _ocupadoComCartao
+                            ? null
+                            : _confirmarEmailESalvarCartao,
+                        child: const Text('Confirmar e-mail'),
+                      ),
+                    if (_ocupadoComCartao && _cartaoPendente == null)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: CircularProgressIndicator(),
+                      ),
+                  ],
                 ],
               ),
             ),

@@ -15,12 +15,14 @@ class MercadoPagoCardData {
   final String? issuerId;
   final int installments;
   final String payerDocument;
+  final String? cartaoSalvoId;
   const MercadoPagoCardData({
     required this.token,
     required this.paymentMethodId,
     this.issuerId,
     required this.installments,
     required this.payerDocument,
+    this.cartaoSalvoId,
   });
 }
 

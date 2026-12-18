@@ -13,15 +13,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  for (final (statusInicial, salvarComFalha) in [
-    ('APPROVED', false),
-    ('APPROVED', true),
-    ('REJECTED', false),
-    ('PENDING', false),
-    ('TIMEOUT', false),
+  const dadosTitular = {'email': 'titular@example.com', 'cpf': '98765432100'};
+  for (final (statusInicial, erroAoSalvar) in [
+    ('APPROVED', 0),
+    ('APPROVED', 503),
+    ('APPROVED', 409),
+    ('REJECTED', 0),
+    ('PENDING', 0),
+    ('TIMEOUT', 0),
+    ('SEM_COBRANCA', 0),
   ]) {
     testWidgets(
-      'Primeira compra com cartão • $statusInicial • falha ao salvar $salvarComFalha',
+      'Fluxo com cartão • $statusInicial • erro ao salvar $erroAoSalvar',
       (tester) async {
         tester.view.physicalSize = const Size(500, 1000);
         tester.view.devicePixelRatio = 1;
@@ -42,6 +45,8 @@ void main() {
           ),
         );
         var consultas = 0;
+        var emailConfirmado = false;
+        final pedidosDeConfirmacao = <String>[];
         final cobrancas = <Map<String, dynamic>>[];
         final cartoesSalvos = <Map<String, dynamic>>[];
         final client = MockClient((request) async {
@@ -57,7 +62,15 @@ void main() {
               cartoesSalvos.add(
                 jsonDecode(request.body) as Map<String, dynamic>,
               );
-              if (salvarComFalha) return http.Response('{}', 503);
+              if (erroAoSalvar == 503) return http.Response('{}', 503);
+              if (erroAoSalvar == 409 && !emailConfirmado) {
+                return http.Response(
+                  jsonEncode({
+                    'detail': 'Confirme seu e-mail antes de salvar um cartão.',
+                  }),
+                  409,
+                );
+              }
             }
             resposta = {'public_key': 'TEST-tokenization12345', 'cards': []};
           } else if (path.endsWith('/cashback/disponivel')) {
@@ -69,8 +82,16 @@ void main() {
           } else if (path.endsWith('/clientes/me')) {
             resposta = {
               'emailcliente': 'teste@example.com',
+              'email_confirmado': emailConfirmado,
               'nrcpfcliente': '12345678909',
             };
+          } else if (path.endsWith('/me/confirmacao-email')) {
+            pedidosDeConfirmacao.add(request.body);
+            resposta = {'confirmado': false};
+          } else if (path.endsWith('/me/confirmacao-email/verificar')) {
+            expect(jsonDecode(request.body), {'codigo': '12345678'});
+            emailConfirmado = true;
+            resposta = {'confirmado': true};
           } else if (path.endsWith('/pagar-mercado-pago')) {
             cobrancas.add(jsonDecode(request.body) as Map<String, dynamic>);
             if (statusInicial == 'TIMEOUT') {
@@ -103,6 +124,45 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          Future<void> confirmarEmail() async {
+            await tester.tap(find.text('Enviar código'));
+            await tester.pumpAndSettle();
+            await tester.enterText(find.byType(TextField), '12345678');
+            await tester.pump();
+            await tester.tap(find.text('Confirmar código'));
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+            expect(emailConfirmado, isTrue);
+            expect(pedidosDeConfirmacao, ['']);
+          }
+
+          if (statusInicial == 'SEM_COBRANCA') {
+            await tester.tap(find.text('Salvar cartão sem pagar'));
+            await tester.pumpAndSettle();
+            await confirmarEmail();
+            final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);
+            final tela = tester.widget<MercadoPagoPrimeiroCartaoScreen>(
+              formulario,
+            );
+            expect(tela.somenteSalvar, isTrue);
+            expect(tela.confirmarPrimeiroPagamento, isNull);
+            Navigator.of(tester.element(formulario)).pop({
+              'token_para_salvar': 'token-avulso',
+              'dados_cartao': dadosTitular,
+            });
+            await tester.pumpAndSettle();
+            expect(cartoesSalvos, [
+              {'token': 'token-avulso', 'dados_cartao': dadosTitular},
+            ]);
+            expect(cobrancas, isEmpty);
+            expect(consultas, 0);
+            expect(
+              find.text('Cartão salvo para próximas compras.'),
+              findsOneWidget,
+            );
+            return;
+          }
+
           await tester.tap(find.text('Cartão de crédito'));
           await tester.pumpAndSettle();
           final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);
@@ -110,13 +170,13 @@ void main() {
           final tela = tester.widget<MercadoPagoPrimeiroCartaoScreen>(
             formulario,
           );
-          final confirmacao = tela.confirmarPrimeiroPagamento({
+          final confirmacao = tela.confirmarPrimeiroPagamento!({
             'token': 'token-cobranca',
             'payment_method_id': 'visa',
             'issuer_id': '12',
             'payer': {
-              'email': 'teste@example.com',
-              'identification': {'number': '12345678909'},
+              'email': dadosTitular['email'],
+              'identification': {'number': dadosTitular['cpf']},
             },
           });
           if (statusInicial == 'TIMEOUT') {
@@ -128,18 +188,25 @@ void main() {
           expect(cobrancas, hasLength(1));
           expect(cartoesSalvos, isEmpty);
           expect(
-            await tela.confirmarPrimeiroPagamento({'token': 'outro-token'}),
+            await tela.confirmarPrimeiroPagamento!({'token': 'outro-token'}),
             isFalse,
           );
-          Navigator.of(tester.element(formulario))
-              .pop({'token_para_salvar': aprovado ? 'token-salvar' : null});
+          Navigator.of(tester.element(formulario)).pop({
+            'token_para_salvar': aprovado ? 'token-salvar' : null,
+            'dados_cartao': dadosTitular,
+          });
           await tester.pump();
           await tester.pump(const Duration(seconds: 1));
           expect(cobrancas, hasLength(1));
           expect(cobrancas.single['card_token'], 'token-cobranca');
           expect(cobrancas.single['issuer_id'], '12');
+          expect(cobrancas.single['payer_email'], dadosTitular['email']);
+          expect(cobrancas.single['payer_document'], dadosTitular['cpf']);
           if (aprovado) {
-            expect(cartoesSalvos.single['token'], 'token-salvar');
+            expect(cartoesSalvos.single, {
+              'token': 'token-salvar',
+              'dados_cartao': dadosTitular,
+            });
           } else {
             expect(cartoesSalvos, isEmpty);
           }
@@ -165,6 +232,25 @@ void main() {
           if (statusInicial == 'TIMEOUT') {
             expect(
               find.textContaining('confira se a compra apareceu na carteira'),
+              findsOneWidget,
+            );
+          }
+          if (erroAoSalvar == 409) {
+            expect(
+              find.text('Confirme seu e-mail antes de salvar um cartão.'),
+              findsOneWidget,
+            );
+            await tester.tap(find.text('Confirmar e-mail'));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 400));
+            await confirmarEmail();
+            expect(cartoesSalvos, [
+              {'token': 'token-salvar', 'dados_cartao': dadosTitular},
+              {'token': 'token-salvar', 'dados_cartao': dadosTitular},
+            ]);
+            expect(cobrancas, hasLength(1));
+            expect(
+              find.text('Cartão salvo para próximas compras.'),
               findsOneWidget,
             );
           }

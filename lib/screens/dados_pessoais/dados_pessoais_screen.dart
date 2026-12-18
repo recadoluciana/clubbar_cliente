@@ -4,6 +4,7 @@ import '../../services/cep_service.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../utils/app_snackbar.dart';
 import '../../widgets/clubbar_page_header.dart';
+import '../../widgets/confirmar_email_dialog.dart';
 import '../../services/main_navigation_controller.dart';
 
 class DadosPessoaisScreen extends StatefulWidget {
@@ -41,6 +42,7 @@ class _DadosPessoaisScreenState extends State<DadosPessoaisScreen> {
   bool carregando = true;
   bool salvando = false;
   bool consultandoCep = false;
+  bool _emailPendente = false;
   String? erro;
   String? _ultimoCepConsultado;
 
@@ -173,7 +175,9 @@ class _DadosPessoaisScreenState extends State<DadosPessoaisScreen> {
 
     try {
       final data = await apiService.buscarMeuPerfil();
+      if (!mounted) return;
 
+      _emailPendente = data['email_confirmado'] == false;
       _nomeCtrl.text = (data['nmcliente'] ?? '').toString();
       _emailCtrl.text = (data['emailcliente'] ?? '').toString();
       _telefoneCtrl.text = _formatarTelefone(
@@ -379,6 +383,19 @@ class _DadosPessoaisScreenState extends State<DadosPessoaisScreen> {
                             ),
                           ),
                         ),
+                        if (_emailPendente)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () async {
+                                if (await ConfirmarEmailDialog.abrir(context) && mounted) {
+                                  setState(() => _emailPendente = false);
+                                  AppSnackBar.sucesso(context, 'E-mail confirmado.');
+                                }
+                              },
+                              child: const Text('Confirmar e-mail'),
+                            ),
+                          ),
 
                         const SizedBox(height: 14),
 

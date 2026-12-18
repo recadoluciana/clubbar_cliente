@@ -28,6 +28,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
     this.cardIds = const [],
     this.cardDetails = const [],
     this.confirmarPrimeiroPagamento,
+    this.somenteSalvar = false,
   });
   final String publicKey;
   final double amount;
@@ -40,6 +41,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
   final List<String> cardIds;
   final List<Map<String, String>> cardDetails;
   final Future<bool> Function(Map<String, dynamic>)? confirmarPrimeiroPagamento;
+  final bool somenteSalvar;
   @override
   State<MercadoPagoBrickScreen> createState() => _MercadoPagoBrickScreenState();
 }
@@ -72,6 +74,7 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       'cardIds': widget.cardIds,
       'cards': widget.cardDetails,
       'primeiraCompra': widget.confirmarPrimeiroPagamento != null,
+      'somenteSalvar': widget.somenteSalvar,
     }).replaceAll('<', r'\u003c');
     _frame = web.HTMLIFrameElement()
       ..style.border = '0'
@@ -130,7 +133,7 @@ document.addEventListener('click', (event) => {
 async function start() { try {
   const mp = new MercadoPago(cfg.key, {locale:'pt-BR'});
   const usandoCartaoSalvo = !!(cfg.customerId && cfg.cardIds.length);
-  if (cfg.primeiraCompra && !usandoCartaoSalvo) {
+  if (cfg.somenteSalvar || (cfg.primeiraCompra && !usandoCartaoSalvo)) {
     document.getElementById('payer-email-group').hidden = true;
     const container = document.getElementById('cardPaymentBrick_container');
     container.innerHTML = `<form id="primeira-compra" style="margin:16px;display:flex;flex-direction:column;gap:12px;font:16px Arial,sans-serif">
@@ -139,7 +142,7 @@ async function start() { try {
       <label for="seguranca">Código de segurança (CVV/CVC)</label><div id="seguranca" class="campo-pci"></div>
       <label for="nome">Nome no cartão</label><input id="nome" required autocomplete="cc-name">
       <label for="cpf">CPF do titular</label><input id="cpf" required inputmode="numeric" maxlength="14">
-      <label for="email-cartao">E-mail</label><input id="email-cartao" type="email" required autocomplete="email">
+      <label for="email-cartao">E-mail do titular do cartão</label><input id="email-cartao" type="email" required autocomplete="email" maxlength="160">
       <div id="emissor-campo" hidden><label for="emissor">Emissor do cartão</label> <select id="emissor"></select></div>
       <button type="submit">Pagar com cartão</button></form>`;
     const style = document.createElement('style');
@@ -154,6 +157,7 @@ async function start() { try {
     const emissor = criarSeletorEmissor(mp);
     cpfInput.value = cfg.document;
     emailCard.value = cfg.email;
+    if (cfg.somenteSalvar) container.querySelector('button').textContent = 'Salvar cartão';
     let bin = '';
     number.on('binChange', event => {
       const atual = event?.bin || '';
@@ -175,14 +179,21 @@ async function start() { try {
         const methods = await mp.getPaymentMethods({bin: binDaCompra});
         const method = (methods.results || []).find(item => item.payment_type_id === 'credit_card');
         if (!method || !method.id) throw new Error('Bandeira indisponível');
-        const issuerId = await emissor.obter(method, binDaCompra);
+        const issuerId = cfg.somenteSalvar ? null : await emissor.obter(method, binDaCompra);
         if (bin !== binDaCompra) {
           emissor.limpar();
-          throw new EmissorCartaoError('O número do cartão mudou. Toque em pagar novamente.');
+          throw new EmissorCartaoError('O número do cartão mudou. Confira os dados e tente novamente.');
         }
         const nonPci = {cardholderName:document.getElementById('nome').value.trim(), identificationType:'CPF', identificationNumber:cpf};
         const pagamento = await mp.fields.createCardToken(nonPci);
-        if (!pagamento || !pagamento.id) throw new Error('Token de pagamento indisponível');
+        if (!pagamento || !pagamento.id) throw new Error('Token de cartão indisponível');
+        if (cfg.somenteSalvar) {
+          parent.postMessage(JSON.stringify({
+            kind:'clubbar-mp-card-save', channel:cfg.channel, token:pagamento.id,
+            dados_cartao:{email:emailCard.value.trim(), cpf},
+          }), cfg.parentOrigin);
+          return;
+        }
         const form = {token:pagamento.id, payment_method_id:method.id, installments:1,
           payer:{email:emailCard.value.trim(), identification:{type:'CPF', number:cpf}}};
         if (issuerId) form.issuer_id = issuerId;
@@ -262,6 +273,7 @@ async function start() { try {
         if (!token || !token.id) throw new Error('Token indisponível');
         const mensagem = await montarMensagemPagamento({
           token: token.id, payment_method_id: card.bandeira, installments: 1,
+          cartao_salvo_id: card.id,
           ...(card.issuer_id ? {issuer_id: card.issuer_id} : {}),
         });
         let timer;
@@ -351,6 +363,21 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
       try {
         final message = jsonDecode((mensagem as JSString).toDart);
         if (message is! Map || message['channel'] != channel) return;
+        if (widget.somenteSalvar) {
+          final token = message['token'];
+          if (!_submitted &&
+              message['kind'] == 'clubbar-mp-card-save' &&
+              token is String &&
+              token.isNotEmpty &&
+              ModalRoute.of(context)?.isCurrent == true) {
+            _submitted = true;
+            Navigator.of(context).pop({
+              'token_para_salvar': token,
+              'dados_cartao': message['dados_cartao'],
+            });
+          }
+          return;
+        }
         if (message['kind'] == 'clubbar-mp-card-save') {
           final solicitacao = _tokenDeSalvamento;
           final token = message['token'];
@@ -412,7 +439,12 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
           if (token == tokenPagamento) token = null;
         }
         if (mounted && rota.isCurrent) {
-          Navigator.of(context).pop({'token_para_salvar': token});
+          final payer = data['payer'] as Map?;
+          final documento = payer?['identification'] as Map?;
+          Navigator.of(context).pop({
+            'token_para_salvar': token,
+            'dados_cartao': {'email': payer?['email'], 'cpf': documento?['number']},
+          });
         }
       } catch (_) {
         debugPrint(

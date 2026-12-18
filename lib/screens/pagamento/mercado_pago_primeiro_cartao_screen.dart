@@ -17,16 +17,18 @@ class MercadoPagoPrimeiroCartaoScreen extends StatefulWidget {
     required this.email,
     required this.documento,
     required this.nomeLoja,
-    required this.confirmarPrimeiroPagamento,
+    this.confirmarPrimeiroPagamento,
     this.tempoReserva,
-  });
+    this.somenteSalvar = false,
+  }) : assert(somenteSalvar || confirmarPrimeiroPagamento != null);
 
   final String publicKey;
   final String email;
   final String documento;
   final String nomeLoja;
-  final Future<bool> Function(Map<String, dynamic>) confirmarPrimeiroPagamento;
+  final Future<bool> Function(Map<String, dynamic>)? confirmarPrimeiroPagamento;
   final ValueListenable<Duration>? tempoReserva;
+  final bool somenteSalvar;
 
   @override
   State<MercadoPagoPrimeiroCartaoScreen> createState() =>
@@ -49,6 +51,21 @@ class _MercadoPagoPrimeiroCartaoScreenState
     }
     if (decoded is! Map<String, dynamic>) return;
     final token = decoded['token'];
+    final rota = ModalRoute.of(context);
+    if (widget.somenteSalvar) {
+      if (!_recebido &&
+          decoded['kind'] == 'salvamento' &&
+          token is String &&
+          token.isNotEmpty &&
+          rota?.isCurrent == true) {
+        _recebido = true;
+        Navigator.of(context).pop({
+          'token_para_salvar': token,
+          'dados_cartao': decoded['dados_cartao'],
+        });
+      }
+      return;
+    }
     if (decoded['kind'] == 'salvamento') {
       final solicitacao = _tokenDeSalvamento;
       if (solicitacao != null && !solicitacao.isCompleted) {
@@ -59,7 +76,6 @@ class _MercadoPagoPrimeiroCartaoScreenState
       return;
     }
     final bandeira = decoded['payment_method_id'];
-    final rota = ModalRoute.of(context);
     if (_recebido ||
         decoded['kind'] != 'pagamento' ||
         token is! String ||
@@ -72,7 +88,7 @@ class _MercadoPagoPrimeiroCartaoScreenState
     }
     setState(() => _recebido = true);
     String? tokenParaSalvar;
-    if (await widget.confirmarPrimeiroPagamento(decoded) &&
+    if (await widget.confirmarPrimeiroPagamento!(decoded) &&
         mounted &&
         rota.isCurrent) {
       final solicitacao = _tokenDeSalvamento = Completer<String?>();
@@ -88,7 +104,12 @@ class _MercadoPagoPrimeiroCartaoScreenState
       if (tokenParaSalvar == token) tokenParaSalvar = null;
     }
     if (mounted && rota.isCurrent) {
-      Navigator.of(context).pop({'token_para_salvar': tokenParaSalvar});
+      final payer = decoded['payer'] as Map?;
+      final documento = payer?['identification'] as Map?;
+      Navigator.of(context).pop({
+        'token_para_salvar': tokenParaSalvar,
+        'dados_cartao': {'email': payer?['email'], 'cpf': documento?['number']},
+      });
     }
   }
 
@@ -99,6 +120,7 @@ class _MercadoPagoPrimeiroCartaoScreenState
       'key': widget.publicKey,
       'email': widget.email.trim(),
       'document': widget.documento.replaceAll(RegExp(r'[^0-9]'), ''),
+      'somenteSalvar': widget.somenteSalvar,
     }).replaceAll('<', r'\u003c');
     try {
       _controller = WebViewController()
@@ -131,12 +153,13 @@ button{padding:12px;border:0;border-radius:5px;background:#3483fa;color:white;fo
 <label for="seguranca">Código de segurança (CVV/CVC)</label><div id="seguranca" class="pci"></div>
 <label for="nome">Nome no cartão</label><input id="nome" autocomplete="cc-name" required>
 <label for="cpf">CPF do titular</label><input id="cpf" inputmode="numeric" maxlength="14" required>
-<label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required>
+<label for="email">E-mail do titular do cartão</label><input id="email" type="email" required autocomplete="email" maxlength="160">
 <div id="emissor-campo" hidden><label for="emissor">Emissor do cartão</label> <select id="emissor"></select></div>
 <button type="submit">Pagar com cartão</button><p id="erro" role="alert"></p></form>
 <script>const cfg=$config;const erro=document.getElementById('erro');
 $mercadoPagoEmissorJs
 document.getElementById('cpf').value=cfg.document;document.getElementById('email').value=cfg.email;
+if(cfg.somenteSalvar)document.querySelector('button').textContent='Salvar cartão';
 try{const mp=new MercadoPago(cfg.key,{locale:'pt-BR'});
 const numero=mp.fields.create('cardNumber',{placeholder:'Número do cartão'});numero.mount('numero');
 mp.fields.create('expirationDate',{placeholder:'MM/AA'}).mount('validade');
@@ -158,14 +181,19 @@ const binDaCompra = bin;
 const methods = await mp.getPaymentMethods({bin: binDaCompra});
 const method=(methods.results||[]).find(item=>item.payment_type_id==='credit_card');
 if(!method||!method.id)throw Error('Bandeira indisponível');
-const issuerId = await emissor.obter(method, binDaCompra);
+const issuerId = cfg.somenteSalvar ? null : await emissor.obter(method, binDaCompra);
 if (bin !== binDaCompra) {
   emissor.limpar();
-  throw new EmissorCartaoError('O número do cartão mudou. Toque em pagar novamente.');
+  throw new EmissorCartaoError('O número do cartão mudou. Confira os dados e tente novamente.');
 }
 const dados={cardholderName:document.getElementById('nome').value.trim(),identificationType:'CPF',identificationNumber:cpf};
 const pagamento = await mp.fields.createCardToken(dados);
-if (!pagamento?.id) throw Error('Token de pagamento indisponível');
+if (!pagamento?.id) throw Error('Token de cartão indisponível');
+if (cfg.somenteSalvar) {
+  const dadosCartao = {email:document.getElementById('email').value.trim(),cpf};
+  ClubbarCartao.postMessage(JSON.stringify({kind:'salvamento',token:pagamento.id,dados_cartao:dadosCartao}));
+  return;
+}
 window.clubbarSalvarCartaoAprovado = async () => {
   window.clubbarSalvarCartaoAprovado = null;
   let token = null;

@@ -9,6 +9,7 @@ import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_navigation_bar.dart';
+import '../../widgets/confirmar_email_dialog.dart';
 import '../../widgets/explicacao_taxas_ingresso.dart';
 import '../../widgets/prazo_expirado_dialog.dart';
 import 'politica_compra_screen.dart';
@@ -1313,6 +1314,71 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     return {'central': central, 'selecionado': escolherCentral ? central : local, 'global': escolherCentral};
   }
 
+  Future<void> _salvarCartaoSemCobranca() async {
+    if (carregandoPagamento) return;
+    setState(() => _metodoPagamentoProcessando = 'SALVAR_CARTAO');
+    try {
+      final clienteId = await authStorage.obterClienteId();
+      if (clienteId == null || clienteId == 0) {
+        throw Exception('Entre na sua conta para salvar um cartão.');
+      }
+      final perfil = await apiService.buscarMeuPerfil();
+      final cadastro = await apiService.listarCartoesGlobais(widget.loja.id);
+      if (!mounted) return;
+      final chave = cadastro['public_key']?.toString();
+      if (chave == null || chave.isEmpty) {
+        throw Exception('Não foi possível preparar o formulário seguro do cartão.');
+      }
+      if (perfil['email_confirmado'] != true &&
+          !await ConfirmarEmailDialog.abrir(context)) {
+        return;
+      }
+      if (!mounted) return;
+      final resultado = await Navigator.of(context, rootNavigator: true)
+          .push<Map<String, dynamic>>(
+            MaterialPageRoute(
+              builder: (_) => kIsWeb
+                  ? MercadoPagoBrickScreen(
+                      publicKey: chave,
+                      amount: 0,
+                      nomeLoja: widget.loja.nome,
+                      somenteSalvar: true,
+                    )
+                  : MercadoPagoPrimeiroCartaoScreen(
+                      publicKey: chave,
+                      email: '',
+                      documento: '',
+                      nomeLoja: widget.loja.nome,
+                      somenteSalvar: true,
+                    ),
+            ),
+          );
+      final token = resultado?['token_para_salvar'] as String?;
+      if (token == null || !mounted || await authStorage.obterClienteId() != clienteId) return;
+      final dadosCartao = _dadosParaSalvarCartao(resultado);
+      if (dadosCartao == null) {
+        throw Exception('Informe o e-mail e o CPF do titular do cartão.');
+      }
+      await apiService.salvarCartaoGlobal(widget.loja.id, token, dadosCartao: dadosCartao);
+      if (mounted) AppSnackBar.sucesso(context, 'Cartão salvo para próximas compras.');
+    } on EmailNaoConfirmadoParaSalvarCartao {
+      if (mounted) AppSnackBar.aviso(context, EmailNaoConfirmadoParaSalvarCartao.mensagem);
+    } catch (_) {
+      if (mounted) AppSnackBar.erro(context, 'Não foi possível salvar o cartão. Tente novamente.');
+    } finally {
+      if (mounted) setState(() => _metodoPagamentoProcessando = null);
+    }
+  }
+
+  Map<String, String>? _dadosParaSalvarCartao(Map<String, dynamic>? resultado) {
+    final dados = resultado?['dados_cartao'];
+    if (dados is! Map) return null;
+    final email = dados['email']?.toString().trim() ?? '';
+    final cpf = CpfUtils.somenteNumeros(dados['cpf']?.toString() ?? '');
+    if (email.isEmpty || cpf.length != 11) return null;
+    return {'email': email, 'cpf': cpf};
+  }
+
   Future<Map<String, dynamic>> _enviarCartaoMercadoPago(
     Map<String, dynamic> dados, {
     required int clienteId,
@@ -1345,6 +1411,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         deviceId: dados['device_id']?.toString(),
         usarCartaoGlobal: usarCartaoGlobal,
         usarCartaoSalvo: usarCartaoSalvo,
+        cartaoSalvoId: dados['cartao_salvo_id']?.toString(),
       );
     }
     return apiService.pagarMercadoPago(
@@ -1366,6 +1433,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       deviceId: dados['device_id']?.toString(),
       usarCartaoGlobal: usarCartaoGlobal,
       usarCartaoSalvo: usarCartaoSalvo,
+      cartaoSalvoId: dados['cartao_salvo_id']?.toString(),
     );
   }
 
@@ -1410,26 +1478,35 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
     final pagamento = resposta;
     if (pagamento == null || !mounted) return;
+    String? avisoCartao;
+    String? tokenCartaoPendente;
+    final dadosCartao = _dadosParaSalvarCartao(resultado);
     if (aprovado) {
       final token = resultado?['token_para_salvar'] as String?;
-      var salvo = false;
+      avisoCartao = 'Não foi possível salvar o cartão para próximas compras.';
       if (token != null) {
         try {
           await apiService
-              .salvarCartaoGlobal(widget.loja.id, token)
+              .salvarCartaoGlobal(widget.loja.id, token, dadosCartao: dadosCartao)
               .timeout(const Duration(seconds: 10));
-          salvo = true;
+          avisoCartao = null;
+        } on EmailNaoConfirmadoParaSalvarCartao {
+          tokenCartaoPendente = token;
+          avisoCartao = EmailNaoConfirmadoParaSalvarCartao.mensagem;
         } catch (_) {
           // O pagamento já foi aprovado, mesmo que o cartão não seja salvo.
         }
       }
-      if (!salvo && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Não foi possível salvar o cartão para próximas compras.'),
-        ));
-      }
     }
-    await _confirmarMercadoPago(pagamento, clienteId);
+    if (!mounted) return;
+    await _confirmarMercadoPago(
+      pagamento,
+      clienteId,
+      avisoCartao: avisoCartao,
+      cartaoPendente: tokenCartaoPendente == null
+          ? null
+          : (clienteId: clienteId, token: tokenCartaoPendente, dados: dadosCartao),
+    );
   }
 
   Future<void> _abrirCheckoutMercadoPago({
@@ -1646,6 +1723,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               payerDocument: tokenizado.payerDocument,
               usarCartaoGlobal: usarSalvo && cartaoGlobal,
               usarCartaoSalvo: usarSalvo && !cartaoGlobal,
+              cartaoSalvoId: tokenizado.cartaoSalvoId,
             )
           : await apiService.pagarMercadoPago(
               clienteId: clienteToken,
@@ -1665,6 +1743,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               installments: tokenizado.installments,
               usarCartaoSalvo: usarSalvo && !cartaoGlobal,
               usarCartaoGlobal: usarSalvo && cartaoGlobal,
+              cartaoSalvoId: tokenizado.cartaoSalvoId,
             );
       await _confirmarMercadoPago(respostaTransparente, clienteToken);
       return;
@@ -1782,7 +1861,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     _abrirTelaPagamentoSucesso(confirmacao);
   }
 
-  void _abrirTelaPagamentoSucesso([Map<String, dynamic>? confirmacao]) {
+  void _abrirTelaPagamentoSucesso(
+    Map<String, dynamic>? confirmacao, {
+    String? avisoCartao,
+    CartaoPendente? cartaoPendente,
+  }) {
     CartBadgeNotifier.limpar();
     CarteiraBadgeNotifier.atualizar();
     PagamentoSucessoScreen.abrir(
@@ -1792,14 +1875,18 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         cashbackGerado: double.tryParse('${confirmacao?['cashback_gerado'] ?? 0}') ?? 0,
         lojaDestino: widget.loja,
         oferecerCardapio: widget.reservaIngressoId != null,
+        avisoCartao: avisoCartao,
+        cartaoPendente: cartaoPendente,
       ),
     );
   }
 
   Future<void> _confirmarMercadoPago(
     Map<String, dynamic> resposta,
-    int clienteId,
-  ) async {
+    int clienteId, {
+    String? avisoCartao,
+    CartaoPendente? cartaoPendente,
+  }) async {
     final statusInicial = (resposta['status'] ?? '').toString().toUpperCase();
     if (statusInicial == 'REJECTED' || statusInicial == 'CANCELLED') {
       throw Exception(
@@ -1831,7 +1918,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       throw Exception(_mensagemPagamentoNaoConfirmado);
     }
     if (!mounted) return;
-    _abrirTelaPagamentoSucesso(confirmacao);
+    _abrirTelaPagamentoSucesso(
+      confirmacao,
+      avisoCartao: avisoCartao,
+      cartaoPendente: cartaoPendente,
+    );
   }
 
   Future<void> abrirPix() async {
@@ -2771,6 +2862,15 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ),
                           ),
                         ),
+                        if (_provedorConfirmado && _usaMercadoPago)
+                          TextButton(
+                            onPressed: carregandoPagamento ? null : _salvarCartaoSemCobranca,
+                            child: Text(
+                              _metodoPagamentoProcessando == 'SALVAR_CARTAO'
+                                  ? 'Preparando cadastro do cartão…'
+                                  : 'Salvar cartão sem pagar',
+                            ),
+                          ),
                         if (_podeUsarApplePay(_valorApplePay)) ...[
                           const Divider(height: 24, thickness: 1),
                           if (kIsWeb)

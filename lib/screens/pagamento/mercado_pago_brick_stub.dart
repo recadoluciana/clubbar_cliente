@@ -15,6 +15,7 @@ class MercadoPagoBrickScreen extends StatelessWidget {
     this.cardIds = const [],
     this.cardDetails = const [],
     this.confirmarPrimeiroPagamento,
+    this.somenteSalvar = false,
   });
   final String publicKey;
   final double amount;
@@ -27,6 +28,7 @@ class MercadoPagoBrickScreen extends StatelessWidget {
   final List<String> cardIds;
   final List<Map<String, String>> cardDetails;
   final Future<bool> Function(Map<String, dynamic>)? confirmarPrimeiroPagamento;
+  final bool somenteSalvar;
   @override
   Widget build(BuildContext context) => const Scaffold(
     body: Center(child: Text('Pagamento indisponível nesta plataforma.')),

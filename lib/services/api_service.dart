@@ -22,6 +22,15 @@ class SessaoCortesiaExpirada implements Exception {
   const SessaoCortesiaExpirada();
 }
 
+class EmailNaoConfirmadoParaSalvarCartao implements Exception {
+  const EmailNaoConfirmadoParaSalvarCartao();
+
+  static const mensagem = 'Confirme seu e-mail antes de salvar um cartão.';
+
+  @override
+  String toString() => mensagem;
+}
+
 class ApiService {
   static final String baseUrl = AppConfig.apiBaseUrl;
 
@@ -891,6 +900,7 @@ class ApiService {
     double? valorTotalConfirmado,
     bool usarCartaoGlobal = false,
     bool usarCartaoSalvo = false,
+    String? cartaoSalvoId,
   }) async {
     final response = await http.post(
       Uri.parse(
@@ -909,6 +919,7 @@ class ApiService {
         'valor_total_confirmado': valorTotalConfirmado,
         if (usarCartaoGlobal) 'usar_cartao_global': true,
         if (usarCartaoSalvo) 'usar_cartao_salvo': true,
+        if (cartaoSalvoId != null) 'cartao_salvo_id': cartaoSalvoId,
       }),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -2197,6 +2208,7 @@ class ApiService {
     bool usarCartaoSalvoTeste = false,
     bool usarCartaoSalvo = false,
     bool usarCartaoGlobal = false,
+    String? cartaoSalvoId,
   }) async {
     final rota = applePayOrders ? 'apple-pay/orders' : 'pagar-mercado-pago';
     final response = await http.post(
@@ -2212,6 +2224,7 @@ class ApiService {
         if (usarCartaoSalvoTeste) 'usar_cartao_salvo_teste': true,
         if (usarCartaoSalvo) 'usar_cartao_salvo': true,
         if (usarCartaoGlobal) 'usar_cartao_global': true,
+        if (cartaoSalvoId != null) 'cartao_salvo_id': cartaoSalvoId,
         'percentual_taxa_ingresso': percentualTaxaIngresso,
         'percentual_taxa_produto': percentualTaxaProduto,
         'usar_cashback': usarCashback,
@@ -2256,16 +2269,41 @@ class ApiService {
     return Map<String, dynamic>.from(jsonDecode(response.body));
   }
 
-  Future<Map<String, dynamic>> salvarCartaoGlobal(int lojaId, String token) async {
+  Future<Map<String, dynamic>> salvarCartaoGlobal(
+    int lojaId,
+    String token, {
+    Map<String, String>? dadosCartao,
+  }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/pagamentos/mercado-pago/cartoes-globais/lojas/$lojaId'),
       headers: await _headersAutenticado(),
-      body: jsonEncode({'token': token}),
+      body: jsonEncode({
+        'token': token,
+        if (dadosCartao != null) 'dados_cartao': dadosCartao,
+      }),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(_extrairMensagemHttp(response));
+      final mensagem = _extrairMensagemHttp(response);
+      if (response.statusCode == 409 &&
+          mensagem == EmailNaoConfirmadoParaSalvarCartao.mensagem) {
+        throw const EmailNaoConfirmadoParaSalvarCartao();
+      }
+      throw Exception(mensagem);
     }
     return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  Future<bool> confirmarEmailCliente({String? codigo}) async {
+    final etapa = codigo == null ? '' : '/verificar';
+    final response = await http.post(
+      Uri.parse('$baseUrl/clientes/me/confirmacao-email$etapa'),
+      headers: await _headersAutenticado(),
+      body: codigo == null ? null : jsonEncode({'codigo': codigo}),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+    return jsonDecode(response.body)['confirmado'] == true;
   }
 
   Future<Map<String, dynamic>> salvarCartaoMercadoPagoTeste(int lojaId, String token) async {
