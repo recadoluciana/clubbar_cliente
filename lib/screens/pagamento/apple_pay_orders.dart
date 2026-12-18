@@ -2,6 +2,12 @@ class ApplePayRecusado implements Exception {
   const ApplePayRecusado();
 }
 
+class ApplePayNaoEnviado implements Exception {
+  const ApplePayNaoEnviado(this.mensagem);
+
+  final String mensagem;
+}
+
 /// Enquanto o resultado for incerto, só consulta. Nunca reenvia o token.
 Future<bool> confirmarOrderApplePay(
   Map<String, dynamic> resposta,

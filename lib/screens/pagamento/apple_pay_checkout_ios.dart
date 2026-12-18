@@ -39,6 +39,8 @@ class ApplePayCheckoutScreen extends StatefulWidget {
     required this.certificateId,
     required this.domainName,
     required this.onToken,
+    this.aoReiniciar,
+    this.desabilitado = false,
   });
 
   final String publicKey;
@@ -47,6 +49,8 @@ class ApplePayCheckoutScreen extends StatefulWidget {
   // These web-specific parameters are retained for the shared screen contract.
   final String certificateId;
   final String domainName;
+  final ValueChanged<String>? aoReiniciar;
+  final bool desabilitado;
   final Future<bool> Function(String token, String paymentMethodId, String? deviceId) onToken;
 
   @override

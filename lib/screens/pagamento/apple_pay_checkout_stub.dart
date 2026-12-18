@@ -13,6 +13,8 @@ class ApplePayCheckoutScreen extends StatelessWidget {
     required this.certificateId,
     required this.domainName,
     required this.onToken,
+    this.aoReiniciar,
+    this.desabilitado = false,
   });
 
   final String publicKey;
@@ -22,6 +24,8 @@ class ApplePayCheckoutScreen extends StatelessWidget {
   /// Mercado Pago's public certificate hash.
   final String certificateId;
   final String domainName;
+  final ValueChanged<String>? aoReiniciar;
+  final bool desabilitado;
 
   /// Return true only when the backend has confirmed approval.
   final Future<bool> Function(String token, String paymentMethodId, String? deviceId) onToken;

@@ -88,6 +88,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _falhaProvedor = false;
   bool _applePayDisponivel = false;
   bool _applePayProdutos = false;
+  Future<Map<String, dynamic>>? _perfilApplePayWeb;
+  int _montagemApplePay = 0;
+  bool _applePayEnviado = false;
   bool _conexaoMercadoPagoPendente = false;
   String? _mercadoPagoPublicKey;
   bool receberNoEndereco = true;
@@ -185,7 +188,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     if ((kIsWeb && AppConfig.applePayWebDisponivel(Uri.base)) ||
         (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && AppConfig.isDev)) {
       verificarApplePayDisponivelNoDispositivo().then((disponivel) {
-        if (mounted) setState(() => _applePayDisponivel = disponivel);
+        if (!mounted) return;
+        setState(() {
+          _applePayDisponivel = disponivel;
+          if (kIsWeb && disponivel) _perfilApplePayWeb = _consultarPerfilApplePay();
+        });
       });
     }
     _reservaExpiracaoAtual = widget.reservaExpiracao;
@@ -1896,7 +1903,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (!_podeUsarApplePay(valor)) {
         throw Exception('Apple Pay indisponível para esta compra.');
       }
-      final usarOrders = kIsWeb && AppConfig.usarOrdersApplePay();
       Map<String, dynamic>? resposta;
       if (!mounted) return;
       final aprovado = await Navigator.of(context, rootNavigator: true).push<bool>(
@@ -1908,37 +1914,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             certificateId: AppConfig.applePayCertificateId,
             domainName: kIsWeb ? Uri.base.host : '',
             onToken: (token, metodo, deviceId) async {
-              resposta = widget.reservaIngressoId != null
-                  ? await apiService.criarCheckoutReservaMercadoPago(
-                      reservaId: widget.reservaIngressoId!, clienteId: clienteId,
-                      metodo: 'CREDIT_CARD', valorTotalConfirmado: valorConfirmado,
-                      cardToken: token, paymentMethodId: metodo, installments: 1,
-                      deviceId: deviceId,
-                      payerEmail: perfil['emailcliente']?.toString(),
-                      payerDocument: perfil['nrcpfcliente']?.toString(),
-                    )
-                  : await apiService.pagarMercadoPago(
-                      applePayOrders: usarOrders,
-                      valorTotalConfirmado: valor,
-                      clienteId: clienteId, organizacaoId: widget.loja.organizacaoId,
-                      lojaId: widget.loja.id, metodo: 'CREDIT_CARD',
-                      percentualTaxaIngresso: percentualTaxaIngresso,
-                      percentualTaxaProduto: percentualTaxaProduto,
-                      usarCashback: usarCashback,
-                      valorCashback: usarCashback ? cashbackUtilizavel : null,
-                      entrega: entrega, cardToken: token, paymentMethodId: metodo,
-                      deviceId: deviceId,
-                      installments: 1, payerEmail: perfil['emailcliente']?.toString(),
-                      payerDocument: perfil['nrcpfcliente']?.toString(),
-                    );
-              if (usarOrders) {
-                return confirmarOrderApplePay(
-                  resposta!,
-                  (ref) => apiService.consultarCheckoutMercadoPagoPorReferencia(
-                    referencia: ref,
-                  ),
-                );
-              }
+              resposta = await _enviarApplePay(
+                clienteId: clienteId, perfil: perfil, valor: valor,
+                entrega: entrega, token: token, metodo: metodo, deviceId: deviceId,
+              );
               return (resposta?['status'] ?? '').toString().toUpperCase() == 'APPROVED';
             },
           ),
@@ -1952,6 +1931,152 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     } finally {
       if (mounted) setState(() => _metodoPagamentoProcessando = null);
     }
+  }
+
+  double get _valorApplePay =>
+      (_cotacaoIngresso?['total'] as num?)?.toDouble() ?? totalPagar;
+
+  Future<Map<String, dynamic>> _consultarPerfilApplePay() async {
+    try {
+      return await apiService.buscarMeuPerfil();
+    } catch (_) {
+      // O carregamento pode terminar antes de a opção aparecer no checkout.
+      return {};
+    }
+  }
+
+  Future<Map<String, dynamic>> _enviarApplePay({
+    required int clienteId,
+    required Map<String, dynamic> perfil,
+    required double valor,
+    required Map<String, String>? entrega,
+    required String token,
+    required String metodo,
+    required String? deviceId,
+  }) {
+    final email = perfil['emailcliente']?.toString();
+    final cpf = perfil['nrcpfcliente']?.toString();
+    final reservaId = widget.reservaIngressoId;
+    if (reservaId != null) {
+      return apiService.criarCheckoutReservaMercadoPago(
+        reservaId: reservaId, clienteId: clienteId, metodo: 'CREDIT_CARD',
+        valorTotalConfirmado: valor, cardToken: token, paymentMethodId: metodo,
+        installments: 1, deviceId: deviceId, payerEmail: email, payerDocument: cpf,
+      );
+    }
+    return apiService.pagarMercadoPago(
+      applePayOrders: kIsWeb && AppConfig.usarOrdersApplePay(),
+      valorTotalConfirmado: valor, clienteId: clienteId,
+      organizacaoId: widget.loja.organizacaoId, lojaId: widget.loja.id,
+      metodo: 'CREDIT_CARD', percentualTaxaIngresso: percentualTaxaIngresso,
+      percentualTaxaProduto: percentualTaxaProduto, usarCashback: usarCashback,
+      valorCashback: usarCashback ? cashbackUtilizavel : null, entrega: entrega,
+      cardToken: token, paymentMethodId: metodo, deviceId: deviceId,
+      installments: 1, payerEmail: email, payerDocument: cpf,
+    );
+  }
+
+  Future<bool> _confirmarApplePayWeb({
+    required double valor,
+    required String publicKey,
+    required Map<String, dynamic> perfil,
+    required String token,
+    required String metodo,
+    required String? deviceId,
+  }) async {
+    if (!mounted || carregandoPagamento || _applePayEnviado) {
+      throw const ApplePayNaoEnviado('Já existe um pagamento em andamento.');
+    }
+    setState(() => _metodoPagamentoProcessando = 'APPLE_PAY');
+    try {
+      await _carregarProvedorPagamento(obrigatorio: true);
+      await _validarProvedorDoResumo();
+      final clienteId = await authStorage.obterClienteId();
+      if (clienteId == null || clienteId == 0) {
+        throw const ApplePayNaoEnviado('Entre na sua conta para pagar.');
+      }
+      final pedeEntrega = entregaSelecionada;
+      final entrega = pedeEntrega ? await _enderecoEntregaDoPerfil() : null;
+      if (pedeEntrega && entrega == null) {
+        throw const ApplePayNaoEnviado('Confira o endereço de entrega e tente novamente.');
+      }
+      if (!mounted || _reservaExpirada || !_podeUsarApplePay(valor) ||
+          publicKey != _mercadoPagoPublicKey || valor != _valorApplePay ||
+          pedeEntrega != entregaSelecionada) {
+        throw const ApplePayNaoEnviado('Confira os dados atualizados da compra.');
+      }
+
+      _applePayEnviado = true;
+      final resposta = await _enviarApplePay(
+        clienteId: clienteId, perfil: perfil, valor: valor, entrega: entrega,
+        token: token, metodo: metodo, deviceId: deviceId,
+      );
+      final status = resposta['status'];
+      final aprovado = AppConfig.usarOrdersApplePay()
+          ? await confirmarOrderApplePay(
+              resposta,
+              (ref) => apiService.consultarCheckoutMercadoPagoPorReferencia(referencia: ref),
+            )
+          : status == 'APPROVED';
+      if (!aprovado && (status == 'REJECTED' || status == 'CANCELLED')) {
+        throw const ApplePayRecusado();
+      }
+      if (aprovado && mounted) await _confirmarMercadoPago(resposta, clienteId);
+      return aprovado;
+    } on ApplePayRecusado {
+      _applePayEnviado = false;
+      rethrow;
+    } catch (erro) {
+      if (!_applePayEnviado && erro is! ApplePayNaoEnviado) {
+        throw ApplePayNaoEnviado(apiService.mensagemErroAmigavel(erro));
+      }
+      rethrow;
+    } finally {
+      if (mounted) setState(() => _metodoPagamentoProcessando = null);
+    }
+  }
+
+  Widget _botaoApplePayWeb() {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _perfilApplePayWeb,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: Text('Preparando Apple Pay…'));
+        }
+        final perfil = snapshot.data;
+        if (perfil == null || perfil.isEmpty || !_temCpfValido(perfil)) {
+          final cpfPendente = perfil != null && perfil.isNotEmpty;
+          return TextButton(
+            onPressed: carregandoPagamento ? null : () async {
+              if (cpfPendente) await _solicitarCpfParaPagamento('Apple Pay');
+              if (mounted) setState(() => _perfilApplePayWeb = _consultarPerfilApplePay());
+            },
+            child: Text(cpfPendente ? 'Atualizar CPF para usar Apple Pay' : 'Carregar Apple Pay'),
+          );
+        }
+        final valor = _valorApplePay;
+        final publicKey = _mercadoPagoPublicKey!;
+        return ApplePayCheckoutScreen(
+          key: ValueKey((publicKey, valor, _montagemApplePay)),
+          publicKey: publicKey,
+          amount: valor,
+          merchantId: AppConfig.applePayMerchantId,
+          certificateId: AppConfig.applePayCertificateId,
+          domainName: Uri.base.host,
+          desabilitado: carregandoPagamento || _applePayEnviado,
+          aoReiniciar: (mensagem) {
+            if (mensagem.isNotEmpty && mensagem != 'Pagamento cancelado.') {
+              AppSnackBar.aviso(context, mensagem);
+            }
+            setState(() => _montagemApplePay++);
+          },
+          onToken: (token, metodo, deviceId) => _confirmarApplePayWeb(
+            valor: valor, publicKey: publicKey, perfil: perfil,
+            token: token, metodo: metodo, deviceId: deviceId,
+          ),
+        );
+      },
+    );
   }
 
   Future<void> abrirAsaas() async {
@@ -2518,8 +2643,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           ),
                         const SizedBox(height: 12),
 
-                        if (_podeUsarApplePay(totalPagar)) ...[
-                          SizedBox(
+                        if (_podeUsarApplePay(_valorApplePay)) ...[
+                          if (kIsWeb)
+                            _botaoApplePayWeb()
+                          else SizedBox(
                             height: 56,
                             child: ElevatedButton.icon(
                               onPressed: carregandoPagamento ? null : _abrirApplePay,
