@@ -382,47 +382,8 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
   Future<void> removerItemCompleto(ItemCarrinhoAgrupado item) async {
     if (alterandoQuantidade) return;
 
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: const Color(0xFFF6F6F6),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: const Text(
-            'Remover item',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          content: Text(
-            'Deseja remover todas as unidades de "${item.nome}" da compra?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text(
-                'Cancelar',
-                style: TextStyle(color: Colors.red),
-              ),
-            ),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              icon: const Icon(Icons.delete_outline_rounded),
-              label: const Text('Remover'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmar != true) return;
-    if (!mounted) return;
-
-    if (carrinhoId == null || carrinhoId == 0) {
+    final idCarrinho = carrinhoId;
+    if (idCarrinho == null || idCarrinho == 0) {
       AppSnackBar.erro(context, 'Não foi possível remover o produto da compra.');
       return;
     }
@@ -432,20 +393,22 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     });
 
     try {
-      for (var i = 0; i < item.quantidade; i++) {
-        await apiService.removerItemCarrinho(
-          carrinhoId: carrinhoId!,
-          produtoId: item.produtoId,
-          cardapioItemId: item.cardapioItemId,
-          campanhaId: item.campanhaId,
-          grupoItemId: item.grupoItemId,
-          beneficioResgateId: item.beneficioResgateId,
-          produtoBrindeId: item.produtoBrindeId,
-          observacao: item.observacao,
-        );
+      try {
+        for (var i = 0; i < item.quantidade; i++) {
+          await apiService.removerItemCarrinho(
+            carrinhoId: idCarrinho,
+            produtoId: item.produtoId,
+            cardapioItemId: item.cardapioItemId,
+            campanhaId: item.campanhaId,
+            grupoItemId: item.grupoItemId,
+            beneficioResgateId: item.beneficioResgateId,
+            produtoBrindeId: item.produtoBrindeId,
+            observacao: item.observacao,
+          );
+        }
+      } finally {
+        if (mounted) await _atualizarCarrinhoEBadge();
       }
-
-      await _atualizarCarrinhoEBadge();
 
       if (!mounted) return;
 
