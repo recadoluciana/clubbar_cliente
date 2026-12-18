@@ -406,19 +406,12 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: ClubbarAppBar(
-        titulo: 'Agenda - ${widget.loja.nome}',
-        iconeTitulo: Icons.confirmation_number_rounded,
-        corIconeTitulo: Colors.blue,
+        titulo: widget.loja.nome,
         tituloAlinhadoEsquerda: true,
         mostrarVoltar: true,
-        mostrarSessao: false,
-        actions: [
-          IconButton(
-            tooltip: 'Atualizar agenda',
-            onPressed: carregarEventos,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
+        usarIconePerfilNoLogin: true,
+        larguraMaximaNomeSessao:
+            (MediaQuery.sizeOf(context).width * 0.34).clamp(80.0, 160.0),
         onVoltar: () {
           if (Navigator.canPop(context)) {
             Navigator.pop(context);
@@ -430,7 +423,22 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Agenda de eventos',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.blue.shade700,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             child: TextField(
               onChanged: (valor) => setState(() => pesquisa = valor),
               textInputAction: TextInputAction.search,
@@ -460,6 +468,7 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
             child: RefreshIndicator(
               onRefresh: carregarEventos,
               child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 children: [
                   if (carregando)
