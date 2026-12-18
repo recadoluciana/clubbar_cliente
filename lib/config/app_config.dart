@@ -89,6 +89,7 @@ class AppConfig {
   );
 
   static bool _pilotoApplePay = false;
+  static bool get pilotoApplePay => _pilotoApplePay;
 
   static void iniciarApplePayWeb(Uri pagina) {
     // O roteador pode alterar a URL durante a navegação até o carrinho.
