@@ -46,6 +46,7 @@ class ApplePayCheckoutScreen extends StatefulWidget {
 class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   late final html.DivElement _container;
   late final String _viewId;
+  dynamic _controller;
   Timer? _loadTimeout;
   Timer? _diagnosticoDispositivoTimer;
   StreamSubscription<html.MouseEvent>? _buttonClicks;
@@ -58,6 +59,15 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   bool _finished = false;
   bool _started = false;
   String _status = 'Carregando Apple Pay...';
+
+  void _liberarController(dynamic controller) {
+    if (controller == null) return;
+    try {
+      controller.callMethod('unmount');
+    } catch (_) {
+      // Algumas versões do SDK podem não fornecer um controlador desmontável.
+    }
+  }
 
   bool get _mostrarDiagnosticoDispositivo =>
       html.window.location.hostname == 'dev-app.clubbar.com.br';
@@ -191,7 +201,11 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       });
       final promise = builder.callMethod('create', [_viewId, settings]);
       promise.callMethod('then', [js.JsFunction.withThis((dynamic _, dynamic controller) {
-        if (!mounted || _finished) return;
+        if (!mounted || _finished) {
+          _liberarController(controller);
+          return;
+        }
+        _controller = controller;
         _loadTimeout?.cancel();
         setState(() { _loading = false; _status = 'Pague com Apple Pay.'; });
       }), js.JsFunction.withThis((dynamic _, dynamic error) {
@@ -250,6 +264,8 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
     _diagnosticoDispositivoTimer?.cancel();
     _buttonClicks?.cancel();
     _diagnosticoEventos?.cancel();
+    _liberarController(_controller);
+    _controller = null;
     if (html.window.location.hostname == 'dev-app.clubbar.com.br') {
       try { js.context.callMethod('clubbarApplePayEncerrarDiagnostico'); } catch (_) {}
     }
