@@ -546,9 +546,12 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
 
       appBar: ClubbarAppBar(
         titulo: loja.nome,
+        tituloAlinhadoEsquerda: true,
         mostrarVoltar: true,
         onVoltar: MainNavigationController.irParaHome,
-        mostrarSessao: false,
+        mostrarIconeSessao: false,
+        larguraMaximaNomeSessao:
+            (MediaQuery.sizeOf(context).width * 0.34).clamp(80.0, 160.0),
         mostrarCarrinho: false,
       ),
 
