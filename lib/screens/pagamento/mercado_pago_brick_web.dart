@@ -63,6 +63,7 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       'document': widget.payerDocument.replaceAll(RegExp(r'[^0-9]'), ''),
       'permiteParcelamento': widget.permiteParcelamento,
       'channel': channel,
+      'parentOrigin': html.window.location.origin,
       'customerId': widget.customerId,
       'cardIds': widget.cardIds,
       'cards': widget.cardDetails,
@@ -75,6 +76,30 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       ..srcdoc =
           '''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://sdk.mercadopago.com/js/v2"></script><style>#payer-email-group { margin: 16px; font: 14px Arial, sans-serif; } #payer-email-group label { display: block; margin-bottom: 6px; } #payer-email-group input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #aaa; border-radius: 5px; font: inherit; }</style></head><body><div id="payer-email-group" hidden><label for="payer-email">E-mail</label><input id="payer-email" type="email" autocomplete="email" required></div><div id="cardPaymentBrick_container"></div><p id="error" role="alert"></p><script>
 const cfg = $config;
+function normalizarDeviceId(valor) {
+  if (typeof valor !== 'string') return null;
+  const id = valor.trim();
+  if (!/^[!-~]{1,512}\$/.test(id) || ['null', 'undefined'].includes(id.toLowerCase())) return null;
+  return id;
+}
+
+async function montarMensagemPagamento(dados) {
+  const idDoSdk = normalizarDeviceId(dados.device_id);
+  let deviceId;
+  // A sessão pertence ao iframe em que o SDK foi inicializado.
+  // Aguarde apenas a coleta, sem repetir a criação do token.
+  for (let tentativa = 0; ; tentativa++) {
+    deviceId = normalizarDeviceId(window.MP_DEVICE_SESSION_ID) ?? idDoSdk;
+    if (deviceId || tentativa >= 8) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return JSON.stringify({
+    kind: 'clubbar-mp-card',
+    channel: cfg.channel,
+    data: {...dados, device_id: deviceId},
+  });
+}
+
 const emailInput = document.getElementById('payer-email');
 emailInput.value = cfg.email;
 const hasPrefilledEmail = emailInput.checkValidity();
@@ -142,14 +167,15 @@ async function start() { try {
         if (!first || !first.id || !second || !second.id || first.id === second.id) throw new Error('Tokens indisponíveis');
         const form = {token:first.id, token_para_salvar:second.id, payment_method_id:method.id, installments:1,
           payer:{email:emailCard.value.trim(), identification:{type:'CPF', number:cpf}}};
+        const mensagem = await montarMensagemPagamento(form);
         let timer;
         const acknowledge = message => {
-          if (message.source !== parent || message.origin !== parent.location.origin || message.data !== 'clubbar-mp-card-received') return;
+          if (message.source !== parent || message.origin !== cfg.parentOrigin || message.data !== 'clubbar-mp-card-received') return;
           clearTimeout(timer); window.removeEventListener('message', acknowledge);
         };
         window.addEventListener('message', acknowledge);
         timer = setTimeout(() => { window.removeEventListener('message', acknowledge); error.textContent='Não foi possível enviar o cartão. Tente novamente.'; button.disabled=false; }, 8000);
-        parent.postMessage(JSON.stringify({kind:'clubbar-mp-card', channel:cfg.channel, data:form}), parent.location.origin);
+        parent.postMessage(mensagem, cfg.parentOrigin);
       } catch (_) { error.textContent='Não foi possível validar o cartão. Confira os dados e tente novamente.'; button.disabled=false; }
     });
     return;
@@ -188,9 +214,12 @@ async function start() { try {
         if (!card || !card.bandeira) throw new Error('Cartão indisponível');
         const token = await mp.fields.createCardToken({cardId: card.id});
         if (!token || !token.id) throw new Error('Token indisponível');
+        const mensagem = await montarMensagemPagamento({
+          token: token.id, payment_method_id: card.bandeira, installments: 1,
+        });
         let timer;
         const acknowledge = (message) => {
-          if (message.source !== parent || message.origin !== parent.location.origin || message.data !== 'clubbar-mp-card-received') return;
+          if (message.source !== parent || message.origin !== cfg.parentOrigin || message.data !== 'clubbar-mp-card-received') return;
           clearTimeout(timer);
           window.removeEventListener('message', acknowledge);
         };
@@ -200,7 +229,7 @@ async function start() { try {
           document.getElementById('error').textContent = 'Não foi possível enviar o cartão. Tente novamente.';
           button.disabled = false;
         }, 8000);
-        parent.postMessage(JSON.stringify({kind:'clubbar-mp-card', channel:cfg.channel, data:{token:token.id, payment_method_id:card.bandeira, installments:1}}), parent.location.origin);
+        parent.postMessage(mensagem, cfg.parentOrigin);
       } catch (_) {
         document.getElementById('error').textContent = 'Não foi possível validar o código de segurança. Confira e tente novamente.';
         button.disabled = false;
@@ -219,38 +248,39 @@ async function start() { try {
         console.warn('Mercado Pago Brick: falha ao processar o formulário', type);
         if (!document.getElementById('error').textContent) document.getElementById('error').textContent = 'Não foi possível validar o cartão. Confira os dados e tente novamente.';
       },
-      onSubmit: (data) => new Promise((resolve, reject) => {
+      onSubmit: async (data) => {
         clearTimeout(submitWatchdog);
         const form = data && (data.formData || data);
         console.info('Mercado Pago Brick: dados recebidos', {token: !!(form && form.token), metodo: !!(form && form.payment_method_id)});
         if (!form || !form.token || !form.payment_method_id) {
           document.getElementById('error').textContent = 'Não foi possível obter os dados tokenizados do cartão. Confira os dados e tente novamente.';
-          reject(new Error('Dados tokenizados incompletos'));
-          return;
+          throw new Error('Dados tokenizados incompletos');
         }
         if (hasPrefilledEmail) {
           if (!emailInput.reportValidity()) {
-            reject(new Error('Informe um e-mail válido'));
-            return;
+            throw new Error('Informe um e-mail válido');
           }
           form.payer = {...(form.payer || {}), email: emailInput.value.trim()};
         }
         document.getElementById('error').textContent = 'Enviando pagamento. Aguarde...';
-        let timer;
-        const acknowledge = (event) => {
-          if (event.source !== parent || event.origin !== parent.location.origin || event.data !== 'clubbar-mp-card-received') return;
-          clearTimeout(timer);
-          window.removeEventListener('message', acknowledge);
-          resolve();
-        };
-        window.addEventListener('message', acknowledge);
-        timer = setTimeout(() => {
-          window.removeEventListener('message', acknowledge);
-          document.getElementById('error').textContent = 'Não foi possível enviar o cartão ao aplicativo. Atualize a página e tente novamente.';
-          reject(new Error('Aplicativo não confirmou o recebimento'));
-        }, 8000);
-        parent.postMessage(JSON.stringify({kind:'clubbar-mp-card', channel:cfg.channel, data:form}), parent.location.origin);
-      })
+        const mensagem = await montarMensagemPagamento(form);
+        return new Promise((resolve, reject) => {
+          let timer;
+          const acknowledge = (event) => {
+            if (event.source !== parent || event.origin !== cfg.parentOrigin || event.data !== 'clubbar-mp-card-received') return;
+            clearTimeout(timer);
+            window.removeEventListener('message', acknowledge);
+            resolve();
+          };
+          window.addEventListener('message', acknowledge);
+          timer = setTimeout(() => {
+            window.removeEventListener('message', acknowledge);
+            document.getElementById('error').textContent = 'Não foi possível enviar o cartão ao aplicativo. Atualize a página e tente novamente.';
+            reject(new Error('Aplicativo não confirmou o recebimento'));
+          }, 8000);
+          parent.postMessage(mensagem, cfg.parentOrigin);
+        });
+      }
     }
   });
 } catch (e) { document.getElementById('error').textContent = 'Não foi possível carregar o formulário. Confira sua conexão.'; } }
@@ -294,9 +324,11 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
           'clubbar-mp-card-received'.toJS,
           html.window.location.origin.toJS,
         );
+        final sessaoEnviadaPeloFormulario = data.containsKey('device_id');
         final deviceId = await obterDispositivoMercadoPago(
           formulario: _frame,
           idDoSdk: data.remove('device_id'),
+          aguardar: !sessaoEnviadaPeloFormulario,
         );
         if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
         if (deviceId != null) data['device_id'] = deviceId;

@@ -61,6 +61,7 @@ void main() {
   });
 
   test('preserva o identificador fornecido pelo SDK', () async {
+    janela.setProperty(chave, 'sessao-de-leitura-secundaria'.toJS);
     expect(
       await obterDispositivoMercadoPago(
         formulario: formulario,
@@ -68,11 +69,24 @@ void main() {
       ),
       'sessao-sdk',
     );
+    janela.setProperty(chave, null);
     expect(
       await obterDispositivoMercadoPago(formulario: formulario, idDoSdk: 123),
       isNull,
     );
   });
+
+  test(
+    'a leitura de reserva pode ocorrer sem repetir a espera do iframe',
+    () async {
+      final id = obterDispositivoMercadoPago(
+        formulario: formulario,
+        aguardar: false,
+      );
+      web.window.setProperty(chave, 'sessao-que-chegou-depois'.toJS);
+      expect(await id, isNull);
+    },
+  );
 
   test(
     'Apple Pay aguarda a sessão da janela sem depender do formulário',
