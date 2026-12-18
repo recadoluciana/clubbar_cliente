@@ -2506,6 +2506,17 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           ),
                         const SizedBox(height: 12),
 
+                        if (kIsWeb && AppConfig.pilotoApplePay)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              'Teste Apple Pay: configuração ${AppConfig.applePayWebDisponivel(Uri.base) ? 'disponível' : 'indisponível'} · '
+                              'aparelho ${_applePayDisponivel ? 'disponível' : 'indisponível'} · '
+                              'pagamento ${!_provedorConfirmado ? 'verificando' : _usaMercadoPago ? 'disponível' : 'indisponível'} · '
+                              'valor ${AppConfig.valorApplePayPermitido(totalPagar) ? 'válido' : 'inválido'}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
                         if (_applePayDisponivel && _usaMercadoPago &&
                             (!kIsWeb || AppConfig.valorApplePayPermitido(totalPagar))) ...[
                           SizedBox(
