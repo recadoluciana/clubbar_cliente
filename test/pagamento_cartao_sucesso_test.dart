@@ -14,17 +14,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const dadosTitular = {'email': 'titular@example.com', 'cpf': '98765432100'};
-  for (final (statusInicial, erroAoSalvar) in [
-    ('APPROVED', 0),
-    ('APPROVED', 503),
-    ('APPROVED', 409),
-    ('REJECTED', 0),
-    ('PENDING', 0),
-    ('TIMEOUT', 0),
-    ('SEM_COBRANCA', 0),
+  for (final (statusInicial, erroAoSalvar, cpfCadastrado) in [
+    ('APPROVED', 0, true),
+    ('APPROVED', 0, false),
+    ('APPROVED', 503, true),
+    ('APPROVED', 409, true),
+    ('REJECTED', 0, true),
+    ('PENDING', 0, true),
+    ('TIMEOUT', 0, true),
+    ('SEM_COBRANCA', 0, true),
   ]) {
     testWidgets(
-      'Fluxo com cartão • $statusInicial • erro ao salvar $erroAoSalvar',
+      'Fluxo com cartão • $statusInicial • erro ao salvar $erroAoSalvar • CPF cadastrado $cpfCadastrado',
       (tester) async {
         tester.view.physicalSize = const Size(500, 1000);
         tester.view.devicePixelRatio = 1;
@@ -80,10 +81,11 @@ void main() {
               'valor_utilizavel': 0,
             };
           } else if (path.endsWith('/clientes/me')) {
+            expect(request.method, 'GET');
             resposta = {
               'emailcliente': 'teste@example.com',
               'email_confirmado': emailConfirmado,
-              'nrcpfcliente': '12345678909',
+              'nrcpfcliente': cpfCadastrado ? '12345678909' : null,
             };
           } else if (path.endsWith('/me/confirmacao-email')) {
             pedidosDeConfirmacao.add(request.body);
