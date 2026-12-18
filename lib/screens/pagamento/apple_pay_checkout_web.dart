@@ -6,6 +6,7 @@ import 'dart:js' as js;
 import 'package:flutter/material.dart';
 
 import 'apple_pay_orders.dart';
+import 'mercado_pago_dispositivo_web.dart';
 
 bool applePayDisponivelNoDispositivo() {
   try {
@@ -134,19 +135,9 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   bool get _mostrarDiagnosticoDispositivo =>
       html.window.location.hostname == 'dev-app.clubbar.com.br';
 
-  String? _obterDeviceId() {
-    try {
-      final value = js.context['MP_DEVICE_SESSION_ID'];
-      if (value is String && value.trim().isNotEmpty) return value.trim();
-    } catch (_) {
-      // O SDK pode não disponibilizar o identificador.
-    }
-    return null;
-  }
-
   void _atualizarDiagnosticoDispositivo() {
     if (!mounted || !_mostrarDiagnosticoDispositivo) return;
-    final texto = _obterDeviceId() == null
+    final texto = lerDispositivoMercadoPago() == null
         ? 'Dispositivo: indisponível'
         : 'Dispositivo: disponível';
     if (_diagnosticoDispositivo != texto) {
@@ -375,7 +366,8 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
     });
     _atualizarInteracao();
     var approved = false;
-    final deviceId = _obterDeviceId();
+    final deviceId = await obterDispositivoMercadoPago();
+    if (!mounted) throw StateError('Pagamento indisponível');
     _atualizarDiagnosticoDispositivo();
     var recusado = false;
     String? falhaPreparacao;

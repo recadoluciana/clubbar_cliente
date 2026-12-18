@@ -36,19 +36,19 @@ void main() {
       web.window.setProperty(chave, 'sessao-pagina'.toJS);
       janela.setProperty(chave, ' sessao-formulario '.toJS);
       expect(
-        await obterDispositivoMercadoPago(formulario, cartaoSalvo: true),
+        await obterDispositivoMercadoPago(formulario: formulario),
         'sessao-formulario',
       );
       janela.setProperty(chave, ' '.toJS);
       expect(
-        await obterDispositivoMercadoPago(formulario, cartaoSalvo: true),
+        await obterDispositivoMercadoPago(formulario: formulario),
         'sessao-pagina',
       );
     },
   );
 
   test('aguarda o identificador do cartão salvo se o SDK demorar', () async {
-    final id = obterDispositivoMercadoPago(formulario, cartaoSalvo: true);
+    final id = obterDispositivoMercadoPago(formulario: formulario);
     await Future<void>.delayed(const Duration(milliseconds: 50));
     janela.setProperty(chave, 'sessao-atrasada'.toJS);
     expect(await id, 'sessao-atrasada');
@@ -57,28 +57,30 @@ void main() {
   test('sem identificação o cliente continua sem fabricar um código', () async {
     janela.setProperty(chave, 'sessao\r\ninvalida'.toJS);
     web.window.setProperty(chave, 'undefined'.toJS);
-    expect(
-      await obterDispositivoMercadoPago(formulario, cartaoSalvo: true),
-      isNull,
-    );
+    expect(await obterDispositivoMercadoPago(formulario: formulario), isNull);
   });
 
   test('preserva o identificador fornecido pelo SDK', () async {
     expect(
       await obterDispositivoMercadoPago(
-        formulario,
-        cartaoSalvo: false,
+        formulario: formulario,
         idDoSdk: 'sessao-sdk',
       ),
       'sessao-sdk',
     );
     expect(
-      await obterDispositivoMercadoPago(
-        formulario,
-        cartaoSalvo: false,
-        idDoSdk: 123,
-      ),
+      await obterDispositivoMercadoPago(formulario: formulario, idDoSdk: 123),
       isNull,
     );
   });
+
+  test(
+    'Apple Pay aguarda a sessão da janela sem depender do formulário',
+    () async {
+      final id = obterDispositivoMercadoPago();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      web.window.setProperty(chave, ' sessao-apple-pay '.toJS);
+      expect(await id, 'sessao-apple-pay');
+    },
+  );
 }

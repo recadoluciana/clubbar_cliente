@@ -8,8 +8,8 @@ String? _idValido(Object? valor) {
   final id = valor.trim();
   // O identificador do SDK segue em um cabeçalho HTTP.
   if (id.isEmpty ||
-      id == 'undefined' ||
-      id == 'null' ||
+      id.toLowerCase() == 'undefined' ||
+      id.toLowerCase() == 'null' ||
       RegExp(r'[^!-~]').hasMatch(id)) {
     return null;
   }
@@ -27,20 +27,21 @@ String? _lerId(JSObject? janela) {
   }
 }
 
-Future<String?> obterDispositivoMercadoPago(
-  web.HTMLIFrameElement formulario, {
-  required bool cartaoSalvo,
+String? lerDispositivoMercadoPago() => _lerId(web.window);
+
+Future<String?> obterDispositivoMercadoPago({
+  web.HTMLIFrameElement? formulario,
   Object? idDoSdk,
 }) async {
-  // O identificador pode ficar pronto depois da tokenização do CVV.
+  // O SDK pode concluir a coleta depois de tokenizar o pagamento.
   // Só repetimos a leitura local, nunca a tokenização ou a cobrança.
   for (var tentativa = 0; ; tentativa++) {
     // O SDK roda dentro do formulário, que pode ter sua própria sessão.
     final id =
-        _lerId(formulario.contentWindow) ??
+        _lerId(formulario?.contentWindow) ??
         _idValido(idDoSdk) ??
-        _lerId(web.window);
-    if (id != null || !cartaoSalvo || tentativa >= 8) return id;
+        lerDispositivoMercadoPago();
+    if (id != null || tentativa >= 8) return id;
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }
 }

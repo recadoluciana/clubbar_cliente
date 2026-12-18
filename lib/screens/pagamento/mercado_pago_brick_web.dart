@@ -295,8 +295,7 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
           html.window.location.origin.toJS,
         );
         final deviceId = await obterDispositivoMercadoPago(
-          _frame,
-          cartaoSalvo: widget.customerId != null && widget.cardIds.isNotEmpty,
+          formulario: _frame,
           idDoSdk: data.remove('device_id'),
         );
         if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
