@@ -32,6 +32,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool mostrarSessao;
   final bool mostrarPerfil;
   final VoidCallback? onPerfilTap;
+  final VoidCallback? onLoginTap;
   final bool mostrarIconeSessao;
   final bool usarIconePerfilNoLogin;
   final double? larguraMaximaNomeSessao;
@@ -62,6 +63,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.mostrarSessao = true,
     this.mostrarPerfil = true,
     this.onPerfilTap,
+    this.onLoginTap,
     this.mostrarIconeSessao = true,
     this.usarIconePerfilNoLogin = false,
     this.larguraMaximaNomeSessao,
@@ -153,7 +155,8 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     return FutureBuilder<_SessaoAppBar>(
       future: _carregarSessao(),
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+        if (snapshot.connectionState != ConnectionState.done &&
+            !snapshot.hasData) {
           return const SizedBox(width: 8);
         }
         final sessao = snapshot.data;
@@ -195,11 +198,12 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
           );
         }
         return TextButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const LoginScreen(mostrarVoltar: true),
-            ),
-          ),
+          onPressed: onLoginTap ??
+              () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const LoginScreen(mostrarVoltar: true),
+                ),
+              ),
           style: TextButton.styleFrom(foregroundColor: Colors.white),
           icon: usarIconePerfilNoLogin
               ? _iconePerfil
