@@ -1309,6 +1309,125 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     return {'central': central, 'selecionado': escolherCentral ? central : local, 'global': escolherCentral};
   }
 
+  Future<Map<String, dynamic>> _enviarCartaoMercadoPago(
+    Map<String, dynamic> dados, {
+    required int clienteId,
+    required String metodo,
+    required double? valorConfirmado,
+    required Map<String, String>? entrega,
+    bool usarCartaoGlobal = false,
+    bool usarCartaoSalvo = false,
+  }) async {
+    final dadosPagador = dados['payer'];
+    final payer = dadosPagador is Map ? dadosPagador : null;
+    final identification = payer?['identification'];
+    final documento = identification is Map
+        ? identification['number']?.toString()
+        : null;
+    final parcelas = int.tryParse('${dados['installments']}');
+    final reservaId = widget.reservaIngressoId;
+    if (reservaId != null) {
+      return apiService.criarCheckoutReservaMercadoPago(
+        reservaId: reservaId,
+        clienteId: clienteId,
+        metodo: metodo,
+        valorTotalConfirmado: valorConfirmado,
+        cardToken: dados['token']?.toString(),
+        paymentMethodId: dados['payment_method_id']?.toString(),
+        issuerId: dados['issuer_id']?.toString(),
+        installments: parcelas ?? 1,
+        payerEmail: payer?['email']?.toString(),
+        payerDocument: documento,
+        deviceId: dados['device_id']?.toString(),
+        usarCartaoGlobal: usarCartaoGlobal,
+        usarCartaoSalvo: usarCartaoSalvo,
+      );
+    }
+    return apiService.pagarMercadoPago(
+      clienteId: clienteId,
+      organizacaoId: widget.loja.organizacaoId,
+      lojaId: widget.loja.id,
+      metodo: metodo,
+      percentualTaxaIngresso: percentualTaxaIngresso,
+      percentualTaxaProduto: percentualTaxaProduto,
+      usarCashback: usarCashback,
+      valorCashback: usarCashback ? cashbackUtilizavel : null,
+      entrega: entrega,
+      cardToken: dados['token']?.toString(),
+      paymentMethodId: dados['payment_method_id']?.toString(),
+      issuerId: dados['issuer_id']?.toString(),
+      installments: parcelas,
+      payerEmail: payer?['email']?.toString(),
+      payerDocument: documento,
+      deviceId: dados['device_id']?.toString(),
+      usarCartaoGlobal: usarCartaoGlobal,
+      usarCartaoSalvo: usarCartaoSalvo,
+    );
+  }
+
+  Future<void> _pagarPrimeiroCartaoMercadoPago({
+    required int clienteId,
+    required String metodo,
+    required double? valorConfirmado,
+    required Map<String, String>? entrega,
+    required Widget Function(Future<bool> Function(Map<String, dynamic>))
+        criarFormulario,
+  }) async {
+    Map<String, dynamic>? resposta;
+    (Object, StackTrace)? falha;
+    var enviado = false;
+    var aprovado = false;
+
+    Future<bool> confirmar(Map<String, dynamic> dados) async {
+      if (enviado || _reservaExpirada) return false;
+      enviado = true;
+      try {
+        resposta = await _enviarCartaoMercadoPago(
+          dados,
+          clienteId: clienteId,
+          metodo: metodo,
+          valorConfirmado: valorConfirmado,
+          entrega: entrega,
+        ).timeout(const Duration(seconds: 45));
+        aprovado = resposta?['status']?.toString().toUpperCase() == 'APPROVED';
+        return aprovado;
+      } catch (erro, stack) {
+        falha = (erro, stack);
+        return false;
+      }
+    }
+
+    final resultado = await Navigator.of(context, rootNavigator: true)
+        .push<Map<String, dynamic>>(
+          MaterialPageRoute(builder: (_) => criarFormulario(confirmar)),
+        );
+    if (falha case (final erro, final stack)) {
+      Error.throwWithStackTrace(erro, stack);
+    }
+    final pagamento = resposta;
+    if (pagamento == null || !mounted) return;
+    if (aprovado) {
+      final token = resultado?['token_para_salvar'] as String?;
+      var salvo = false;
+      if (token != null) {
+        try {
+          await apiService
+              .salvarCartaoGlobal(widget.loja.id, token)
+              .timeout(const Duration(seconds: 10));
+          salvo = true;
+        } catch (_) {
+          // O pagamento já foi aprovado, mesmo que o cartão não seja salvo.
+        }
+      }
+      if (!salvo && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Não foi possível salvar o cartão para próximas compras.'),
+        ));
+      }
+    }
+    await _confirmarMercadoPago(pagamento, clienteId);
+  }
+
   Future<void> _abrirCheckoutMercadoPago({
     required String metodo,
     required int clienteId,
@@ -1391,12 +1510,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (clienteMercadoPagoTeste == null && !salvarNovoCartao) {
         throw Exception('Não foi possível preparar o armazenamento seguro do cartão. Tente novamente.');
       }
-      var dados = await Navigator.of(
-        context,
-        rootNavigator: true,
-      ).push<Map<String, dynamic>>(
-        MaterialPageRoute(
-          builder: (_) => MercadoPagoBrickScreen(
+      Widget formulario(Future<bool> Function(Map<String, dynamic>)? confirmar) =>
+          MercadoPagoBrickScreen(
             publicKey: chaveLojaTeste ?? publicKey,
             amount: valorCheckout,
             payerEmail: perfil['emailcliente']?.toString() ?? '',
@@ -1407,73 +1522,34 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             customerId: clienteMercadoPagoTeste,
             cardIds: cartoesTeste,
             cardDetails: detalhesCartoesTeste,
-            gerarDoisTokens: salvarNovoCartao,
-          ),
-        ),
+            confirmarPrimeiroPagamento: confirmar,
+          );
+      if (salvarNovoCartao) {
+        await _pagarPrimeiroCartaoMercadoPago(
+          clienteId: clienteId,
+          metodo: metodo,
+          valorConfirmado: valorConfirmado,
+          entrega: entrega,
+          criarFormulario: formulario,
+        );
+        return;
+      }
+      final dados = await Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push<Map<String, dynamic>>(
+        MaterialPageRoute(builder: (_) => formulario(null)),
       );
       if (dados == null) return;
-      final tokenParaSalvar = salvarNovoCartao
-          ? (dados['token_para_salvar']?.toString() ?? '')
-          : '';
-      if (salvarNovoCartao && tokenParaSalvar.isEmpty) {
-        throw Exception('Não foi possível preparar o armazenamento do cartão.');
-      }
-      final payer = dados['payer'] is Map
-          ? Map<String, dynamic>.from(dados['payer'] as Map)
-          : <String, dynamic>{};
-      final identification = payer['identification'] is Map
-          ? Map<String, dynamic>.from(payer['identification'] as Map)
-          : <String, dynamic>{};
-      final resposta = widget.reservaIngressoId != null
-          ? await apiService.criarCheckoutReservaMercadoPago(
-              reservaId: widget.reservaIngressoId!,
-              clienteId: clienteId,
-              metodo: metodo,
-              valorTotalConfirmado: valorConfirmado,
-              cardToken: dados['token']?.toString(),
-              paymentMethodId: dados['payment_method_id']?.toString(),
-              issuerId: dados['issuer_id']?.toString(),
-              installments: int.tryParse('${dados['installments']}') ?? 1,
-              payerEmail: payer['email']?.toString(),
-              payerDocument: identification['number']?.toString(),
-              deviceId: dados['device_id']?.toString(),
-              usarCartaoGlobal: clienteMercadoPagoTeste != null && usarCartaoGlobal,
-              usarCartaoSalvo: clienteMercadoPagoTeste != null && !usarCartaoGlobal,
-            )
-          : await apiService.pagarMercadoPago(
-              clienteId: clienteId,
-              organizacaoId: widget.loja.organizacaoId,
-              lojaId: widget.loja.id,
-              metodo: metodo,
-              percentualTaxaIngresso: percentualTaxaIngresso,
-              percentualTaxaProduto: percentualTaxaProduto,
-              usarCashback: usarCashback,
-              valorCashback: usarCashback ? cashbackUtilizavel : null,
-              entrega: entrega,
-              cardToken: dados['token']?.toString(),
-              paymentMethodId: dados['payment_method_id']?.toString(),
-              issuerId: dados['issuer_id']?.toString(),
-              installments: int.tryParse('${dados['installments']}'),
-              usarCartaoSalvo: clienteMercadoPagoTeste != null && !usarCartaoGlobal,
-              usarCartaoGlobal: clienteMercadoPagoTeste != null && usarCartaoGlobal,
-              payerEmail: payer['email']?.toString(),
-              payerDocument: identification['number']?.toString(),
-              deviceId: dados['device_id']?.toString(),
-            );
-      final statusPagamento = (resposta['status'] ?? '').toString().toUpperCase();
-      if (salvarNovoCartao && statusPagamento != 'REJECTED' &&
-          statusPagamento != 'CANCELLED' && statusPagamento != 'CANCELED') {
-        try {
-          await apiService.salvarCartaoGlobal(widget.loja.id, tokenParaSalvar);
-        } catch (_) {
-          // A cobrança já foi enviada. Nunca repita o pagamento se falhar o salvamento.
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Não foi possível salvar o cartão para próximas compras.'),
-            ));
-          }
-        }
-      }
+      final resposta = await _enviarCartaoMercadoPago(
+        dados,
+        clienteId: clienteId,
+        metodo: metodo,
+        valorConfirmado: valorConfirmado,
+        entrega: entrega,
+        usarCartaoGlobal: usarCartaoGlobal,
+        usarCartaoSalvo: !usarCartaoGlobal,
+      );
       await _confirmarMercadoPago(resposta, clienteId);
       return;
     }
@@ -1520,45 +1596,29 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (!usarSalvo && !salvarNovo) {
         throw Exception('Não foi possível preparar o armazenamento seguro do cartão. Tente novamente.');
       }
-      MercadoPagoCardData? tokenizado;
-      String? tokenParaSalvar;
-      String? emailPagamento = perfil['emailcliente']?.toString();
+      final emailPagamento = perfil['emailcliente']?.toString();
       if (salvarNovo) {
-        final dados = await Navigator.of(context, rootNavigator: true)
-            .push<Map<String, dynamic>>(MaterialPageRoute(
-          builder: (_) => MercadoPagoPrimeiroCartaoScreen(
+        await _pagarPrimeiroCartaoMercadoPago(
+          clienteId: clienteId,
+          metodo: metodo,
+          valorConfirmado: valorConfirmado,
+          entrega: entrega,
+          criarFormulario: (confirmar) => MercadoPagoPrimeiroCartaoScreen(
             publicKey: chaveCentral!,
             email: emailPagamento ?? '',
             documento: perfil['nrcpfcliente']?.toString() ?? '',
             tempoReserva: _tempoReservaParaCheckout,
             nomeLoja: widget.loja.nome,
+            confirmarPrimeiroPagamento: confirmar,
           ),
-        ));
-        if (dados == null) return;
-        final payer = dados['payer'] is Map
-            ? Map<String, dynamic>.from(dados['payer'] as Map)
-            : <String, dynamic>{};
-        final identification = payer['identification'] is Map
-            ? Map<String, dynamic>.from(payer['identification'] as Map)
-            : <String, dynamic>{};
-        emailPagamento = payer['email']?.toString();
-        tokenParaSalvar = dados['token_para_salvar']?.toString();
-        if (tokenParaSalvar == null || tokenParaSalvar.isEmpty) {
-          throw Exception('Não foi possível preparar o armazenamento do cartão.');
-        }
-        tokenizado = MercadoPagoCardData(
-          token: dados['token']?.toString() ?? '',
-          paymentMethodId: dados['payment_method_id']?.toString() ?? '',
-          payerDocument: identification['number']?.toString() ?? '',
-          installments: 1,
         );
-      } else {
-        tokenizado = await Navigator.of(context, rootNavigator: true)
-            .push<MercadoPagoCardData>(MaterialPageRoute(
-          builder: (_) => MercadoPagoCartaoSalvoScreen(
-              publicKey: chaveVendedor!, cards: cartoes),
-        ));
+        return;
       }
+      final tokenizado = await Navigator.of(context, rootNavigator: true)
+          .push<MercadoPagoCardData>(MaterialPageRoute(
+        builder: (_) => MercadoPagoCartaoSalvoScreen(
+            publicKey: chaveVendedor!, cards: cartoes),
+      ));
       if (tokenizado == null) return;
       final clienteToken = await authStorage.obterClienteId();
       if (clienteToken == null || clienteToken == 0) {
@@ -1598,19 +1658,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               usarCartaoSalvo: usarSalvo && !cartaoGlobal,
               usarCartaoGlobal: usarSalvo && cartaoGlobal,
             );
-      final statusPagamento = (respostaTransparente['status'] ?? '').toString().toUpperCase();
-      if (tokenParaSalvar != null && statusPagamento != 'REJECTED' &&
-          statusPagamento != 'CANCELLED' && statusPagamento != 'CANCELED') {
-        try {
-          await apiService.salvarCartaoGlobal(widget.loja.id, tokenParaSalvar);
-        } catch (_) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Não foi possível salvar o cartão para próximas compras.'),
-            ));
-          }
-        }
-      }
       await _confirmarMercadoPago(respostaTransparente, clienteToken);
       return;
     }

@@ -1,14 +1,14 @@
 // The payment fields are hosted by Mercado Pago inside the Brick.
-// ignore_for_file: deprecated_member_use, avoid_web_libraries_in_flutter
 import 'dart:async';
 import 'dart:convert';
-import 'dart:html' as html;
 import 'dart:js_interop';
 import 'dart:typed_data';
 import 'dart:ui_web' as ui_web;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:web/web.dart' as web;
+
 import '../../widgets/reserva_tempo_banner.dart';
 import '../../widgets/pagamento_checkout_app_bar.dart';
 import 'mercado_pago_dispositivo_web.dart';
@@ -26,7 +26,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
     this.customerId,
     this.cardIds = const [],
     this.cardDetails = const [],
-    this.gerarDoisTokens = false,
+    this.confirmarPrimeiroPagamento,
   });
   final String publicKey;
   final double amount;
@@ -38,7 +38,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
   final String? customerId;
   final List<String> cardIds;
   final List<Map<String, String>> cardDetails;
-  final bool gerarDoisTokens;
+  final Future<bool> Function(Map<String, dynamic>)? confirmarPrimeiroPagamento;
   @override
   State<MercadoPagoBrickScreen> createState() => _MercadoPagoBrickScreenState();
 }
@@ -46,16 +46,19 @@ class MercadoPagoBrickScreen extends StatefulWidget {
 class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
   late final web.HTMLIFrameElement _frame;
   late final String _viewId;
-  StreamSubscription<html.MessageEvent>? _subscription;
+  StreamSubscription<web.MessageEvent>? _subscription;
   bool _submitted = false;
+  bool _aguardandoPrimeiraCompra = false;
+  Completer<String?>? _tokenDeSalvamento;
 
   @override
   void initState() {
     super.initState();
     _viewId = 'mp-brick-${DateTime.now().microsecondsSinceEpoch}';
-    final channelBytes = Uint8List(16);
-    html.window.crypto!.getRandomValues(channelBytes);
-    final channel = base64UrlEncode(channelBytes);
+    final channelBytes = Uint8List(16).toJS;
+    web.window.crypto.getRandomValues(channelBytes);
+    final channel = base64UrlEncode(channelBytes.toDart);
+    final origem = web.window.location.origin;
     final config = jsonEncode({
       'key': widget.publicKey,
       'amount': widget.amount,
@@ -63,11 +66,11 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       'document': widget.payerDocument.replaceAll(RegExp(r'[^0-9]'), ''),
       'permiteParcelamento': widget.permiteParcelamento,
       'channel': channel,
-      'parentOrigin': html.window.location.origin,
+      'parentOrigin': origem,
       'customerId': widget.customerId,
       'cardIds': widget.cardIds,
       'cards': widget.cardDetails,
-      'gerarDoisTokens': widget.gerarDoisTokens,
+      'primeiraCompra': widget.confirmarPrimeiroPagamento != null,
     }).replaceAll('<', r'\u003c');
     _frame = web.HTMLIFrameElement()
       ..style.border = '0'
@@ -125,7 +128,7 @@ document.addEventListener('click', (event) => {
 async function start() { try {
   const mp = new MercadoPago(cfg.key, {locale:'pt-BR'});
   const usandoCartaoSalvo = !!(cfg.customerId && cfg.cardIds.length);
-  if (cfg.gerarDoisTokens && !usandoCartaoSalvo) {
+  if (cfg.primeiraCompra && !usandoCartaoSalvo) {
     document.getElementById('payer-email-group').hidden = true;
     const container = document.getElementById('cardPaymentBrick_container');
     container.innerHTML = `<form id="primeira-compra" style="margin:16px;display:flex;flex-direction:column;gap:12px;font:16px Arial,sans-serif">
@@ -151,7 +154,9 @@ async function start() { try {
     number.on('binChange', event => { bin = event && event.bin || ''; });
     document.getElementById('primeira-compra').addEventListener('submit', async event => {
       event.preventDefault();
-      const button = event.currentTarget.querySelector('button');
+      const formElement = event.currentTarget;
+      const button = formElement.querySelector('button');
+      if (button.disabled) return;
       const error = document.getElementById('error');
       const cpf = cpfInput.value.replace(/\\D/g, '');
       if (cpf.length !== 11 || !bin) { error.textContent = 'Confira o CPF e o número do cartão.'; return; }
@@ -162,21 +167,45 @@ async function start() { try {
         const method = (methods.results || []).find(item => item.payment_type_id === 'credit_card');
         if (!method || !method.id) throw new Error('Bandeira indisponível');
         const nonPci = {cardholderName:document.getElementById('nome').value.trim(), identificationType:'CPF', identificationNumber:cpf};
-        const first = await mp.fields.createCardToken(nonPci);
-        const second = await mp.fields.createCardToken(nonPci);
-        if (!first || !first.id || !second || !second.id || first.id === second.id) throw new Error('Tokens indisponíveis');
-        const form = {token:first.id, token_para_salvar:second.id, payment_method_id:method.id, installments:1,
+        const pagamento = await mp.fields.createCardToken(nonPci);
+        if (!pagamento || !pagamento.id) throw new Error('Token de pagamento indisponível');
+        const form = {token:pagamento.id, payment_method_id:method.id, installments:1,
           payer:{email:emailCard.value.trim(), identification:{type:'CPF', number:cpf}}};
         const mensagem = await montarMensagemPagamento(form);
+        const salvarAposAprovacao = async event => {
+          if (event.source !== parent || event.origin !== cfg.parentOrigin ||
+              event.data !== 'clubbar-mp-card-approved:' + cfg.channel) return;
+          window.removeEventListener('message', salvarAposAprovacao);
+          let token = null;
+          try {
+            const cartao = await mp.fields.createCardToken(nonPci);
+            if (cartao && cartao.id && cartao.id !== pagamento.id) token = cartao.id;
+          } catch (_) {
+            // O pagamento já foi aprovado. Falhar ao salvar não inicia nova cobrança.
+          }
+          parent.postMessage(JSON.stringify({
+            kind:'clubbar-mp-card-save', channel:cfg.channel, token,
+          }), cfg.parentOrigin);
+        };
+        window.addEventListener('message', salvarAposAprovacao);
         let timer;
         const acknowledge = message => {
           if (message.source !== parent || message.origin !== cfg.parentOrigin || message.data !== 'clubbar-mp-card-received') return;
           clearTimeout(timer); window.removeEventListener('message', acknowledge);
         };
         window.addEventListener('message', acknowledge);
-        timer = setTimeout(() => { window.removeEventListener('message', acknowledge); error.textContent='Não foi possível enviar o cartão. Tente novamente.'; button.disabled=false; }, 8000);
+        timer = setTimeout(() => {
+          window.removeEventListener('message', acknowledge);
+          error.textContent = 'Confira o status da compra antes de tentar novamente.';
+        }, 8000);
+        formElement.inert = true;
+        error.textContent = 'Confirmando pagamento. Aguarde...';
         parent.postMessage(mensagem, cfg.parentOrigin);
-      } catch (_) { error.textContent='Não foi possível validar o cartão. Confira os dados e tente novamente.'; button.disabled=false; }
+      } catch (_) {
+        formElement.inert = false;
+        error.textContent = 'Não foi possível validar o cartão. Confira os dados e tente novamente.';
+        button.disabled = false;
+      }
     });
     return;
   }
@@ -286,33 +315,46 @@ async function start() { try {
 } catch (e) { document.getElementById('error').textContent = 'Não foi possível carregar o formulário. Confira sua conexão.'; } }
 start();
 window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmount(); });
-</script></body></html>'''.toJS;
+</script></body></html>'''
+              .toJS;
     ui_web.platformViewRegistry.registerViewFactory(
       _viewId,
       (int id) => _frame,
     );
-    _subscription = html.window.onMessage.listen((event) async {
-      if (event.data is String &&
-          (event.data as String).contains('clubbar-mp-card') &&
-          event.origin != html.window.location.origin) {
-        debugPrint('Mercado Pago Brick: mensagem recusada por origem');
-      }
-      if (_submitted ||
-          !mounted ||
-          event.origin != html.window.location.origin ||
-          event.data is! String) {
+    _subscription = web.window.onMessage.listen((event) async {
+      final mensagem = event.data;
+      if (!mounted ||
+          event.origin != origem ||
+          event.source != _frame.contentWindow ||
+          mensagem == null ||
+          !mensagem.isA<JSString>()) {
         return;
       }
       try {
-        final message = jsonDecode(event.data as String);
-        if (message is! Map ||
+        final message = jsonDecode((mensagem as JSString).toDart);
+        if (message is! Map || message['channel'] != channel) return;
+        if (message['kind'] == 'clubbar-mp-card-save') {
+          final solicitacao = _tokenDeSalvamento;
+          final token = message['token'];
+          if (solicitacao != null && !solicitacao.isCompleted) {
+            solicitacao.complete(
+              token is String && token.isNotEmpty ? token : null,
+            );
+          }
+          return;
+        }
+        if (_submitted ||
             message['kind'] != 'clubbar-mp-card' ||
-            message['channel'] != channel ||
             message['data'] is! Map) {
           return;
         }
         final data = Map<String, dynamic>.from(message['data'] as Map);
-        if (data['token'] is! String || data['payment_method_id'] is! String) {
+        final tokenPagamento = data['token'];
+        final bandeira = data['payment_method_id'];
+        if (tokenPagamento is! String ||
+            tokenPagamento.isEmpty ||
+            bandeira is! String ||
+            bandeira.isEmpty) {
           debugPrint('Mercado Pago Brick: mensagem com dados incompletos');
           return;
         }
@@ -320,9 +362,11 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
           'Mercado Pago Brick: dados tokenizados recebidos pelo Client',
         );
         _submitted = true;
+        final confirmar = widget.confirmarPrimeiroPagamento;
+        if (confirmar != null) setState(() => _aguardandoPrimeiraCompra = true);
         _frame.contentWindow?.postMessage(
           'clubbar-mp-card-received'.toJS,
-          html.window.location.origin.toJS,
+          origem.toJS,
         );
         final sessaoEnviadaPeloFormulario = data.containsKey('device_id');
         final deviceId = await obterDispositivoMercadoPago(
@@ -330,14 +374,39 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
           idDoSdk: data.remove('device_id'),
           aguardar: !sessaoEnviadaPeloFormulario,
         );
-        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        if (!mounted) return;
+        final rota = ModalRoute.of(context);
+        if (rota == null || !rota.isCurrent) return;
         if (deviceId != null) data['device_id'] = deviceId;
-        Navigator.of(context).pop(data);
+        if (confirmar == null) {
+          Navigator.of(context).pop(data);
+          return;
+        }
+        String? token;
+        if (await confirmar(data) && mounted && rota.isCurrent) {
+          final solicitacao = _tokenDeSalvamento = Completer<String?>();
+          _frame.contentWindow?.postMessage(
+            'clubbar-mp-card-approved:$channel'.toJS,
+            origem.toJS,
+          );
+          token = await solicitacao.future.timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => null,
+          );
+          if (token == tokenPagamento) token = null;
+        }
+        if (mounted && rota.isCurrent) {
+          Navigator.of(context).pop({'token_para_salvar': token});
+        }
       } catch (_) {
         debugPrint(
           'Mercado Pago Brick: falha ao processar mensagem do formulário',
         );
-        return;
+        if (_aguardandoPrimeiraCompra &&
+            mounted &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          Navigator.of(context).pop();
+        }
       }
     });
   }
@@ -345,26 +414,35 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
   @override
   void dispose() {
     _subscription?.cancel();
+    final salvamento = _tokenDeSalvamento;
+    if (salvamento != null && !salvamento.isCompleted) salvamento.complete();
     _frame.remove();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: PagamentoCheckoutAppBar(nomeLoja: widget.nomeLoja, tempoReserva: widget.tempoReserva),
-    body: Column(
-      children: [
-        if (widget.tempoReserva != null)
-          ReservaTempoBanner(tempo: widget.tempoReserva!),
-        Expanded(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: HtmlElementView(viewType: _viewId),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_aguardandoPrimeiraCompra,
+    child: Scaffold(
+      appBar: PagamentoCheckoutAppBar(
+        nomeLoja: widget.nomeLoja,
+        tempoReserva: widget.tempoReserva,
+        mostrarVoltar: !_aguardandoPrimeiraCompra,
+      ),
+      body: Column(
+        children: [
+          if (widget.tempoReserva != null)
+            ReservaTempoBanner(tempo: widget.tempoReserva!),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: HtmlElementView(viewType: _viewId),
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

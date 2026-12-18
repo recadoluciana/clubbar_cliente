@@ -7,8 +7,14 @@ import 'clubbar_app_bar.dart';
 class PagamentoCheckoutAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String nomeLoja;
   final ValueListenable<Duration>? tempoReserva;
+  final bool mostrarVoltar;
 
-  const PagamentoCheckoutAppBar({super.key, this.nomeLoja = '', this.tempoReserva});
+  const PagamentoCheckoutAppBar({
+    super.key,
+    this.nomeLoja = '',
+    this.tempoReserva,
+    this.mostrarVoltar = true,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(58);
@@ -16,7 +22,7 @@ class PagamentoCheckoutAppBar extends StatelessWidget implements PreferredSizeWi
   @override
   Widget build(BuildContext context) => ClubbarAppBar(
     titulo: nomeLoja.trim().isEmpty ? 'Pagamento com cartão' : 'Pagamento - ${nomeLoja.trim()}',
-    mostrarVoltar: true,
+    mostrarVoltar: mostrarVoltar,
     mostrarSessao: false,
     actions: [
       if (tempoReserva != null)

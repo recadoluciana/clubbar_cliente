@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,7 @@ class MercadoPagoPrimeiroCartaoScreen extends StatefulWidget {
     required this.email,
     required this.documento,
     required this.nomeLoja,
+    required this.confirmarPrimeiroPagamento,
     this.tempoReserva,
   });
 
@@ -22,6 +24,7 @@ class MercadoPagoPrimeiroCartaoScreen extends StatefulWidget {
   final String email;
   final String documento;
   final String nomeLoja;
+  final Future<bool> Function(Map<String, dynamic>) confirmarPrimeiroPagamento;
   final ValueListenable<Duration>? tempoReserva;
 
   @override
@@ -33,6 +36,60 @@ class _MercadoPagoPrimeiroCartaoScreenState
     extends State<MercadoPagoPrimeiroCartaoScreen> {
   WebViewController? _controller;
   bool _recebido = false;
+  Completer<String?>? _tokenDeSalvamento;
+
+  Future<void> _receberMensagem(JavaScriptMessage message) async {
+    if (!mounted) return;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(message.message);
+    } on FormatException {
+      return;
+    }
+    if (decoded is! Map<String, dynamic>) return;
+    final token = decoded['token'];
+    if (decoded['kind'] == 'salvamento') {
+      final solicitacao = _tokenDeSalvamento;
+      if (solicitacao != null && !solicitacao.isCompleted) {
+        solicitacao.complete(
+          token is String && token.isNotEmpty ? token : null,
+        );
+      }
+      return;
+    }
+    final bandeira = decoded['payment_method_id'];
+    final rota = ModalRoute.of(context);
+    if (_recebido ||
+        decoded['kind'] != 'pagamento' ||
+        token is! String ||
+        token.isEmpty ||
+        bandeira is! String ||
+        bandeira.isEmpty ||
+        rota == null ||
+        !rota.isCurrent) {
+      return;
+    }
+    setState(() => _recebido = true);
+    String? tokenParaSalvar;
+    if (await widget.confirmarPrimeiroPagamento(decoded) &&
+        mounted &&
+        rota.isCurrent) {
+      final solicitacao = _tokenDeSalvamento = Completer<String?>();
+      final controller = _controller!;
+      try {
+        tokenParaSalvar = await controller
+            .runJavaScript('void window.clubbarSalvarCartaoAprovado?.()')
+            .then((_) => solicitacao.future)
+            .timeout(const Duration(seconds: 10));
+      } catch (_) {
+        // A confirmação da compra prossegue quando o salvamento falha.
+      }
+      if (tokenParaSalvar == token) tokenParaSalvar = null;
+    }
+    if (mounted && rota.isCurrent) {
+      Navigator.of(context).pop({'token_para_salvar': tokenParaSalvar});
+    }
+  }
 
   @override
   void initState() {
@@ -44,37 +101,23 @@ class _MercadoPagoPrimeiroCartaoScreenState
     }).replaceAll('<', r'\u003c');
     try {
       _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..addJavaScriptChannel('ClubbarCartao', onMessageReceived: (message) {
-        if (_recebido || !mounted) return;
-        try {
-          final decoded = jsonDecode(message.message);
-          if (decoded is! Map) return;
-          final data = Map<String, dynamic>.from(decoded);
-          if (data['token'] is! String ||
-              data['token_para_salvar'] is! String ||
-              data['payment_method_id'] is! String) {
-            return;
-          }
-          if ((data['token'] as String).isEmpty ||
-              (data['token_para_salvar'] as String).isEmpty ||
-              data['token'] == data['token_para_salvar']) {
-            return;
-          }
-          _recebido = true;
-          Navigator.of(context).pop(data);
-        } catch (_) {
-          // Mensagens inválidas nunca iniciam pagamentos.
-        }
-      })
-      ..setNavigationDelegate(NavigationDelegate(
-        onNavigationRequest: (request) => request.isMainFrame &&
-                request.url != 'about:blank' &&
-                request.url != 'https://app.clubbar.com.br/'
-            ? NavigationDecision.prevent
-            : NavigationDecision.navigate,
-      ))
-      ..loadHtmlString('''<!doctype html><html><head>
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..addJavaScriptChannel(
+          'ClubbarCartao',
+          onMessageReceived: _receberMensagem,
+        )
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onNavigationRequest: (request) =>
+                request.isMainFrame &&
+                    request.url != 'about:blank' &&
+                    request.url != 'https://app.clubbar.com.br/'
+                ? NavigationDecision.prevent
+                : NavigationDecision.navigate,
+          ),
+        )
+        ..loadHtmlString(
+          '''<!doctype html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://sdk.mercadopago.com/js/v2"></script>
 <style>body{font:16px Arial,sans-serif}form{margin:16px;display:flex;flex-direction:column;gap:12px}
@@ -97,7 +140,8 @@ mp.fields.create('expirationDate',{placeholder:'MM/AA'}).mount('validade');
 mp.fields.create('securityCode',{placeholder:'CVV'}).mount('seguranca');let bin='';
 numero.on('binChange',event=>{bin=event&&event.bin||''});
 document.getElementById('cartao').addEventListener('submit',async event=>{
-event.preventDefault();const button=event.currentTarget.querySelector('button');
+event.preventDefault();const formulario=event.currentTarget;const button=formulario.querySelector('button');
+if(button.disabled)return;
 const cpf=document.getElementById('cpf').value.replace(/\\D/g,'');
 if(cpf.length!==11||!bin){erro.textContent='Confira o CPF e o número do cartão.';return}
 button.disabled=true;erro.textContent='Validando cartão. Aguarde...';
@@ -105,12 +149,24 @@ try{const methods=await mp.getPaymentMethods({bin});
 const method=(methods.results||[]).find(item=>item.payment_type_id==='credit_card');
 if(!method||!method.id)throw Error('Bandeira indisponível');
 const dados={cardholderName:document.getElementById('nome').value.trim(),identificationType:'CPF',identificationNumber:cpf};
-const primeiro=await mp.fields.createCardToken(dados);const segundo=await mp.fields.createCardToken(dados);
-if(!primeiro||!primeiro.id||!segundo||!segundo.id||primeiro.id===segundo.id)throw Error('Tokens indisponíveis');
-ClubbarCartao.postMessage(JSON.stringify({token:primeiro.id,token_para_salvar:segundo.id,payment_method_id:method.id,installments:1,payer:{email:document.getElementById('email').value.trim(),identification:{type:'CPF',number:cpf}}}));
-}catch(_){erro.textContent='Não foi possível validar o cartão. Confira os dados e tente novamente.';button.disabled=false}
+const pagamento = await mp.fields.createCardToken(dados);
+if (!pagamento?.id) throw Error('Token de pagamento indisponível');
+window.clubbarSalvarCartaoAprovado = async () => {
+  window.clubbarSalvarCartaoAprovado = null;
+  let token = null;
+  try {
+    const salvamento = await mp.fields.createCardToken(dados);
+    if (salvamento?.id && salvamento.id !== pagamento.id) token = salvamento.id;
+  } catch (_) {}
+  ClubbarCartao.postMessage(JSON.stringify({kind:'salvamento', token}));
+};
+erro.textContent = 'Confirmando pagamento. Aguarde...';
+formulario.inert = true;
+ClubbarCartao.postMessage(JSON.stringify({kind:'pagamento',token:pagamento.id,payment_method_id:method.id,installments:1,payer:{email:document.getElementById('email').value.trim(),identification:{type:'CPF',number:cpf}}}));
+}catch(_){formulario.inert=false;erro.textContent='Não foi possível validar o cartão. Confira os dados e tente novamente.';button.disabled=false}
 });}catch(_){erro.textContent='Não foi possível carregar o formulário de cartão.'}</script></body></html>''',
-          baseUrl: 'https://app.clubbar.com.br/');
+          baseUrl: 'https://app.clubbar.com.br/',
+        );
     } catch (_) {
       // Algumas plataformas não possuem uma implementação de WebView.
       _controller = null;
@@ -118,17 +174,36 @@ ClubbarCartao.postMessage(JSON.stringify({token:primeiro.id,token_para_salvar:se
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: PagamentoCheckoutAppBar(
-            nomeLoja: widget.nomeLoja, tempoReserva: widget.tempoReserva),
-        body: Column(children: [
+  void dispose() {
+    final solicitacao = _tokenDeSalvamento;
+    if (solicitacao != null && !solicitacao.isCompleted) solicitacao.complete();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_recebido,
+    child: Scaffold(
+      appBar: PagamentoCheckoutAppBar(
+        nomeLoja: widget.nomeLoja,
+        tempoReserva: widget.tempoReserva,
+        mostrarVoltar: !_recebido,
+      ),
+      body: Column(
+        children: [
           if (widget.tempoReserva != null)
             ReservaTempoBanner(tempo: widget.tempoReserva!),
           Expanded(
             child: _controller == null
-                ? const Center(child: Text('Pagamento com cartão indisponível neste dispositivo.'))
+                ? const Center(
+                    child: Text(
+                      'Pagamento com cartão indisponível neste dispositivo.',
+                    ),
+                  )
                 : WebViewWidget(controller: _controller!),
           ),
-        ]),
-      );
+        ],
+      ),
+    ),
+  );
 }
