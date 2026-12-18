@@ -1,0 +1,148 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const fonte = fs.readFileSync(path.join(
+  __dirname, '../lib/screens/pagamento/mercado_pago_brick_web.dart',
+), 'utf8');
+const encontrado = fonte.match(/<script>\r?\n(const cfg = \$config;[\s\S]*?)<\/script>/);
+assert.ok(encontrado, 'O código do iframe precisa estar disponível para o teste');
+const script = encontrado[1].replaceAll('\\\\', '\\').replaceAll('\\$', '$');
+
+function formulario(modo, sessao) {
+  const origem = 'https://checkout.example';
+  const callbacks = {};
+  const elementos = new Map();
+  const mensagens = [];
+  const confirmacoes = new Set();
+  let tokens = 0;
+  let leituras = 0;
+
+  function elemento(tipo) {
+    return {
+      tipo, value: tipo === 'select' ? 'cartao-salvo' : '',
+      style: {}, textContent: '', hidden: false, eventos: {},
+      addEventListener(evento, fn) { this.eventos[evento] = fn; },
+      append() {},
+      appendChild(filho) { if (filho.tipo === 'form') this.formulario = filho; },
+      checkValidity() { return true; },
+      reportValidity() { return true; },
+    };
+  }
+
+  const document = {
+    head: elemento('head'),
+    createElement: elemento,
+    addEventListener() {},
+    getElementById(id) {
+      if (!elementos.has(id)) elementos.set(id, elemento(id));
+      return elementos.get(id);
+    },
+  };
+  const window = {
+    addEventListener(nome, fn) {
+      if (nome === 'message') confirmacoes.add(fn);
+    },
+    removeEventListener(nome, fn) {
+      if (nome === 'message') confirmacoes.delete(fn);
+    },
+  };
+  const parent = {
+    get location() { throw Error('O iframe tentou ler a localização do pai'); },
+    postMessage(serializado, destino) {
+      assert.equal(destino, origem);
+      mensagens.push(JSON.parse(serializado));
+      queueMicrotask(() => {
+        for (const confirmar of confirmacoes) {
+          confirmar({ source: parent, origin: origem, data: 'clubbar-mp-card-received' });
+        }
+      });
+    },
+  };
+  class MercadoPago {
+    fields = {
+      create: () => ({ mount() {}, on(_, fn) { fn({ bin: '123456' }); } }),
+      createCardToken: async () => ({ id: 'token-ficticio-' + ++tokens }),
+    };
+    async getPaymentMethods() {
+      return { results: [{ id: 'visa', payment_type_id: 'credit_card' }] };
+    }
+    bricks() {
+      return {
+        create: async (_, __, cfg) => Object.assign(callbacks, cfg.callbacks),
+      };
+    }
+  }
+  const cfg = {
+    parentOrigin: origem, channel: 'canal-ficticio', email: 'comprador@example.test',
+    document: '12345678900', amount: 10, key: 'chave-ficticia',
+    cards: [{ id: 'cartao-salvo', bandeira: 'visa', final: '0000' }],
+    cardIds: modo === 'salvo' ? ['cartao-salvo'] : [],
+    customerId: modo === 'salvo' ? 'cliente-ficticio' : null,
+    gerarDoisTokens: modo === 'novo',
+  };
+  const contexto = {
+    document, window, parent, MercadoPago,
+    console: { info() {}, warn() {} },
+    setTimeout(fn, tempo) {
+      if (tempo === 100) {
+        queueMicrotask(() => {
+          leituras++;
+          if (leituras === 2 && sessao !== undefined) {
+            window.MP_DEVICE_SESSION_ID = sessao;
+          }
+          fn();
+        });
+      }
+      return 1;
+    },
+    clearTimeout() {},
+  };
+  vm.runInNewContext(script.replace('$config', JSON.stringify(cfg)), contexto);
+
+  return {
+    mensagens,
+    async enviar() {
+      if (modo === 'novo') {
+        document.getElementById('nome').value = 'Comprador Teste';
+        await document.getElementById('primeira-compra').eventos.submit({
+          currentTarget: { querySelector: () => elemento('button') },
+          preventDefault() {},
+        });
+      } else if (modo === 'salvo') {
+        // O formulário salvo é criado dentro do contêiner pelo checkout.
+        const card = document.getElementById('cardPaymentBrick_container');
+        await card.formulario.eventos.submit({ preventDefault() {} });
+      } else {
+        await callbacks.onSubmit({ formData: { token: 'token-do-brick', payment_method_id: 'visa' } });
+      }
+    },
+    tokens: () => tokens,
+    leituras: () => leituras,
+  };
+}
+
+for (const modo of ['novo', 'salvo', 'brick']) {
+  test('leva o identificador do iframe ao pagamento com cartão ' + modo, async () => {
+    const tela = formulario(modo, ' sessao-ficticia-do-iframe ');
+    await tela.enviar();
+    assert.equal(tela.mensagens.length, 1);
+    const [mensagem] = tela.mensagens;
+    assert.equal(mensagem.kind, 'clubbar-mp-card');
+    assert.equal(mensagem.channel, 'canal-ficticio');
+    assert.equal(mensagem.data.device_id, 'sessao-ficticia-do-iframe');
+    assert.equal(tela.leituras(), 2);
+    assert.equal(tela.tokens(), modo === 'novo' ? 2 : modo === 'salvo' ? 1 : 0);
+  });
+}
+
+test('omite um identificador inválido após a espera e envia um único token de cobrança', async () => {
+  const tela = formulario('novo', 'sessao\r\ninvalida');
+  await tela.enviar();
+  assert.equal(tela.mensagens.length, 1);
+  assert.equal(tela.mensagens[0].data.device_id, null);
+  assert.equal(tela.leituras(), 8);
+  assert.equal(tela.tokens(), 2);
+});
