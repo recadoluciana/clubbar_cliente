@@ -3,12 +3,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:html' as html;
+import 'dart:js_interop';
 import 'dart:typed_data';
 import 'dart:ui_web' as ui_web;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:web/web.dart' as web;
 import '../../widgets/reserva_tempo_banner.dart';
 import '../../widgets/pagamento_checkout_app_bar.dart';
+import 'mercado_pago_dispositivo_web.dart';
 
 class MercadoPagoBrickScreen extends StatefulWidget {
   const MercadoPagoBrickScreen({
@@ -41,7 +44,7 @@ class MercadoPagoBrickScreen extends StatefulWidget {
 }
 
 class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
-  late final html.IFrameElement _frame;
+  late final web.HTMLIFrameElement _frame;
   late final String _viewId;
   StreamSubscription<html.MessageEvent>? _subscription;
   bool _submitted = false;
@@ -65,7 +68,7 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       'cards': widget.cardDetails,
       'gerarDoisTokens': widget.gerarDoisTokens,
     }).replaceAll('<', r'\u003c');
-    _frame = html.IFrameElement()
+    _frame = web.HTMLIFrameElement()
       ..style.border = '0'
       ..style.width = '100%'
       ..style.height = '100%'
@@ -253,12 +256,12 @@ async function start() { try {
 } catch (e) { document.getElementById('error').textContent = 'Não foi possível carregar o formulário. Confira sua conexão.'; } }
 start();
 window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmount(); });
-</script></body></html>''';
+</script></body></html>'''.toJS;
     ui_web.platformViewRegistry.registerViewFactory(
       _viewId,
       (int id) => _frame,
     );
-    _subscription = html.window.onMessage.listen((event) {
+    _subscription = html.window.onMessage.listen((event) async {
       if (event.data is String &&
           (event.data as String).contains('clubbar-mp-card') &&
           event.origin != html.window.location.origin) {
@@ -288,9 +291,16 @@ window.addEventListener('pagehide', () => { if (window.brick) window.brick.unmou
         );
         _submitted = true;
         _frame.contentWindow?.postMessage(
-          'clubbar-mp-card-received',
-          html.window.location.origin,
+          'clubbar-mp-card-received'.toJS,
+          html.window.location.origin.toJS,
         );
+        final deviceId = await obterDispositivoMercadoPago(
+          _frame,
+          cartaoSalvo: widget.customerId != null && widget.cardIds.isNotEmpty,
+          idDoSdk: data.remove('device_id'),
+        );
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        if (deviceId != null) data['device_id'] = deviceId;
         Navigator.of(context).pop(data);
       } catch (_) {
         debugPrint(
