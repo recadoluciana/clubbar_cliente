@@ -9,7 +9,6 @@ import '../core/theme/app_colors.dart';
 
 class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? titulo;
-  final String? subtitulo;
   final IconData? iconeTitulo;
   final Color corIconeTitulo;
   final String? imagemTituloAsset;
@@ -27,6 +26,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool mostrarPerfil;
   final VoidCallback? onPerfilTap;
   final bool mostrarIconeSessao;
+  final double? larguraMaximaNomeSessao;
   final bool logoAlinhadaEsquerda;
   final Widget? logoEsquerda;
   final bool mostrarLogo;
@@ -37,7 +37,6 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   const ClubbarAppBar({
     super.key,
     this.titulo,
-    this.subtitulo,
     this.iconeTitulo,
     this.corIconeTitulo = Colors.white,
     this.imagemTituloAsset,
@@ -55,6 +54,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.mostrarPerfil = true,
     this.onPerfilTap,
     this.mostrarIconeSessao = true,
+    this.larguraMaximaNomeSessao,
     this.logoAlinhadaEsquerda = false,
     this.logoEsquerda,
     this.mostrarLogo = true,
@@ -151,11 +151,12 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
           if (!mostrarPerfil) return const SizedBox.shrink();
           final nome = ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: logoAlinhadaEsquerda
-                  ? (MediaQuery.sizeOf(context).width - 220).clamp(60.0, 180.0)
-                  : mostrarHome && MediaQuery.sizeOf(context).width < 420
-                  ? 64
-                  : 80,
+              maxWidth: larguraMaximaNomeSessao ??
+                  (logoAlinhadaEsquerda
+                      ? (MediaQuery.sizeOf(context).width - 220).clamp(60.0, 180.0)
+                      : mostrarHome && MediaQuery.sizeOf(context).width < 420
+                      ? 64
+                      : 80),
             ),
             child: Text(
               _primeiroNome(sessao?.nome ?? ''),
@@ -222,35 +223,16 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     ),
   );
 
-  Widget _textoTitulo() {
-    final principal = Text(
-      titulo!,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 17,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-    final linhaSecundaria = subtitulo?.trim();
-    if (linhaSecundaria == null || linhaSecundaria.isEmpty) return principal;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: tituloAlinhadoEsquerda
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
-      children: [
-        principal,
-        Text(
-          linhaSecundaria,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Colors.white70, fontSize: 13),
-        ),
-      ],
-    );
-  }
+  Widget _textoTitulo() => Text(
+    titulo!,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(
+      color: Colors.white,
+      fontSize: 17,
+      fontWeight: FontWeight.w800,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

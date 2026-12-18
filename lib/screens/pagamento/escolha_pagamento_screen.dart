@@ -2470,9 +2470,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               }),
             ),
       appBar: ClubbarAppBar(
-        titulo: 'Pagamento',
-        subtitulo: widget.loja.nome,
+        titulo: widget.loja.nome,
         tituloAlinhadoEsquerda: true,
+        larguraMaximaNomeSessao:
+            (MediaQuery.sizeOf(context).width * 0.34).clamp(80.0, 160.0),
         actions: [
           if (widget.reservaIngressoId != null && _reservaExpiracaoAtual != null)
             Padding(
