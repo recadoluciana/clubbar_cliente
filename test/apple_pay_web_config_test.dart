@@ -54,9 +54,9 @@ void main() {
     },
   );
 
-  test('piloto web limita o total a cinco reais', () {
-    expect(AppConfig.valorApplePayPermitido(5, api: api), isTrue);
-    for (final valor in [0.0, 4.99, 5.01, 10.0, double.nan, double.infinity]) {
+  test('piloto web limita o total a dez reais', () {
+    expect(AppConfig.valorApplePayPermitido(10, api: api), isTrue);
+    for (final valor in [0.0, 5.0, 9.99, 10.01, double.nan, double.infinity]) {
       expect(AppConfig.valorApplePayPermitido(valor, api: api), isFalse);
     }
     expect(AppConfig.valorApplePayPermitido(10, api: devApi), isTrue);

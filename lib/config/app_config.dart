@@ -121,7 +121,7 @@ class AppConfig {
   static bool valorApplePayPermitido(double valor, {String? api}) =>
       valor.isFinite &&
       valor > 0 &&
-      ((api ?? apiBaseUrl) == _apiDesenvolvimento || valor == 5.0);
+      ((api ?? apiBaseUrl) == _apiDesenvolvimento || valor == 10.0);
 
   static String _removerBarraFinal(String valor) {
     var resultado = valor;
