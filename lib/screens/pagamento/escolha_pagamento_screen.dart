@@ -1429,6 +1429,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               installments: int.tryParse('${dados['installments']}') ?? 1,
               payerEmail: payer['email']?.toString(),
               payerDocument: identification['number']?.toString(),
+              deviceId: dados['device_id']?.toString(),
               usarCartaoGlobal: clienteMercadoPagoTeste != null && usarCartaoGlobal,
               usarCartaoSalvo: clienteMercadoPagoTeste != null && !usarCartaoGlobal,
             )
@@ -1450,6 +1451,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               usarCartaoGlobal: clienteMercadoPagoTeste != null && usarCartaoGlobal,
               payerEmail: payer['email']?.toString(),
               payerDocument: identification['number']?.toString(),
+              deviceId: dados['device_id']?.toString(),
             );
       final statusPagamento = (resposta['status'] ?? '').toString().toUpperCase();
       if (salvarNovoCartao && statusPagamento != 'REJECTED' &&
