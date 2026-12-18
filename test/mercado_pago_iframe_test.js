@@ -11,7 +11,7 @@ const encontrado = fonte.match(/<script>\r?\n(const cfg = \$config;[\s\S]*?)<\/s
 assert.ok(encontrado, 'O código do iframe precisa estar disponível para o teste');
 const script = encontrado[1].replaceAll('\\\\', '\\').replaceAll('\\$', '$');
 
-function formulario(modo, sessao) {
+function formulario(modo, sessao, { falharSalvamento = false } = {}) {
   const origem = 'https://checkout.example';
   const callbacks = {};
   const elementos = new Map();
@@ -64,7 +64,11 @@ function formulario(modo, sessao) {
   class MercadoPago {
     fields = {
       create: () => ({ mount() {}, on(_, fn) { fn({ bin: '123456' }); } }),
-      createCardToken: async () => ({ id: 'token-ficticio-' + ++tokens }),
+      createCardToken: async () => {
+        tokens++;
+        if (tokens === 2 && falharSalvamento) throw Error('Falha na tokenização');
+        return { id: 'token-ficticio-' + tokens };
+      },
     };
     async getPaymentMethods() {
       return { results: [{ id: 'visa', payment_type_id: 'credit_card' }] };
@@ -81,7 +85,7 @@ function formulario(modo, sessao) {
     cards: [{ id: 'cartao-salvo', bandeira: 'visa', final: '0000' }],
     cardIds: modo === 'salvo' ? ['cartao-salvo'] : [],
     customerId: modo === 'salvo' ? 'cliente-ficticio' : null,
-    gerarDoisTokens: modo === 'novo',
+    primeiraCompra: modo === 'novo',
   };
   const contexto = {
     document, window, parent, MercadoPago,
@@ -101,6 +105,7 @@ function formulario(modo, sessao) {
     clearTimeout() {},
   };
   vm.runInNewContext(script.replace('$config', JSON.stringify(cfg)), contexto);
+  const botaoPagar = elemento('button');
 
   return {
     mensagens,
@@ -108,7 +113,7 @@ function formulario(modo, sessao) {
       if (modo === 'novo') {
         document.getElementById('nome').value = 'Comprador Teste';
         await document.getElementById('primeira-compra').eventos.submit({
-          currentTarget: { querySelector: () => elemento('button') },
+          currentTarget: { querySelector: () => botaoPagar },
           preventDefault() {},
         });
       } else if (modo === 'salvo') {
@@ -118,6 +123,14 @@ function formulario(modo, sessao) {
       } else {
         await callbacks.onSubmit({ formData: { token: 'token-do-brick', payment_method_id: 'visa' } });
       }
+    },
+    async aprovar(alteracoes = {}) {
+      await Promise.all([...confirmacoes].map(callback => callback({
+        source: parent,
+        origin: origem,
+        data: 'clubbar-mp-card-approved:canal-ficticio',
+        ...alteracoes,
+      })));
     },
     tokens: () => tokens,
     leituras: () => leituras,
@@ -134,7 +147,7 @@ for (const modo of ['novo', 'salvo', 'brick']) {
     assert.equal(mensagem.channel, 'canal-ficticio');
     assert.equal(mensagem.data.device_id, 'sessao-ficticia-do-iframe');
     assert.equal(tela.leituras(), 2);
-    assert.equal(tela.tokens(), modo === 'novo' ? 2 : modo === 'salvo' ? 1 : 0);
+    assert.equal(tela.tokens(), modo === 'brick' ? 0 : 1);
   });
 }
 
@@ -144,5 +157,85 @@ test('omite um identificador inválido após a espera e envia um único token de
   assert.equal(tela.mensagens.length, 1);
   assert.equal(tela.mensagens[0].data.device_id, null);
   assert.equal(tela.leituras(), 8);
+  assert.equal(tela.tokens(), 1);
+});
+
+test('tokeniza o cartão para salvar uma única vez após a aprovação do checkout', async () => {
+  const tela = formulario('novo', 'sessao-ficticia');
+  await Promise.all([tela.enviar(), tela.enviar()]);
+  assert.equal(tela.tokens(), 1);
+  assert.equal(tela.mensagens.length, 1);
+  assert.equal(tela.mensagens[0].data.token, 'token-ficticio-1');
+  assert.equal('token_para_salvar' in tela.mensagens[0].data, false);
+  await tela.aprovar({ source: {} });
+  await tela.aprovar({ origin: 'https://outra-origem.example' });
+  await tela.aprovar({ data: 'clubbar-mp-card-approved:outro-canal' });
+  assert.equal(tela.tokens(), 1);
+  await Promise.all([tela.aprovar(), tela.aprovar()]);
   assert.equal(tela.tokens(), 2);
+  assert.deepEqual(tela.mensagens[1], {
+    kind: 'clubbar-mp-card-save', channel: 'canal-ficticio', token: 'token-ficticio-2',
+  });
+  assert.equal(tela.mensagens.length, 2);
+});
+
+test('reporta falha na segunda tokenização sem reenviar a cobrança', async () => {
+  const tela = formulario('novo', 'sessao-ficticia', { falharSalvamento: true });
+  await tela.enviar();
+  await tela.aprovar();
+  assert.equal(tela.tokens(), 2);
+  assert.deepEqual(tela.mensagens.map(({ kind }) => kind), [
+    'clubbar-mp-card', 'clubbar-mp-card-save',
+  ]);
+  assert.equal(tela.mensagens[1].token, null);
+});
+
+test('o formulário móvel solicita o token de salvamento só após confirmação', async () => {
+  const fonteMovel = fs.readFileSync(path.join(
+    __dirname, '../lib/screens/pagamento/mercado_pago_primeiro_cartao_screen.dart',
+  ), 'utf8');
+  const scriptMovel = fonteMovel.match(/<script>(const cfg=\$config;[\s\S]*?)<\/script>/)[1];
+  const mensagens = [];
+  const campos = new Map();
+  const botao = { disabled: false };
+  const form = {
+    addEventListener(_, fn) { this.enviar = fn; },
+    querySelector: () => botao,
+  };
+  const window = {};
+  let tokens = 0;
+  class MercadoPago {
+    fields = {
+      create: () => ({ mount() {}, on(_, fn) { fn({ bin: '123456' }); } }),
+      createCardToken: async () => ({ id: 'token-movel-' + ++tokens }),
+    };
+    async getPaymentMethods() {
+      return { results: [{ id: 'visa', payment_type_id: 'credit_card' }] };
+    }
+  }
+  vm.runInNewContext(
+    scriptMovel.replaceAll('\\\\', '\\').replace('$config', JSON.stringify({
+      key: 'chave-ficticia', email: 'comprador@example.test', document: '12345678900',
+    })),
+    {
+      window,
+      MercadoPago,
+      ClubbarCartao: { postMessage: data => mensagens.push(JSON.parse(data)) },
+      document: {
+        getElementById(id) {
+          if (id === 'cartao') return form;
+          if (!campos.has(id)) campos.set(id, { value: 'Comprador Teste' });
+          return campos.get(id);
+        },
+      },
+    },
+  );
+  await form.enviar({ currentTarget: form, preventDefault() {} });
+  assert.equal(tokens, 1);
+  assert.deepEqual(mensagens.map(({ kind }) => kind), ['pagamento']);
+  assert.equal(mensagens[0].token, 'token-movel-1');
+  await window.clubbarSalvarCartaoAprovado();
+  assert.equal(window.clubbarSalvarCartaoAprovado, null);
+  assert.equal(tokens, 2);
+  assert.deepEqual(mensagens[1], { kind: 'salvamento', token: 'token-movel-2' });
 });
