@@ -10,8 +10,11 @@ const fonte = fs.readFileSync(path.join(
 const encontrado = fonte.match(/<script>\r?\n(const cfg = \$config;[\s\S]*?)<\/script>/);
 assert.ok(encontrado, 'O código do iframe precisa estar disponível para o teste');
 const script = encontrado[1].replaceAll('\\\\', '\\').replaceAll('\\$', '$');
+const emissorJs = fs.readFileSync(path.join(
+  __dirname, '../lib/screens/pagamento/mercado_pago_emissor_js.dart',
+), 'utf8').split("'''")[1];
 
-function formulario(modo, sessao, { falharSalvamento = false } = {}) {
+function formulario(modo, sessao, { falharSalvamento = false, emissores } = {}) {
   const origem = 'https://checkout.example';
   const callbacks = {};
   const elementos = new Map();
@@ -19,6 +22,7 @@ function formulario(modo, sessao, { falharSalvamento = false } = {}) {
   const confirmacoes = new Set();
   let tokens = 0;
   let leituras = 0;
+  let consultasEmissor = 0;
 
   function elemento(tipo) {
     return {
@@ -27,6 +31,8 @@ function formulario(modo, sessao, { falharSalvamento = false } = {}) {
       addEventListener(evento, fn) { this.eventos[evento] = fn; },
       append() {},
       appendChild(filho) { if (filho.tipo === 'form') this.formulario = filho; },
+      replaceChildren() { this.value = ''; },
+      focus() {},
       checkValidity() { return true; },
       reportValidity() { return true; },
     };
@@ -71,7 +77,16 @@ function formulario(modo, sessao, { falharSalvamento = false } = {}) {
       },
     };
     async getPaymentMethods() {
-      return { results: [{ id: 'visa', payment_type_id: 'credit_card' }] };
+      return { results: [{
+        id: 'visa', payment_type_id: 'credit_card', issuer: { id: 12 },
+        additional_info_needed: emissores ? ['issuer_id'] : [],
+      }] };
+    }
+    async getIssuers(dados) {
+      consultasEmissor++;
+      assert.equal(dados.paymentMethodId, 'visa');
+      assert.equal(dados.bin, '123456');
+      return emissores;
     }
     bricks() {
       return {
@@ -82,7 +97,7 @@ function formulario(modo, sessao, { falharSalvamento = false } = {}) {
   const cfg = {
     parentOrigin: origem, channel: 'canal-ficticio', email: 'comprador@example.test',
     document: '12345678900', amount: 10, key: 'chave-ficticia',
-    cards: [{ id: 'cartao-salvo', bandeira: 'visa', final: '0000' }],
+    cards: [{ id: 'cartao-salvo', bandeira: 'visa', final: '0000', issuer_id: '24' }],
     cardIds: modo === 'salvo' ? ['cartao-salvo'] : [],
     customerId: modo === 'salvo' ? 'cliente-ficticio' : null,
     primeiraCompra: modo === 'novo',
@@ -104,7 +119,10 @@ function formulario(modo, sessao, { falharSalvamento = false } = {}) {
     },
     clearTimeout() {},
   };
-  vm.runInNewContext(script.replace('$config', JSON.stringify(cfg)), contexto);
+  vm.runInNewContext(
+    script.replace('$config', JSON.stringify(cfg)).replace('$mercadoPagoEmissorJs', () => emissorJs),
+    contexto,
+  );
   const botaoPagar = elemento('button');
 
   return {
@@ -134,6 +152,8 @@ function formulario(modo, sessao, { falharSalvamento = false } = {}) {
     },
     tokens: () => tokens,
     leituras: () => leituras,
+    consultasEmissor: () => consultasEmissor,
+    selecionarEmissor: id => { document.getElementById('emissor').value = id; },
   };
 }
 
@@ -146,6 +166,8 @@ for (const modo of ['novo', 'salvo', 'brick']) {
     assert.equal(mensagem.kind, 'clubbar-mp-card');
     assert.equal(mensagem.channel, 'canal-ficticio');
     assert.equal(mensagem.data.device_id, 'sessao-ficticia-do-iframe');
+    assert.equal(mensagem.data.issuer_id, { novo: '12', salvo: '24' }[modo]);
+    assert.equal(tela.consultasEmissor(), 0);
     assert.equal(tela.leituras(), 2);
     assert.equal(tela.tokens(), modo === 'brick' ? 0 : 1);
   });
@@ -158,6 +180,28 @@ test('omite um identificador inválido após a espera e envia um único token de
   assert.equal(tela.mensagens[0].data.device_id, null);
   assert.equal(tela.leituras(), 8);
   assert.equal(tela.tokens(), 1);
+});
+
+test('solicita a seleção do emissor correto antes de gerar o token', async () => {
+  const tela = formulario('novo', 'sessao-ficticia', { emissores: [
+    { id: 54, name: 'Banco A' }, { id: '55', name: 'Banco B' },
+  ] });
+  await tela.enviar();
+  assert.equal(tela.tokens(), 0);
+  assert.deepEqual(tela.mensagens, []);
+  tela.selecionarEmissor('55');
+  await tela.enviar();
+  assert.equal(tela.tokens(), 1);
+  assert.equal(tela.consultasEmissor(), 1);
+  assert.equal(tela.mensagens[0].data.issuer_id, '55');
+});
+
+test('usa o emissor único retornado sem pedir seleção', async () => {
+  const tela = formulario('novo', 'sessao-ficticia', { emissores: [{ id: 54, name: 'Banco A' }] });
+  await tela.enviar();
+  assert.equal(tela.tokens(), 1);
+  assert.equal(tela.consultasEmissor(), 1);
+  assert.equal(tela.mensagens[0].data.issuer_id, '54');
 });
 
 test('tokeniza o cartão para salvar uma única vez após a aprovação do checkout', async () => {
@@ -210,13 +254,13 @@ test('o formulário móvel solicita o token de salvamento só após confirmaçã
       createCardToken: async () => ({ id: 'token-movel-' + ++tokens }),
     };
     async getPaymentMethods() {
-      return { results: [{ id: 'visa', payment_type_id: 'credit_card' }] };
+      return { results: [{ id: 'visa', payment_type_id: 'credit_card', issuer: { id: 12 } }] };
     }
   }
   vm.runInNewContext(
     scriptMovel.replaceAll('\\\\', '\\').replace('$config', JSON.stringify({
       key: 'chave-ficticia', email: 'comprador@example.test', document: '12345678900',
-    })),
+    })).replace('$mercadoPagoEmissorJs', () => emissorJs),
     {
       window,
       MercadoPago,
@@ -224,7 +268,7 @@ test('o formulário móvel solicita o token de salvamento só após confirmaçã
       document: {
         getElementById(id) {
           if (id === 'cartao') return form;
-          if (!campos.has(id)) campos.set(id, { value: 'Comprador Teste' });
+          if (!campos.has(id)) campos.set(id, { value: 'Comprador Teste', replaceChildren() {} });
           return campos.get(id);
         },
       },
@@ -234,6 +278,7 @@ test('o formulário móvel solicita o token de salvamento só após confirmaçã
   assert.equal(tokens, 1);
   assert.deepEqual(mensagens.map(({ kind }) => kind), ['pagamento']);
   assert.equal(mensagens[0].token, 'token-movel-1');
+  assert.equal(mensagens[0].issuer_id, '12');
   await window.clubbarSalvarCartaoAprovado();
   assert.equal(window.clubbarSalvarCartaoAprovado, null);
   assert.equal(tokens, 2);

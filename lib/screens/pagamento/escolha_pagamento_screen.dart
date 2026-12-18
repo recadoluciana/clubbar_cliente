@@ -1476,6 +1476,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                     'id': card['id']?.toString() ?? '',
                     'final': card['final']?.toString() ?? '',
                     'bandeira': card['bandeira']?.toString() ?? '',
+                    if (card['issuer_id'] != null)
+                      'issuer_id': card['issuer_id'].toString(),
                   })
               .where((card) => card['id']!.isNotEmpty && card['bandeira']!.isNotEmpty)
               .toList();
@@ -1577,6 +1579,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           cartoes = (cadastro['cards'] as List? ?? []).whereType<Map>().map((card) => {
             'id': card['id']?.toString() ?? '', 'final': card['final']?.toString() ?? '',
             'bandeira': card['bandeira']?.toString() ?? '',
+            if (card['issuer_id'] != null)
+              'issuer_id': card['issuer_id'].toString(),
           }).where((card) => card['id']!.isNotEmpty && card['bandeira']!.isNotEmpty).toList();
         } catch (_) { /* O pagamento normal continua disponível. */ }
       }

@@ -12,6 +12,7 @@ import 'package:web/web.dart' as web;
 import '../../widgets/reserva_tempo_banner.dart';
 import '../../widgets/pagamento_checkout_app_bar.dart';
 import 'mercado_pago_dispositivo_web.dart';
+import 'mercado_pago_emissor_js.dart';
 
 class MercadoPagoBrickScreen extends StatefulWidget {
   const MercadoPagoBrickScreen({
@@ -79,6 +80,7 @@ class _MercadoPagoBrickScreenState extends State<MercadoPagoBrickScreen> {
       ..srcdoc =
           '''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://sdk.mercadopago.com/js/v2"></script><style>#payer-email-group { margin: 16px; font: 14px Arial, sans-serif; } #payer-email-group label { display: block; margin-bottom: 6px; } #payer-email-group input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #aaa; border-radius: 5px; font: inherit; }</style></head><body><div id="payer-email-group" hidden><label for="payer-email">E-mail</label><input id="payer-email" type="email" autocomplete="email" required></div><div id="cardPaymentBrick_container"></div><p id="error" role="alert"></p><script>
 const cfg = $config;
+$mercadoPagoEmissorJs
 function normalizarDeviceId(valor) {
   if (typeof valor !== 'string') return null;
   const id = valor.trim();
@@ -138,6 +140,7 @@ async function start() { try {
       <label for="nome">Nome no cartão</label><input id="nome" required autocomplete="cc-name">
       <label for="cpf">CPF do titular</label><input id="cpf" required inputmode="numeric" maxlength="14">
       <label for="email-cartao">E-mail</label><input id="email-cartao" type="email" required autocomplete="email">
+      <div id="emissor-campo" hidden><label for="emissor">Emissor do cartão</label> <select id="emissor"></select></div>
       <button type="submit">Pagar com cartão</button></form>`;
     const style = document.createElement('style');
     style.textContent = '.campo-pci{height:44px;border:1px solid #aaa;border-radius:5px;padding:10px;box-sizing:border-box}#primeira-compra input{padding:12px;font:inherit;border:1px solid #aaa;border-radius:5px}#primeira-compra button{padding:12px;border:0;border-radius:5px;background:#3483fa;color:white;font:inherit}';
@@ -148,10 +151,15 @@ async function start() { try {
     mp.fields.create('securityCode', {placeholder:'CVV'}).mount('seguranca');
     const cpfInput = document.getElementById('cpf');
     const emailCard = document.getElementById('email-cartao');
+    const emissor = criarSeletorEmissor(mp);
     cpfInput.value = cfg.document;
     emailCard.value = cfg.email;
     let bin = '';
-    number.on('binChange', event => { bin = event && event.bin || ''; });
+    number.on('binChange', event => {
+      const atual = event?.bin || '';
+      if (atual !== bin) emissor.limpar();
+      bin = atual;
+    });
     document.getElementById('primeira-compra').addEventListener('submit', async event => {
       event.preventDefault();
       const formElement = event.currentTarget;
@@ -163,14 +171,21 @@ async function start() { try {
       button.disabled = true;
       error.textContent = 'Validando cartão. Aguarde...';
       try {
-        const methods = await mp.getPaymentMethods({bin});
+        const binDaCompra = bin;
+        const methods = await mp.getPaymentMethods({bin: binDaCompra});
         const method = (methods.results || []).find(item => item.payment_type_id === 'credit_card');
         if (!method || !method.id) throw new Error('Bandeira indisponível');
+        const issuerId = await emissor.obter(method, binDaCompra);
+        if (bin !== binDaCompra) {
+          emissor.limpar();
+          throw new EmissorCartaoError('O número do cartão mudou. Toque em pagar novamente.');
+        }
         const nonPci = {cardholderName:document.getElementById('nome').value.trim(), identificationType:'CPF', identificationNumber:cpf};
         const pagamento = await mp.fields.createCardToken(nonPci);
         if (!pagamento || !pagamento.id) throw new Error('Token de pagamento indisponível');
         const form = {token:pagamento.id, payment_method_id:method.id, installments:1,
           payer:{email:emailCard.value.trim(), identification:{type:'CPF', number:cpf}}};
+        if (issuerId) form.issuer_id = issuerId;
         const mensagem = await montarMensagemPagamento(form);
         const salvarAposAprovacao = async event => {
           if (event.source !== parent || event.origin !== cfg.parentOrigin ||
@@ -201,9 +216,11 @@ async function start() { try {
         formElement.inert = true;
         error.textContent = 'Confirmando pagamento. Aguarde...';
         parent.postMessage(mensagem, cfg.parentOrigin);
-      } catch (_) {
+      } catch (erro) {
         formElement.inert = false;
-        error.textContent = 'Não foi possível validar o cartão. Confira os dados e tente novamente.';
+        error.textContent = erro instanceof EmissorCartaoError
+          ? erro.message
+          : 'Não foi possível validar o cartão. Confira os dados e tente novamente.';
         button.disabled = false;
       }
     });
@@ -245,6 +262,7 @@ async function start() { try {
         if (!token || !token.id) throw new Error('Token indisponível');
         const mensagem = await montarMensagemPagamento({
           token: token.id, payment_method_id: card.bandeira, installments: 1,
+          ...(card.issuer_id ? {issuer_id: card.issuer_id} : {}),
         });
         let timer;
         const acknowledge = (message) => {
