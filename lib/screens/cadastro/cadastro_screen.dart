@@ -449,8 +449,9 @@ class _CadastroClienteScreenState extends State<CadastroClienteScreen> {
         child: Column(
           children: [
             const ClubbarPageHeader(
-              titulo: 'Crie sua conta',
-              subtitulo: 'Informe seus dados pessoais',
+              titulo: 'Cadastre-se e crie sua conta',
+              subtitulo: '',
+              maxLinhasTitulo: 3,
               icone: Icons.person_add_alt_1_rounded,
             ),
             Expanded(
