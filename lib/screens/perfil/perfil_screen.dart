@@ -214,7 +214,6 @@ class _PerfilScreenState extends State<PerfilScreen> {
         corIconeTitulo: Colors.amber,
         mostrarVoltar: true,
         mostrarSessao: false,
-        onVoltar: MainNavigationController.irParaHome,
       ),
       body: Column(
         children: [

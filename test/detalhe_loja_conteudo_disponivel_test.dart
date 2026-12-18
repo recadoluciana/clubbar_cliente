@@ -4,6 +4,7 @@ import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/agenda/agenda_eventos_screen.dart';
 import 'package:clubbar_cliente/screens/detalhe_loja/detalhe_loja_screen.dart';
 import 'package:clubbar_cliente/screens/login/login_screen.dart';
+import 'package:clubbar_cliente/screens/main/main_navigation_screen.dart';
 import 'package:clubbar_cliente/screens/perfil/perfil_screen.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
@@ -39,17 +40,16 @@ void main() {
       addTearDown(() => canais.setMockMethodCallHandler(canal, null));
 
       await http.runWithClient(() async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: DetalheLojaScreen(
-              loja: Loja.fromJson({
-                'loja_id': 8,
-                'nmloja': 'Copo a Copo',
-                'aberto24x7': true,
-              }),
-            ),
-          ),
+        final telaLoja = DetalheLojaScreen(
+          loja: Loja.fromJson({
+            'loja_id': 8,
+            'nmloja': 'Copo a Copo',
+            'aberto24x7': true,
+          }),
         );
+        MainNavigationController.irParaCarteira();
+        MainNavigationController.abrirTela(telaLoja);
+        await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
         await tester.pumpAndSettle();
         final topo = find.byType(ClubbarAppBar);
         final loja = find.descendant(
@@ -74,6 +74,24 @@ void main() {
             MainNavigationController.telaInterna.value,
             isA<PerfilScreen>(),
           );
+          await tester.tap(find.descendant(
+            of: find.byType(PerfilScreen),
+            matching: find.byIcon(Icons.arrow_back),
+          ));
+          await tester.pump();
+          expect(find.byType(PerfilScreen), findsNothing);
+          expect(find.byWidget(telaLoja), findsOneWidget);
+          expect(MainNavigationController.abaIndex.value, 2);
+
+          await tester.pumpAndSettle();
+          await tester.tap(sessao);
+          await tester.pumpAndSettle();
+          expect(find.byType(PerfilScreen), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pump();
+          expect(find.byType(PerfilScreen), findsNothing);
+          expect(find.byWidget(telaLoja), findsOneWidget);
+          expect(MainNavigationController.abaIndex.value, 2);
         } else {
           expect(find.byType(LoginScreen), findsOneWidget);
         }
