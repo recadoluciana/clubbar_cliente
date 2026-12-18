@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../widgets/pagamento_checkout_app_bar.dart';
 import '../../widgets/reserva_tempo_banner.dart';
+import 'mercado_pago_emissor_js.dart';
 
 /// Formulário móvel com campos de cartão hospedados pelo Mercado Pago.
 class MercadoPagoPrimeiroCartaoScreen extends StatefulWidget {
@@ -131,23 +132,37 @@ button{padding:12px;border:0;border-radius:5px;background:#3483fa;color:white;fo
 <label for="nome">Nome no cartão</label><input id="nome" autocomplete="cc-name" required>
 <label for="cpf">CPF do titular</label><input id="cpf" inputmode="numeric" maxlength="14" required>
 <label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required>
+<div id="emissor-campo" hidden><label for="emissor">Emissor do cartão</label> <select id="emissor"></select></div>
 <button type="submit">Pagar com cartão</button><p id="erro" role="alert"></p></form>
 <script>const cfg=$config;const erro=document.getElementById('erro');
+$mercadoPagoEmissorJs
 document.getElementById('cpf').value=cfg.document;document.getElementById('email').value=cfg.email;
 try{const mp=new MercadoPago(cfg.key,{locale:'pt-BR'});
 const numero=mp.fields.create('cardNumber',{placeholder:'Número do cartão'});numero.mount('numero');
 mp.fields.create('expirationDate',{placeholder:'MM/AA'}).mount('validade');
 mp.fields.create('securityCode',{placeholder:'CVV'}).mount('seguranca');let bin='';
-numero.on('binChange',event=>{bin=event&&event.bin||''});
+const emissor = criarSeletorEmissor(mp);
+numero.on('binChange', event => {
+  const atual = event?.bin || '';
+  if (atual !== bin) emissor.limpar();
+  bin = atual;
+});
 document.getElementById('cartao').addEventListener('submit',async event=>{
 event.preventDefault();const formulario=event.currentTarget;const button=formulario.querySelector('button');
 if(button.disabled)return;
 const cpf=document.getElementById('cpf').value.replace(/\\D/g,'');
 if(cpf.length!==11||!bin){erro.textContent='Confira o CPF e o número do cartão.';return}
 button.disabled=true;erro.textContent='Validando cartão. Aguarde...';
-try{const methods=await mp.getPaymentMethods({bin});
+try{
+const binDaCompra = bin;
+const methods = await mp.getPaymentMethods({bin: binDaCompra});
 const method=(methods.results||[]).find(item=>item.payment_type_id==='credit_card');
 if(!method||!method.id)throw Error('Bandeira indisponível');
+const issuerId = await emissor.obter(method, binDaCompra);
+if (bin !== binDaCompra) {
+  emissor.limpar();
+  throw new EmissorCartaoError('O número do cartão mudou. Toque em pagar novamente.');
+}
 const dados={cardholderName:document.getElementById('nome').value.trim(),identificationType:'CPF',identificationNumber:cpf};
 const pagamento = await mp.fields.createCardToken(dados);
 if (!pagamento?.id) throw Error('Token de pagamento indisponível');
@@ -162,8 +177,16 @@ window.clubbarSalvarCartaoAprovado = async () => {
 };
 erro.textContent = 'Confirmando pagamento. Aguarde...';
 formulario.inert = true;
-ClubbarCartao.postMessage(JSON.stringify({kind:'pagamento',token:pagamento.id,payment_method_id:method.id,installments:1,payer:{email:document.getElementById('email').value.trim(),identification:{type:'CPF',number:cpf}}}));
-}catch(_){formulario.inert=false;erro.textContent='Não foi possível validar o cartão. Confira os dados e tente novamente.';button.disabled=false}
+const mensagem = {kind:'pagamento',token:pagamento.id,payment_method_id:method.id,installments:1,payer:{email:document.getElementById('email').value.trim(),identification:{type:'CPF',number:cpf}}};
+if (issuerId) mensagem.issuer_id = issuerId;
+ClubbarCartao.postMessage(JSON.stringify(mensagem));
+} catch (falha) {
+  formulario.inert = false;
+  erro.textContent = falha instanceof EmissorCartaoError
+    ? falha.message
+    : 'Não foi possível validar o cartão. Confira os dados e tente novamente.';
+  button.disabled = false;
+}
 });}catch(_){erro.textContent='Não foi possível carregar o formulário de cartão.'}</script></body></html>''',
           baseUrl: 'https://app.clubbar.com.br/',
         );

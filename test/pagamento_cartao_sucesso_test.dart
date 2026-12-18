@@ -113,6 +113,7 @@ void main() {
           final confirmacao = tela.confirmarPrimeiroPagamento({
             'token': 'token-cobranca',
             'payment_method_id': 'visa',
+            'issuer_id': '12',
             'payer': {
               'email': 'teste@example.com',
               'identification': {'number': '12345678909'},
@@ -136,6 +137,7 @@ void main() {
           await tester.pump(const Duration(seconds: 1));
           expect(cobrancas, hasLength(1));
           expect(cobrancas.single['card_token'], 'token-cobranca');
+          expect(cobrancas.single['issuer_id'], '12');
           if (aprovado) {
             expect(cartoesSalvos.single['token'], 'token-salvar');
           } else {
