@@ -59,16 +59,16 @@ void main() {
     },
   );
 
-  test('piloto web limita o total a cinco reais', () {
-    expect(AppConfig.valorApplePayPermitido(5, api: api), isTrue);
-    for (final valor in [0.0, 4.99, 5.01, 10.0, double.nan, double.infinity]) {
+  test('piloto web limita o total a dez reais', () {
+    expect(AppConfig.valorApplePayPermitido(10, api: api), isTrue);
+    for (final valor in [0.0, 5.0, 9.99, 10.01, double.nan, double.infinity]) {
       expect(AppConfig.valorApplePayPermitido(valor, api: api), isFalse);
     }
     expect(AppConfig.valorApplePayPermitido(10, api: devApi), isTrue);
   });
 
   test(
-    'Orders só no link de produção para produtos de R\$ 5 do Forró do X',
+    'Orders só no link de produção para produtos de R\$ 10 do Forró do X',
     () {
       bool orders(
         String servidor,
@@ -81,17 +81,18 @@ void main() {
         valor: total,
         ingresso: ingresso,
       );
-      expect(orders(api, 2, 5), isFalse);
+      expect(orders(api, 2, 10), isFalse);
       AppConfig.iniciarApplePayWeb(piloto);
-      expect(orders(api, 2, 5), isTrue);
+      expect(orders(api, 2, 10), isTrue);
       expect(
-        orders('https://apiclubbar-production.up.railway.app', 2, 5),
+        orders('https://apiclubbar-production.up.railway.app', 2, 10),
         isTrue,
       );
-      expect(orders(devApi, 2, 5), isFalse);
-      expect(orders(api, 1, 5), isFalse);
-      expect(orders(api, 2, 5, ingresso: true), isFalse);
-      expect(orders(api, 2, 5.01), isFalse);
+      expect(orders(devApi, 2, 10), isFalse);
+      expect(orders(api, 1, 10), isFalse);
+      expect(orders(api, 2, 10, ingresso: true), isFalse);
+      expect(orders(api, 2, 5), isFalse);
+      expect(orders(api, 2, 10.01), isFalse);
     },
   );
 

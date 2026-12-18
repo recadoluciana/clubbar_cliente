@@ -121,7 +121,7 @@ class AppConfig {
   static bool valorApplePayPermitido(double valor, {String? api}) =>
       valor.isFinite &&
       valor > 0 &&
-      ((api ?? apiBaseUrl) == _apiDesenvolvimento || valor == 5.0);
+      ((api ?? apiBaseUrl) == _apiDesenvolvimento || valor == 10.0);
 
   // Exclusivo do callback do Apple Pay web, após validar domínio e piloto.
   static bool usarOrdersApplePay({
@@ -135,7 +135,7 @@ class AppConfig {
         (servidor == _apiProducao || servidor == _apiProducaoRailway) &&
         lojaId == 2 &&
         !ingresso &&
-        valor == 5.0;
+        valor == 10.0;
   }
 
   static String _removerBarraFinal(String valor) {
