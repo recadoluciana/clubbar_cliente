@@ -2421,17 +2421,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
   void _irParaNavegacaoPrincipal(VoidCallback selecionarDestino) {
     if (_metodoPagamentoProcessando != null) return;
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final checkoutEhRaiz = ModalRoute.of(context)?.isFirst == true;
-    MainNavigationController.ocultarBarra.value = false;
-    selecionarDestino();
-    if (checkoutEhRaiz) {
-      navigator.pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-      );
-    } else {
-      navigator.popUntil((rota) => rota.isFirst);
-    }
+    MainNavigationScreen.retornarComDestino(context, selecionarDestino);
   }
 
   Future<void> _abrirCarteiraPelaBarra() async {
