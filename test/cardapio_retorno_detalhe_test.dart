@@ -58,9 +58,11 @@ void main() {
       final lista = find.descendant(of: find.byType(RefreshIndicator), matching: find.byType(Scrollable)).first;
       await tester.scrollUntilVisible(find.text('Produto 10'), 250, scrollable: lista);
       await tester.pumpAndSettle();
-      final antes = tester.getTopLeft(find.text('Produto 10')).dy;
       final card = find.ancestor(of: find.text('Produto 10'), matching: find.byType(Material)).first;
       final imagem = find.descendant(of: card, matching: find.byIcon(Icons.fastfood_outlined));
+      await tester.ensureVisible(imagem);
+      await tester.pumpAndSettle();
+      final antes = tester.getTopLeft(find.text('Produto 10')).dy;
       await tester.tap(imagem);
       await tester.pumpAndSettle();
       expect(find.text('Comprar 1'), findsOneWidget);
