@@ -33,7 +33,6 @@ String? lerDispositivoMercadoPago() => _lerId(web.window);
 Future<String?> obterDispositivoMercadoPago({
   web.HTMLIFrameElement? formulario,
   Object? idDoSdk,
-  bool aguardar = true,
 }) async {
   final recebido = _idValido(idDoSdk);
   if (recebido != null) return recebido;
@@ -42,7 +41,7 @@ Future<String?> obterDispositivoMercadoPago({
   for (var tentativa = 0; ; tentativa++) {
     // O SDK roda dentro do formulário, que pode ter sua própria sessão.
     final id = _lerId(formulario?.contentWindow) ?? lerDispositivoMercadoPago();
-    if (id != null || !aguardar || tentativa >= 8) return id;
+    if (id != null || tentativa >= 8) return id;
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }
 }
