@@ -55,6 +55,7 @@ class _MercadoPagoCartaoSalvoScreenState extends State<MercadoPagoCartaoSalvoScr
         Navigator.pop(context, MercadoPagoCardData(
           token: data.token, paymentMethodId: _card['bandeira']!,
           issuerId: _card['issuer_id'], installments: 1, payerDocument: '',
+          cartaoSalvoId: _card['id'],
         ));
       } else {
         setState(() => _error = 'Não foi possível validar o código de segurança.');
