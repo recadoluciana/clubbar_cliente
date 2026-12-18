@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'carteira_badge_notifier.dart';
 import 'notificacoes_promocionais.dart';
 
 class AuthStorage {
@@ -26,6 +27,7 @@ class AuthStorage {
     }
     await prefs.setInt(_keyClienteId, clienteId);
     await prefs.setString(_keyNomeCliente, nomeCliente);
+    CarteiraBadgeNotifier.quantidadeTotal.value = 0;
     unawaited(
       NotificacoesPromocionais.instance.ativar(token).catchError((_) {}),
     );
@@ -82,5 +84,6 @@ class AuthStorage {
     }
     await prefs.remove(_keyClienteId);
     await prefs.remove(_keyNomeCliente);
+    CarteiraBadgeNotifier.quantidadeTotal.value = 0;
   }
 }

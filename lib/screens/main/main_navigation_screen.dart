@@ -27,7 +27,7 @@ import '../detalhe_loja/detalhe_loja_screen.dart';
 import '../../utils/url_cleaner.dart';
 import '../../utils/app_snackbar.dart';
 import '../../services/deep_link_service.dart';
-import '../../widgets/api_status_indicator.dart';
+import '../../widgets/clubbar_navigation_bar.dart';
 import '../atendimento_cora/atendimento_cora_screen.dart';
 import '../pagamento/pagamento_sucesso_screen.dart';
 
@@ -43,7 +43,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   final apiService = ApiService();
 
   int currentIndex = 0;
-  int totalItensCarteira = 0;
   bool logado = false;
 
   @override
@@ -57,103 +56,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _verificarLinkProdutoCompartilhado();
     _verificarRetornoPagamentoWeb();
     _iniciarDeepLinksAndroid();
-  }
-
-  Widget _itemBarraNavegacao({
-    required int index,
-    required Widget icone,
-    required String texto,
-    bool? estaSelecionado,
-    VoidCallback? onTap,
-    bool exibirTexto = true,
-    bool horizontal = false,
-  }) {
-    final selecionado = estaSelecionado ?? currentIndex == index;
-
-    final corIcone = selecionado ? Colors.amber.shade700 : Colors.black87;
-    const corTexto = Colors.black87;
-
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap ?? () => _aoTocarNaAba(index),
-          child: SizedBox(
-            height: 46,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                horizontal
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconTheme(
-                            data: IconThemeData(
-                              color: corIcone,
-                              size: selecionado ? 21 : 20,
-                            ),
-                            child: SizedBox(
-                              width: 28,
-                              height: 24,
-                              child: Center(child: icone),
-                            ),
-                          ),
-                          if (exibirTexto) ...[
-                            const SizedBox(width: 7),
-                            Text(
-                              texto,
-                              style: TextStyle(
-                                color: corTexto,
-                                fontSize: 13,
-                                fontWeight: selecionado
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ],
-                      )
-                    : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconTheme(
-                            data: IconThemeData(
-                              color: corIcone,
-                              size: selecionado ? 21 : 20,
-                            ),
-                            child: SizedBox(
-                              height: 23,
-                              child: Center(child: icone),
-                            ),
-                          ),
-                          if (exibirTexto) ...[
-                            // Espaço bem pequeno entre ícone e texto.
-                            const SizedBox(height: 1),
-                            Text(
-                              texto,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: corTexto,
-                                fontSize: 12,
-                                height: 1,
-                                fontWeight: selecionado
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _barraNavegacao(Widget? telaInterna) {
@@ -181,66 +83,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         : carrinhoAberto
         ? 1
         : currentIndex;
-    final homeSelecionada = abaSelecionada == 0;
-    final carteiraSelecionada = abaSelecionada == 2;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.grey.shade200, width: 1)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            children: [
-              _itemBarraNavegacao(
-                index: 0,
-                icone: Icon(
-                  homeSelecionada ? Icons.home_rounded : Icons.home_outlined,
-                ),
-                texto: 'Home',
-                estaSelecionado: homeSelecionada,
-              ),
-
-              _itemBarraNavegacao(
-                index: 2,
-                icone: _iconeCarteiraComBadge(
-                  selecionado: carteiraSelecionada,
-                  usarQuantidadeDaLoja: exibirQuantidadeDaLoja,
-                ),
-                texto: 'Carteira',
-                estaSelecionado: carteiraSelecionada,
-                onTap: telaInterna is DetalheLojaScreen
-                    ? () => _abrirCarteiraDaLoja(telaInterna.loja)
-                    : telaInterna is AgendaEventosScreen
-                    ? () => _abrirCarteiraDaLoja(telaInterna.loja)
-                    : telaInterna is ProdutosLojaScreen
-                    ? () => _abrirCarteiraDaLoja(telaInterna.loja)
-                    : telaInterna is DetalheEventoScreen
-                    ? () => _abrirCarteiraDaLoja(telaInterna.loja)
-                    : null,
-              ),
-
-              Expanded(
-                child: ApiStatusIndicator(
-                  selecionado: coraAtiva,
-                  onTap: () => MainNavigationController.abrirTela(
-                    const AtendimentoCoraScreen(),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+    return ClubbarNavigationBar(
+      abaSelecionada: abaSelecionada,
+      mostrarQuantidadeDaLoja: exibirQuantidadeDaLoja,
+      onHome: () => _aoTocarNaAba(0),
+      onCarteira: () => switch (telaInterna) {
+        DetalheLojaScreen(:final loja) ||
+        AgendaEventosScreen(:final loja) ||
+        ProdutosLojaScreen(:final loja) ||
+        DetalheEventoScreen(:final loja) => _abrirCarteiraDaLoja(loja),
+        _ => _aoTocarNaAba(2),
+      },
+      onCora: () => MainNavigationController.abrirTela(
+        const AtendimentoCoraScreen(),
       ),
     );
   }
@@ -528,9 +383,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
       if (clienteId == null || clienteId == 0) {
         if (!mounted) return;
-        setState(() {
-          totalItensCarteira = 0;
-        });
+        CarteiraBadgeNotifier.quantidadeTotal.value = 0;
         return;
       }
 
@@ -540,14 +393,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
       if (!mounted) return;
 
-      setState(() {
-        totalItensCarteira = total;
-      });
+      CarteiraBadgeNotifier.quantidadeTotal.value = total;
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        totalItensCarteira = 0;
-      });
+      CarteiraBadgeNotifier.quantidadeTotal.value = 0;
     }
   }
 
@@ -562,45 +411,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     CarteiraBadgeNotifier.refresh.removeListener(carregarBadgeCarteira);
     DeepLinkService.instance.dispose();
     super.dispose();
-  }
-
-  Widget _iconeCarteiraComBadge({
-    required bool selecionado,
-    bool usarQuantidadeDaLoja = false,
-  }) {
-    return ValueListenableBuilder<int>(
-      valueListenable: usarQuantidadeDaLoja
-          ? CarteiraBadgeNotifier.itensDaLojaSelecionada
-          : CarteiraBadgeNotifier.refresh,
-      builder: (context, quantidadeDaLoja, _) {
-        final icone = Icon(
-          selecionado
-              ? Icons.account_balance_wallet
-              : Icons.account_balance_wallet_outlined,
-        );
-
-        final total = usarQuantidadeDaLoja
-            ? quantidadeDaLoja
-            : totalItensCarteira;
-
-        if (total <= 0) {
-          return icone;
-        }
-
-        return Badge(
-          backgroundColor: Colors.amber,
-          label: Text(
-            total > 99 ? '99+' : '$total',
-            style: const TextStyle(
-              color: Colors.black,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          child: icone,
-        );
-      },
-    );
   }
 
   Future<bool> _selecionarAba(int index) async {

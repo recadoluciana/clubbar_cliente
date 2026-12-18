@@ -9,6 +9,7 @@ import '../core/theme/app_colors.dart';
 
 class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? titulo;
+  final String? subtitulo;
   final IconData? iconeTitulo;
   final Color corIconeTitulo;
   final String? imagemTituloAsset;
@@ -24,6 +25,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> actions;
   final bool mostrarSessao;
   final bool mostrarPerfil;
+  final VoidCallback? onPerfilTap;
   final bool mostrarIconeSessao;
   final bool logoAlinhadaEsquerda;
   final Widget? logoEsquerda;
@@ -35,6 +37,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
   const ClubbarAppBar({
     super.key,
     this.titulo,
+    this.subtitulo,
     this.iconeTitulo,
     this.corIconeTitulo = Colors.white,
     this.imagemTituloAsset,
@@ -50,6 +53,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions = const [],
     this.mostrarSessao = true,
     this.mostrarPerfil = true,
+    this.onPerfilTap,
     this.mostrarIconeSessao = true,
     this.logoAlinhadaEsquerda = false,
     this.logoEsquerda,
@@ -167,13 +171,13 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
           final estilo = TextButton.styleFrom(foregroundColor: Colors.white);
           if (!mostrarIconeSessao) {
             return TextButton(
-              onPressed: abrirPerfil,
+              onPressed: onPerfilTap ?? abrirPerfil,
               style: estilo,
               child: nome,
             );
           }
           return TextButton.icon(
-            onPressed: abrirPerfil,
+            onPressed: onPerfilTap ?? abrirPerfil,
             style: estilo,
             icon: const Icon(
               Icons.person_rounded,
@@ -217,6 +221,36 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
       ],
     ),
   );
+
+  Widget _textoTitulo() {
+    final principal = Text(
+      titulo!,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+    final linhaSecundaria = subtitulo?.trim();
+    if (linhaSecundaria == null || linhaSecundaria.isEmpty) return principal;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: tituloAlinhadoEsquerda
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        principal,
+        Text(
+          linhaSecundaria,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: Colors.white70, fontSize: 13),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -301,16 +335,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
 
       title: temTitulo
           ? iconeTitulo == null && imagemTituloAsset == null
-                ? Text(
-                    titulo!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  )
+                ? _textoTitulo()
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -324,18 +349,7 @@ class ClubbarAppBar extends StatelessWidget implements PreferredSizeWidget {
                       else
                         Icon(iconeTitulo, color: corIconeTitulo, size: 22),
                       const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          titulo!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
+                      Flexible(child: _textoTitulo()),
                     ],
                   )
           : logoAlinhadaEsquerda

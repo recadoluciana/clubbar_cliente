@@ -8,6 +8,7 @@ import '../../models/loja.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../widgets/clubbar_app_bar.dart';
+import '../../widgets/clubbar_navigation_bar.dart';
 import '../../widgets/explicacao_taxas_ingresso.dart';
 import '../../widgets/prazo_expirado_dialog.dart';
 import 'politica_compra_screen.dart';
@@ -31,6 +32,9 @@ import 'pix_cpf_screen.dart';
 import 'pagamento_sucesso_screen.dart';
 import '../dados_pessoais/dados_pessoais_screen.dart';
 import '../carteira/carteira_screen.dart';
+import '../atendimento_cora/atendimento_cora_screen.dart';
+import '../main/main_navigation_screen.dart';
+import '../perfil/perfil_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/cpf_utils.dart';
@@ -2415,12 +2419,60 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     );
   }
 
+  void _irParaNavegacaoPrincipal(VoidCallback selecionarDestino) {
+    if (_metodoPagamentoProcessando != null) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final checkoutEhRaiz = ModalRoute.of(context)?.isFirst == true;
+    MainNavigationController.ocultarBarra.value = false;
+    selecionarDestino();
+    if (checkoutEhRaiz) {
+      navigator.pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+      );
+    } else {
+      navigator.popUntil((rota) => rota.isFirst);
+    }
+  }
+
+  Future<void> _abrirCarteiraPelaBarra() async {
+    if (_metodoPagamentoProcessando != null) return;
+    final logado = await authStorage.estaLogado();
+    if (!mounted) return;
+    if (!logado) {
+      AppSnackBar.info(context, 'Faça login para acessar sua carteira');
+      return;
+    }
+    _irParaNavegacaoPrincipal(MainNavigationController.irParaCarteira);
+  }
+
+  void _abrirPerfil() {
+    if (_metodoPagamentoProcessando != null) return;
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(builder: (_) => const PerfilScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final usaBarraPrincipal =
+        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
+      bottomNavigationBar: usaBarraPrincipal
+          ? null
+          : ClubbarNavigationBar(
+              onHome: () =>
+                  _irParaNavegacaoPrincipal(MainNavigationController.irParaHome),
+              onCarteira: _abrirCarteiraPelaBarra,
+              onCora: () => _irParaNavegacaoPrincipal(() {
+                MainNavigationController.irParaHome();
+                MainNavigationController.abrirTela(const AtendimentoCoraScreen());
+              }),
+            ),
       appBar: ClubbarAppBar(
-        titulo: 'Pagamento - ${widget.loja.nome}',
+        titulo: 'Pagamento',
+        subtitulo: widget.loja.nome,
+        tituloAlinhadoEsquerda: true,
         actions: [
           if (widget.reservaIngressoId != null && _reservaExpiracaoAtual != null)
             Padding(
@@ -2443,7 +2495,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             ),
         ],
         mostrarVoltar: true,
-        mostrarSessao: false,
+        mostrarIconeSessao: false,
+        onPerfilTap: _abrirPerfil,
         onVoltar: widget.onVoltar,
       ),
       body: Column(
