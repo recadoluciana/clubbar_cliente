@@ -34,6 +34,23 @@ import '../pagamento/pagamento_sucesso_screen.dart';
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 
+  static void retornarComDestino(
+    BuildContext context,
+    VoidCallback selecionarDestino,
+  ) {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final rotaEhRaiz = ModalRoute.of(context)?.isFirst == true;
+    MainNavigationController.ocultarBarra.value = false;
+    selecionarDestino();
+    if (rotaEhRaiz) {
+      navigator.pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+      );
+    } else {
+      navigator.popUntil((rota) => rota.isFirst);
+    }
+  }
+
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
@@ -459,6 +476,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 telaInterna is DetalheLojaScreen ||
                 telaInterna is DetalheEventoScreen ||
                 telaInterna is AgendaEventosScreen ||
+                telaInterna is CarrinhoScreen ||
                 telaInterna is CortesiasDisponiveisScreen ||
                 (telaInterna is PagamentoSucessoScreen &&
                     !telaInterna.sucesso) ||

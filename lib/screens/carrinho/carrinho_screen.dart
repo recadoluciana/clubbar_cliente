@@ -6,12 +6,16 @@ import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../services/cart_badge_notifier.dart';
 import '../../services/main_navigation_controller.dart';
+import '../../utils/app_snackbar.dart';
 import '../../utils/value_formatters.dart';
+import '../../widgets/clubbar_app_bar.dart';
+import '../../widgets/clubbar_navigation_bar.dart';
+import '../atendimento_cora/atendimento_cora_screen.dart';
+import '../main/main_navigation_screen.dart';
 import '../pagamento/escolha_pagamento_screen.dart';
 import '../pagamento/pagamento_sucesso_screen.dart';
+import '../perfil/perfil_screen.dart';
 import '../produtos_loja/produtos_loja_screen.dart';
-import '../../utils/app_snackbar.dart';
-import '../../widgets/clubbar_app_bar.dart';
 
 class ItemCarrinhoAgrupado {
   final int itCarrinhoId;
@@ -962,28 +966,86 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final vazio = itensAgrupados.isEmpty;
-
+  Widget _resumoCompra() {
     final totalItens = itensAgrupados.fold<int>(
       0,
       (soma, item) => soma + item.quantidade,
     );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Minha compra',
+                  style: TextStyle(
+                    color: Colors.blue.shade700,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  totalItens == 1 ? '1 produto' : '$totalItens produtos',
+                  style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              ValueFormatters.moeda(total),
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-    final subtitulo = totalItens == 1
-        ? '1 produto selecionado'
-        : '$totalItens produtos selecionados';
+  void _abrirPerfil() {
+    if (abrindoPagamento || resgatandoCortesia) return;
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(builder: (_) => const PerfilScreen()),
+    );
+  }
+
+  void _irParaNavegacaoPrincipal(VoidCallback selecionarDestino) {
+    if (abrindoPagamento || resgatandoCortesia) return;
+    MainNavigationScreen.retornarComDestino(context, selecionarDestino);
+  }
+
+  Future<void> _abrirCarteiraPelaBarra() async {
+    final logado = await authStorage.estaLogado();
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (!logado) {
+      AppSnackBar.aviso(context, 'Faça login para acessar sua carteira');
+      return;
+    }
+    _irParaNavegacaoPrincipal(MainNavigationController.irParaCarteira);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vazio = itensAgrupados.isEmpty;
+    final usaBarraPrincipal =
+        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: ClubbarAppBar(
-        titulo: 'Minha compra - ${widget.loja.nome}',
-        iconeTitulo: Icons.receipt_long_outlined,
-        corIconeTitulo: Colors.amber,
+        titulo: widget.loja.nome,
         tituloAlinhadoEsquerda: true,
         mostrarVoltar: true,
-        mostrarSessao: false,
+        usarIconePerfilNoLogin: true,
+        larguraMaximaNomeSessao:
+            (MediaQuery.sizeOf(context).width * 0.34).clamp(80.0, 160.0),
+        onPerfilTap: usaBarraPrincipal ? null : _abrirPerfil,
         onVoltar: widget.abertaNaNavegacaoPrincipal
             ? MainNavigationController.fecharTelaInterna
             : null,
@@ -1004,6 +1066,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                       children: [
+                        _resumoCompra(),
                         if (vazio)
                           _estadoVazio()
                         else ...[
@@ -1029,18 +1092,6 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                                 )),
                               ]),
                             ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2, bottom: 8),
-                            child: Text(
-                              '$subtitulo (${ValueFormatters.moeda(total)})',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.grey.shade700,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
                           ...itensAgrupados.map(_itemCarrinho),
                         ],
                       ],
@@ -1051,10 +1102,14 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
               ),
             ),
 
-      bottomNavigationBar: carregando || erro != null || vazio
-          ? null
-          : SafeArea(
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!carregando && erro == null && !vazio)
+            SafeArea(
               top: false,
+              bottom: false,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
                 decoration: BoxDecoration(
@@ -1077,17 +1132,38 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
                         if (widget.abertaNaNavegacaoPrincipal) {
                           MainNavigationController.abrirTela(cardapio);
                         } else {
-                          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => cardapio));
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => cardapio),
+                          );
                           if (mounted) await carregarCarrinho();
                         }
                       },
-                      child: const Text('Continuar escolhendo produtos'),
+                      child: const Text(
+                        'Continuar escolhendo produtos',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                     _botaoPagar(),
                   ],
                 ),
               ),
             ),
+          if (!usaBarraPrincipal)
+            ClubbarNavigationBar(
+              onHome: () =>
+                  _irParaNavegacaoPrincipal(MainNavigationController.irParaHome),
+              onCarteira: _abrirCarteiraPelaBarra,
+              onCora: () => _irParaNavegacaoPrincipal(() {
+                MainNavigationController.irParaHome();
+                MainNavigationController.abrirTela(const AtendimentoCoraScreen());
+              }),
+            ),
+        ],
+      ),
     );
   }
 }
