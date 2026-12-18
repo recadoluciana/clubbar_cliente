@@ -6,6 +6,7 @@ import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
+import '../../config/app_config.dart';
 
 bool applePayDisponivelNoDispositivo() {
   try {
@@ -45,6 +46,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   late final html.DivElement _container;
   late final String _viewId;
   Timer? _loadTimeout;
+  Timer? _diagnosticoDispositivoTimer;
   StreamSubscription<html.MouseEvent>? _buttonClicks;
   StreamSubscription<html.Event>? _diagnosticoEventos;
   String? _diagnostico;
@@ -55,6 +57,30 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   bool _finished = false;
   bool _started = false;
   String _status = 'Carregando Apple Pay...';
+
+  bool get _mostrarDiagnosticoDispositivo =>
+      html.window.location.hostname == 'dev-app.clubbar.com.br' ||
+      AppConfig.applePayWebDisponivel(Uri.base);
+
+  String? _obterDeviceId() {
+    try {
+      final value = js.context['MP_DEVICE_SESSION_ID'];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    } catch (_) {
+      // O SDK pode não disponibilizar o identificador.
+    }
+    return null;
+  }
+
+  void _atualizarDiagnosticoDispositivo() {
+    if (!mounted || !_mostrarDiagnosticoDispositivo) return;
+    final texto = _obterDeviceId() == null
+        ? 'Dispositivo: indisponível'
+        : 'Dispositivo: disponível';
+    if (_diagnosticoDispositivo != texto) {
+      setState(() => _diagnosticoDispositivo = texto);
+    }
+  }
 
   @override
   void initState() {
@@ -133,6 +159,11 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       final constructor = js.context['MercadoPago'];
       if (constructor == null) throw StateError('SDK indisponível');
       final mp = js.JsObject(constructor, [widget.publicKey]);
+      if (_mostrarDiagnosticoDispositivo) {
+        _atualizarDiagnosticoDispositivo();
+        _diagnosticoDispositivoTimer = Timer.periodic(
+          const Duration(seconds: 1), (_) => _atualizarDiagnosticoDispositivo());
+      }
       final builder = mp.callMethod('quickCheckout');
       final settings = js.JsObject.jsify({
         'checkoutTypes': ['applePay'],
@@ -188,15 +219,8 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
     _loadTimeout?.cancel();
     setState(() { _processing = true; _status = 'Confirmando pagamento...'; });
     var approved = false;
-    String? deviceId;
-    try {
-      final value = js.context['MP_DEVICE_SESSION_ID'];
-      if (value is String && value.trim().isNotEmpty) deviceId = value.trim();
-    } catch (_) { /* O SDK pode não disponibilizar o identificador. */ }
-    if (html.window.location.hostname == 'dev-app.clubbar.com.br') {
-      setState(() => _diagnosticoDispositivo =
-          'Dispositivo: ${deviceId == null ? 'indisponível' : 'disponível'}');
-    }
+    final deviceId = _obterDeviceId();
+    _atualizarDiagnosticoDispositivo();
     try { approved = await widget.onToken(token, method, deviceId); } catch (_) { /* Resultado precisa ser conferido. */ }
     if (!mounted) return;
     setState(() {
@@ -215,6 +239,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   @override
   void dispose() {
     _loadTimeout?.cancel();
+    _diagnosticoDispositivoTimer?.cancel();
     _buttonClicks?.cancel();
     _diagnosticoEventos?.cancel();
     if (html.window.location.hostname == 'dev-app.clubbar.com.br') {
@@ -231,7 +256,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       appBar: AppBar(title: const Text('Apple Pay')),
       body: Column(children: [
         Padding(padding: const EdgeInsets.all(16), child: Text(_status)),
-        if (html.window.location.hostname == 'dev-app.clubbar.com.br')
+        if (_mostrarDiagnosticoDispositivo)
           Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               _diagnostico == null && _diagnosticoSdk == null && _diagnosticoDispositivo == null
