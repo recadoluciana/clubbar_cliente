@@ -11,8 +11,8 @@ Widget botaoGoogleWeb({required double largura}) => SizedBox(
       theme: google.GSIButtonTheme.outline,
       text: largura < 200
           ? google.GSIButtonText.signin
-          : google.GSIButtonText.signinWith,
-      shape: google.GSIButtonShape.pill,
+          : google.GSIButtonText.continueWith,
+      shape: google.GSIButtonShape.rectangular,
       minimumWidth: largura,
       locale: 'pt_BR',
     ),
