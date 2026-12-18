@@ -9,7 +9,6 @@ void main() {
   const devMerchant = '$merchant.desenvolvimento';
   final prod = Uri.parse('https://app.clubbar.com.br');
   final dev = Uri.parse('https://dev-app.clubbar.com.br');
-  final piloto = prod.replace(queryParameters: {'applePay': '1'});
 
   bool disponivel(
     Uri pagina,
@@ -23,12 +22,11 @@ void main() {
     certificado: cert,
   );
 
-  setUp(() => AppConfig.iniciarApplePayWeb(prod));
-
-  test('produção exige link de teste e certificado configurado', () {
-    expect(disponivel(prod, api, merchant), isFalse);
-    AppConfig.iniciarApplePayWeb(piloto);
+  test('produção funciona pelo link normal e mantém os links antigos', () {
     expect(disponivel(prod, api, merchant), isTrue);
+    final antigo = prod.replace(queryParameters: {'applePay': '1'});
+    expect(disponivel(antigo, api, merchant), isTrue);
+    expect(disponivel(antigo, api, merchant, ''), isFalse);
     expect(
       disponivel(
         prod,
@@ -51,7 +49,6 @@ void main() {
     'não mistura domínio, API e identificador Apple de ambientes distintos',
     () {
       expect(disponivel(dev, devApi, devMerchant), isTrue);
-      AppConfig.iniciarApplePayWeb(piloto);
       expect(disponivel(prod, devApi, devMerchant), isFalse);
       expect(disponivel(dev, api, merchant), isFalse);
       expect(disponivel(prod, api, devMerchant), isFalse);
@@ -59,42 +56,39 @@ void main() {
     },
   );
 
-  test('piloto web limita o total a dez reais', () {
-    expect(AppConfig.valorApplePayPermitido(10, api: api), isTrue);
-    for (final valor in [0.0, 5.0, 9.99, 10.01, double.nan, double.infinity]) {
-      expect(AppConfig.valorApplePayPermitido(valor, api: api), isFalse);
+  bool permitido(
+    double valor, {
+    String servidor = api,
+    bool ingresso = false,
+    bool habilitado = true,
+  }) => AppConfig.applePayWebPermitido(
+    valor: valor,
+    api: servidor,
+    ingresso: ingresso,
+    produtosHabilitados: habilitado,
+  );
+
+  test('Apple Pay aceita totais em reais e centavos', () {
+    for (final valor in [5.0, 9.99, 10.0, 10.01, 125.80]) {
+      expect(permitido(valor), isTrue);
     }
-    expect(AppConfig.valorApplePayPermitido(10, api: devApi), isTrue);
+    for (final valor in [-1.0, 0.0, 0.001, double.nan, double.infinity]) {
+      expect(permitido(valor), isFalse);
+    }
   });
 
-  test(
-    'Orders só no link de produção para produtos de R\$ 10 do Forró do X',
-    () {
-      bool orders(
-        String servidor,
-        int loja,
-        double total, {
-        bool ingresso = false,
-      }) => AppConfig.usarOrdersApplePay(
-        api: servidor,
-        lojaId: loja,
-        valor: total,
-        ingresso: ingresso,
-      );
-      expect(orders(api, 2, 10), isFalse);
-      AppConfig.iniciarApplePayWeb(piloto);
-      expect(orders(api, 2, 10), isTrue);
-      expect(
-        orders('https://apiclubbar-production.up.railway.app', 2, 10),
-        isTrue,
-      );
-      expect(orders(devApi, 2, 10), isFalse);
-      expect(orders(api, 1, 10), isFalse);
-      expect(orders(api, 2, 10, ingresso: true), isFalse);
-      expect(orders(api, 2, 5), isFalse);
-      expect(orders(api, 2, 10.01), isFalse);
-    },
-  );
+  test('produção exige produtos habilitados e sempre usa Orders', () {
+    const railway = 'https://apiclubbar-production.up.railway.app';
+    for (final servidor in [api, railway]) {
+      expect(AppConfig.usarOrdersApplePay(api: servidor), isTrue);
+      expect(permitido(5, servidor: servidor), isTrue);
+      expect(permitido(10, servidor: servidor, habilitado: false), isFalse);
+      expect(permitido(10, servidor: servidor, ingresso: true), isFalse);
+    }
+    expect(permitido(10, servidor: 'https://outra.com.br'), isFalse);
+    expect(AppConfig.usarOrdersApplePay(api: devApi), isFalse);
+    expect(permitido(10, servidor: devApi), isTrue);
+  });
 
   test('recusa explícita e aprovação não fazem consultas extras', () async {
     Future<Map<String, dynamic>> inesperada(String _) =>

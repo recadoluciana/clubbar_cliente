@@ -6,7 +6,6 @@ import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
-import '../../config/app_config.dart';
 
 import 'apple_pay_orders.dart';
 
@@ -61,8 +60,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   String _status = 'Carregando Apple Pay...';
 
   bool get _mostrarDiagnosticoDispositivo =>
-      html.window.location.hostname == 'dev-app.clubbar.com.br' ||
-      AppConfig.applePayWebDisponivel(Uri.base);
+      html.window.location.hostname == 'dev-app.clubbar.com.br';
 
   String? _obterDeviceId() {
     try {
