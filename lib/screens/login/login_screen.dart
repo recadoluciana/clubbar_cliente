@@ -28,13 +28,11 @@ bool loginAppleCanceladoNoNavegador(SignInWithAppleCredentialsException erro) =>
 class LoginScreen extends StatefulWidget {
   final bool mostrarVoltar;
   final bool retornarAoConcluir;
-  final bool somenteEmail;
 
   const LoginScreen({
     super.key,
     this.mostrarVoltar = true,
     this.retornarAoConcluir = false,
-    this.somenteEmail = false,
   });
 
   @override
@@ -42,7 +40,6 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool? _novoPorAqui;
   final emailController = TextEditingController();
   final senhaController = TextEditingController();
   final senhaFocusNode = FocusNode();
@@ -81,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    if (kIsWeb && !widget.somenteEmail) {
+    if (kIsWeb) {
       unawaited(_prepararGoogleWeb());
     }
   }
@@ -207,6 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> fazerLogin() async {
+    if (carregando || carregandoSocial) return;
     final email = emailController.text.trim();
     final senha = senhaController.text;
 
@@ -437,7 +435,6 @@ class _LoginScreenState extends State<LoginScreen> {
     _liberarFocoSenha();
     if (ok == true) {
       AppSnackBar.aviso(context, 'Agora faça login para continuar.');
-      if (!widget.somenteEmail) await _abrirFormularioEmail();
     }
   }
 
@@ -451,18 +448,8 @@ class _LoginScreenState extends State<LoginScreen> {
     _liberarFocoSenha();
   }
 
-  Future<void> _abrirFormularioEmail() async {
-    final entrou = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) =>
-            const LoginScreen(somenteEmail: true, retornarAoConcluir: true),
-      ),
-    );
-    if (mounted && entrou == true) _voltarAposLogin();
-  }
-
   ButtonStyle _estiloOpcao() => OutlinedButton.styleFrom(
-    minimumSize: const Size.fromHeight(72),
+    minimumSize: const Size.fromHeight(48),
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     alignment: Alignment.centerLeft,
     backgroundColor: Colors.white,
@@ -472,45 +459,22 @@ class _LoginScreenState extends State<LoginScreen> {
     textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
   );
 
-  Widget _opcaoGoogle({required bool cadastro}) {
-    final texto = cadastro ? 'Cadastrar com Google' : 'Entrar com Google';
+  Widget _opcaoGoogle() {
+    const texto = 'Entrar com Google';
     if (kIsWeb) {
       if (_googleWebPronto) {
         return LayoutBuilder(
           builder: (context, constraints) {
-            final largura = (constraints.maxWidth - 8).clamp(1.0, 400.0);
+            final largura = constraints.maxWidth.clamp(1.0, 400.0);
             if (_botaoGoogleWeb == null || _larguraBotaoGoogle != largura) {
               _larguraBotaoGoogle = largura;
               _botaoGoogleWeb = botaoGoogleWeb(largura: largura);
             }
-            return Container(
-              width: double.infinity,
-              height: 72,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: IgnorePointer(
-                ignoring: carregandoSocial || carregando,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      texto,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.black87,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    _botaoGoogleWeb!,
-                  ],
-                ),
+            return IgnorePointer(
+              ignoring: carregandoSocial || carregando,
+              child: ExcludeFocus(
+                excluding: carregandoSocial || carregando,
+                child: _botaoGoogleWeb!,
               ),
             );
           },
@@ -610,7 +574,9 @@ class _LoginScreenState extends State<LoginScreen> {
       Align(
         alignment: Alignment.centerRight,
         child: TextButton(
-          onPressed: carregando ? null : _abrirRecuperacaoSenha,
+          onPressed: carregando || carregandoSocial
+              ? null
+              : _abrirRecuperacaoSenha,
           child: const Text('Esqueceu a senha?'),
         ),
       ),
@@ -639,14 +605,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   'Entrar',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
-        ),
-      ),
-      const SizedBox(height: 8),
-      TextButton(
-        onPressed: carregandoSocial || carregando ? null : _abrirCadastro,
-        child: const Text(
-          'Criar conta com e-mail',
-          style: TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
     ],
@@ -730,144 +688,48 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.somenteEmail) ...[
-                    const Text(
-                      'Entrar com e-mail',
+                  const Text(
+                    'Login',
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                  ),
+                  _formularioEmail(),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: carregandoSocial || carregando
+                        ? null
+                        : _abrirCadastro,
+                    child: const Text(
+                      'Fazer cadastro e criar conta por e-mail e senha',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1D1B18),
+                        fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.underline,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Informe seu e-mail e sua senha para entrar.',
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.4,
-                        color: Color(0xFF55514C),
-                      ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        Expanded(child: Divider()),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('Ou'),
+                        ),
+                        Expanded(child: Divider()),
+                      ],
                     ),
-                    _formularioEmail(),
-                  ] else ...[
-                    const Text(
-                      'Como você quer continuar?',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: carregandoSocial || carregando
-                          ? null
-                          : () => setState(() => _novoPorAqui = false),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(60),
-                        backgroundColor: _novoPorAqui == false
-                            ? Colors.amber
-                            : Colors.white,
-                        foregroundColor: Colors.black,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(color: Colors.grey.shade300),
-                        ),
-                      ),
-                      child: const Text(
-                        'Já tenho cadastro',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: carregandoSocial || carregando
-                          ? null
-                          : () => setState(() => _novoPorAqui = true),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(60),
-                        backgroundColor: _novoPorAqui == true
-                            ? Colors.amber
-                            : Colors.white,
-                        foregroundColor: Colors.black,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(color: Colors.grey.shade300),
-                        ),
-                      ),
-                      child: const Text(
-                        'Sou novo por aqui',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (_novoPorAqui != null) ...[
-                      const SizedBox(height: 24),
-                      Text(
-                        _novoPorAqui!
-                            ? 'Como você quer se cadastrar?'
-                            : 'Como você quer entrar?',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _opcaoGoogle(cadastro: _novoPorAqui!),
-                      const SizedBox(height: 10),
-                      OutlinedButton(
-                        onPressed: carregandoSocial || carregando
-                            ? null
-                            : () => fazerLoginSocial('apple'),
-                        style: _estiloOpcao(),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.apple,
-                              size: 25,
-                              color: Colors.black,
-                            ),
-                            const SizedBox(width: 12),
-                            Flexible(
-                              child: Text(
-                                _novoPorAqui!
-                                    ? 'Cadastrar com Apple'
-                                    : 'Entrar com Apple',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton(
-                        onPressed: carregandoSocial || carregando
-                            ? null
-                            : (_novoPorAqui!
-                                  ? _abrirCadastro
-                                  : _abrirFormularioEmail),
-                        style: _estiloOpcao(),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.mail_outline_rounded, size: 25),
-                            const SizedBox(width: 12),
-                            Flexible(
-                              child: Text(
-                                _novoPorAqui!
-                                    ? 'Cadastrar com e-mail'
-                                    : 'Entrar com e-mail',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
+                  _opcaoGoogle(),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: carregandoSocial || carregando
+                        ? null
+                        : () => fazerLoginSocial('apple'),
+                    style: _estiloOpcao(),
+                    icon: const Icon(Icons.apple, size: 25),
+                    label: const Text('Entrar com Apple'),
+                  ),
                   const SizedBox(height: 14),
                   _linksLegais(),
                 ],
