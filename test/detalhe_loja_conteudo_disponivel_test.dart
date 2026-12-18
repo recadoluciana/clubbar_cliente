@@ -3,8 +3,12 @@ import 'dart:convert';
 import 'package:clubbar_cliente/models/loja.dart';
 import 'package:clubbar_cliente/screens/agenda/agenda_eventos_screen.dart';
 import 'package:clubbar_cliente/screens/detalhe_loja/detalhe_loja_screen.dart';
+import 'package:clubbar_cliente/screens/login/login_screen.dart';
+import 'package:clubbar_cliente/screens/perfil/perfil_screen.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
+import 'package:clubbar_cliente/widgets/clubbar_app_bar.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -12,6 +16,73 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  for (final logado in [false, true]) {
+    testWidgets('topo da loja mostra o nome da sessão ou Login ($logado)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(MainNavigationController.irParaHome);
+      SharedPreferences.setMockInitialValues({
+        if (logado) 'nmcliente': 'Mariana Silva',
+      });
+      const canal = MethodChannel(
+        'plugins.it_nomads.com/flutter_secure_storage',
+      );
+      final canais = tester.binding.defaultBinaryMessenger;
+      canais.setMockMethodCallHandler(
+        canal,
+        (_) async => logado ? 'token' : null,
+      );
+      addTearDown(() => canais.setMockMethodCallHandler(canal, null));
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DetalheLojaScreen(
+              loja: Loja.fromJson({
+                'loja_id': 8,
+                'nmloja': 'Copo a Copo',
+                'aberto24x7': true,
+              }),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final topo = find.byType(ClubbarAppBar);
+        final loja = find.descendant(
+          of: topo,
+          matching: find.text('Copo a Copo'),
+        );
+        final sessao = find.descendant(
+          of: topo,
+          matching: find.text(logado ? 'Mariana' : 'Login'),
+        );
+        expect(tester.getTopLeft(loja).dx, lessThan(80));
+        expect(tester.getTopLeft(sessao).dx, greaterThan(220));
+        expect(
+          tester.getTopRight(loja).dx,
+          lessThanOrEqualTo(tester.getTopLeft(sessao).dx),
+        );
+
+        await tester.tap(sessao);
+        await tester.pumpAndSettle();
+        if (logado) {
+          expect(
+            MainNavigationController.telaInterna.value,
+            isA<PerfilScreen>(),
+          );
+        } else {
+          expect(find.byType(LoginScreen), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }, () => MockClient((_) async => http.Response('[]', 200)));
+    });
+  }
+
   for (final disponivel in [false, true]) {
     testWidgets('consulta rápida de cardápio: $disponivel', (tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -23,7 +94,7 @@ void main() {
               request.url.queryParameters['somente_disponibilidade'] == 'true';
           result = {'disponivel': disponivel};
         } else if (request.url.path.endsWith('/dados_loja/8')) {
-          result = {'loja_id': 8, 'emailcontato': 'teste@example.com', 'whatsapp': '11999999999'};
+          result = {'loja_id': 8, 'emailcontato': 'teste@example.com', 'nrtelloja': '11999999999'};
         }
         return http.Response(jsonEncode(result), 200,
             headers: {'content-type': 'application/json'});
