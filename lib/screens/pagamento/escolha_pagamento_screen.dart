@@ -94,6 +94,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _falhaProvedor = false;
   bool _applePayDisponivel = false;
   bool _applePayProdutos = false;
+  bool _stripeApplePayPiloto = false;
   late Future<Map<String, dynamic>> _perfilPagamento;
   final _campoCpfNoPagamento = GlobalKey<FormFieldState<String>>();
   final _cpfNoPagamentoCtrl = TextEditingController();
@@ -130,6 +131,13 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       (_reservaExpiracaoAtual != null &&
           _tempoReservaRestante <= Duration.zero);
   bool get _usaMercadoPago => _provedorPagamento == 'MERCADO_PAGO';
+
+  bool get _mostrarStripeApplePayPiloto =>
+      kIsWeb &&
+      compraDeProdutos &&
+      _stripeApplePayPiloto &&
+      (totalPagar * 100).round() == 1000 &&
+      applePayDisponivelNoDispositivo();
 
   bool _podeUsarApplePay(double valor) =>
       _applePayDisponivel &&
@@ -394,6 +402,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             .toUpperCase();
         _provedorConfirmado = true;
         _applePayProdutos = dados['apple_pay_produtos'] == true;
+        _stripeApplePayPiloto = dados['stripe_apple_pay_piloto'] == true;
         _falhaProvedor = false;
         _conexaoMercadoPagoPendente = false;
         if (_provedorPagamento == 'MERCADO_PAGO') {
@@ -404,6 +413,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (mounted) {
         setState(() {
           _provedorConfirmado = false;
+          _stripeApplePayPiloto = false;
           _falhaProvedor = true;
           final mensagem = erro.toString().toLowerCase();
           _conexaoMercadoPagoPendente = mensagem.contains('mercado pago') &&
@@ -2047,6 +2057,24 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
   }
 
+  Future<void> _abrirStripeApplePayPiloto() async {
+    if (carregandoPagamento || !_mostrarStripeApplePayPiloto) return;
+    setState(() => _metodoPagamentoProcessando = 'STRIPE_APPLE_PAY_PILOTO');
+    try {
+      final url = await apiService.iniciarApplePayStripePiloto(
+        lojaId: widget.loja.id,
+      );
+      if (!mounted) return;
+      if (!await launchUrl(url, webOnlyWindowName: '_self')) {
+        throw Exception('Não foi possível abrir o teste do Apple Pay via Stripe.');
+      }
+    } catch (erro) {
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
+    } finally {
+      if (mounted) setState(() => _metodoPagamentoProcessando = null);
+    }
+  }
+
   Future<void> _abrirApplePay() async {
     if (_reservaExpirada || totalPagar <= 0) return;
     setState(() => _metodoPagamentoProcessando = 'APPLE_PAY');
@@ -3064,6 +3092,22 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                                   ? null
                                   : () => _prosseguirComCpf(_abrirApplePay),
                             ),
+                        ],
+                        if (_mostrarStripeApplePayPiloto) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 56,
+                            child: OutlinedButton(
+                              onPressed: carregandoPagamento
+                                  ? null
+                                  : _abrirStripeApplePayPiloto,
+                              child: Text(
+                                _metodoPagamentoProcessando == 'STRIPE_APPLE_PAY_PILOTO'
+                                    ? 'Abrindo teste do Apple Pay…'
+                                    : 'Testar Apple Pay via Stripe · R\$ 10,00',
+                              ),
+                            ),
+                          ),
                         ],
                         if (_provedorConfirmado && _usaMercadoPago)
                           TextButton(

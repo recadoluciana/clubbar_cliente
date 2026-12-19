@@ -1788,6 +1788,22 @@ class ApiService {
     return Map<String, dynamic>.from(jsonDecode(response.body));
   }
 
+  Future<Uri> iniciarApplePayStripePiloto({required int lojaId}) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/pagamentos/lojas/$lojaId/apple-pay/stripe-piloto'),
+      headers: await _headersAutenticado(),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+    final dados = jsonDecode(response.body) as Map<String, dynamic>;
+    final url = Uri.tryParse(dados['url']?.toString() ?? '');
+    if (url == null || url.scheme != 'https' || url.host.isEmpty) {
+      throw Exception('O link de teste do Apple Pay está indisponível.');
+    }
+    return url;
+  }
+
   Future<Map<String, dynamic>> consultarCheckoutMercadoPago({
     required String preferenceId,
   }) async {
