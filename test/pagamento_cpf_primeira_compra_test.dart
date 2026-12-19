@@ -35,6 +35,12 @@ void main() {
           Object resposta = <String, dynamic>{};
           if (path.endsWith('/provedor')) {
             resposta = {'provedor_pagamento': provedor, 'mercado_pago_public_key': 'TEST-chave'};
+          } else if (path.endsWith('/clientes/me/cpf')) {
+            expect(request.method, 'PUT');
+            final dados = jsonDecode(request.body) as Map<String, dynamic>;
+            expect(dados, {'nrcpfcliente': '52998224725'});
+            perfil = {...perfil, ...dados};
+            resposta = dados;
           } else if (path.endsWith('/clientes/me')) {
             if (request.method == 'PUT') {
               perfil = {...perfil, ...jsonDecode(request.body) as Map<String, dynamic>};
@@ -61,7 +67,34 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
           if (provedor == 'MERCADO_PAGO' && !pix) {
-            expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsOneWidget);
+            expect(find.text('CPF do cliente'), findsOneWidget);
+            expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsNothing);
+
+            await tester.tap(find.text('Cancelar'));
+            await tester.pumpAndSettle();
+            expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsNothing);
+            expect(iniciouPagamento, isFalse);
+
+            await tester.tap(find.text('Cartão de crédito'));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 350));
+            await tester.enterText(find.byType(TextFormField), '123');
+            await tester.tap(find.text('Continuar'));
+            await tester.pump(const Duration(milliseconds: 350));
+            expect(find.text('Informe um CPF válido'), findsOneWidget);
+            expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsNothing);
+            expect(perfil['nrcpfcliente'], isEmpty);
+
+            await tester.enterText(find.byType(TextFormField), '52998224725');
+            await tester.tap(find.text('Continuar'));
+            await tester.pumpAndSettle();
+            final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);
+            expect(formulario, findsOneWidget);
+            expect(
+              tester.widget<MercadoPagoPrimeiroCartaoScreen>(formulario).documento,
+              '52998224725',
+            );
+            expect(perfil['nrcpfcliente'], '52998224725');
             expect(find.textContaining('Para prosseguir com cartão, informe um CPF válido'), findsNothing);
           } else {
             expect(find.textContaining(pix ? 'Para gerar o Pix, informe seu CPF' : 'Para prosseguir com cartão, informe um CPF válido'), findsOneWidget);

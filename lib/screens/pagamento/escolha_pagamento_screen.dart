@@ -18,6 +18,7 @@ import 'mercado_pago_card_screen.dart';
 import 'mercado_pago_cartao_salvo_screen.dart';
 import 'mercado_pago_primeiro_cartao_screen.dart';
 import 'cartao_salvo_dialog.dart';
+import 'cpf_cliente_cartao_dialog.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
 import 'apple_pay_orders.dart';
@@ -93,7 +94,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _falhaProvedor = false;
   bool _applePayDisponivel = false;
   bool _applePayProdutos = false;
-  Future<Map<String, dynamic>>? _perfilApplePayWeb;
+  late Future<Map<String, dynamic>> _perfilPagamento;
   int _montagemApplePay = 0;
   bool _applePayEnviado = false;
   bool _conexaoMercadoPagoPendente = false;
@@ -190,14 +191,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   @override
   void initState() {
     super.initState();
+    _perfilPagamento = _consultarPerfilPagamento();
     if ((kIsWeb && AppConfig.applePayWebDisponivel(Uri.base)) ||
         (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && AppConfig.isDev)) {
       verificarApplePayDisponivelNoDispositivo().then((disponivel) {
         if (!mounted) return;
-        setState(() {
-          _applePayDisponivel = disponivel;
-          if (kIsWeb && disponivel) _perfilApplePayWeb = _consultarPerfilApplePay();
-        });
+        setState(() => _applePayDisponivel = disponivel);
       });
     }
     _reservaExpiracaoAtual = widget.reservaExpiracao;
@@ -503,6 +502,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         abertaComoRota: true, mostrarEndereco: true,
       )),
     );
+    _atualizarPerfilPagamento();
     if (mounted) await _carregarEnderecoEntrega();
   }
 
@@ -646,6 +646,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           ),
         ),
       );
+      _atualizarPerfilPagamento();
     }
   }
 
@@ -1314,6 +1315,21 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     return {'central': central, 'selecionado': escolherCentral ? central : local, 'global': escolherCentral};
   }
 
+  Future<String?> _obterCpfDoCliente(String? cpfCadastrado) async {
+    final cpf = CpfUtils.somenteNumeros(cpfCadastrado);
+    if (cpfCadastrado?.trim().isNotEmpty == true) {
+      return cpf;
+    }
+
+    final cpfInformado = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CpfClienteCartaoDialog(apiService: apiService),
+    );
+    if (cpfInformado != null) _atualizarPerfilPagamento();
+    return cpfInformado;
+  }
+
   Future<void> _salvarCartaoSemCobranca() async {
     if (carregandoPagamento) return;
     setState(() => _metodoPagamentoProcessando = 'SALVAR_CARTAO');
@@ -1334,6 +1350,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         return;
       }
       if (!mounted) return;
+      final cpfInicial = await _obterCpfDoCliente(
+        perfil['nrcpfcliente']?.toString(),
+      );
+      if (cpfInicial == null || !mounted) return;
       final resultado = await Navigator.of(context, rootNavigator: true)
           .push<Map<String, dynamic>>(
             MaterialPageRoute(
@@ -1341,13 +1361,14 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                   ? MercadoPagoBrickScreen(
                       publicKey: chave,
                       amount: 0,
+                      payerDocument: cpfInicial,
                       nomeLoja: widget.loja.nome,
                       somenteSalvar: true,
                     )
                   : MercadoPagoPrimeiroCartaoScreen(
                       publicKey: chave,
                       email: '',
-                      documento: '',
+                      documento: cpfInicial,
                       nomeLoja: widget.loja.nome,
                       somenteSalvar: true,
                     ),
@@ -1442,9 +1463,15 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     required String metodo,
     required double? valorConfirmado,
     required Map<String, String>? entrega,
-    required Widget Function(Future<bool> Function(Map<String, dynamic>))
-        criarFormulario,
+    required String? cpfCadastrado,
+    required Widget Function(
+      String cpfInicial,
+      Future<bool> Function(Map<String, dynamic>) confirmar,
+    ) criarFormulario,
   }) async {
+    final cpfInicial = await _obterCpfDoCliente(cpfCadastrado);
+    if (cpfInicial == null || !mounted || _reservaExpirada) return;
+
     Map<String, dynamic>? resposta;
     (Object, StackTrace)? falha;
     var enviado = false;
@@ -1471,7 +1498,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
     final resultado = await Navigator.of(context, rootNavigator: true)
         .push<Map<String, dynamic>>(
-          MaterialPageRoute(builder: (_) => criarFormulario(confirmar)),
+          MaterialPageRoute(
+            builder: (_) => criarFormulario(cpfInicial, confirmar),
+          ),
         );
     if (falha case (final erro, final stack)) {
       Error.throwWithStackTrace(erro, stack);
@@ -1593,12 +1622,15 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (clienteMercadoPagoTeste == null && !salvarNovoCartao) {
         throw Exception('Não foi possível preparar o armazenamento seguro do cartão. Tente novamente.');
       }
-      Widget formulario(Future<bool> Function(Map<String, dynamic>)? confirmar) =>
+      Widget formulario(
+        String cpfInicial,
+        Future<bool> Function(Map<String, dynamic>)? confirmar,
+      ) =>
           MercadoPagoBrickScreen(
             publicKey: chaveLojaTeste ?? publicKey,
             amount: valorCheckout,
             payerEmail: perfil['emailcliente']?.toString() ?? '',
-            payerDocument: perfil['nrcpfcliente']?.toString() ?? '',
+            payerDocument: cpfInicial,
             permiteParcelamento: false,
             tempoReserva: _tempoReservaParaCheckout,
             nomeLoja: widget.loja.nome,
@@ -1613,6 +1645,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           metodo: metodo,
           valorConfirmado: valorConfirmado,
           entrega: entrega,
+          cpfCadastrado: perfil['nrcpfcliente']?.toString(),
           criarFormulario: formulario,
         );
         return;
@@ -1621,7 +1654,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         context,
         rootNavigator: true,
       ).push<Map<String, dynamic>>(
-        MaterialPageRoute(builder: (_) => formulario(null)),
+        MaterialPageRoute(builder: (_) => formulario('', null)),
       );
       if (dados == null) return;
       final resposta = await _enviarCartaoMercadoPago(
@@ -1688,10 +1721,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           metodo: metodo,
           valorConfirmado: valorConfirmado,
           entrega: entrega,
-          criarFormulario: (confirmar) => MercadoPagoPrimeiroCartaoScreen(
+          cpfCadastrado: perfil['nrcpfcliente']?.toString(),
+          criarFormulario: (cpfInicial, confirmar) => MercadoPagoPrimeiroCartaoScreen(
             publicKey: chaveCentral!,
             email: emailPagamento ?? '',
-            documento: perfil['nrcpfcliente']?.toString() ?? '',
+            documento: cpfInicial,
             tempoReserva: _tempoReservaParaCheckout,
             nomeLoja: widget.loja.nome,
             confirmarPrimeiroPagamento: confirmar,
@@ -1947,6 +1981,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           ),
         );
         if (cpfSalvo != true || !mounted || _reservaExpirada) return;
+        _atualizarPerfilPagamento();
       }
       // A escolha do parceiro pode ter acabado de ser alterada. Atualizamos
       // antes de criar a cobrança para nunca abrir o checkout anterior por
@@ -2082,14 +2117,44 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   double get _valorApplePay =>
       (_cotacaoIngresso?['total'] as num?)?.toDouble() ?? totalPagar;
 
-  Future<Map<String, dynamic>> _consultarPerfilApplePay() async {
+  Future<Map<String, dynamic>> _consultarPerfilPagamento() async {
     try {
       return await apiService.buscarMeuPerfil();
     } catch (_) {
-      // O carregamento pode terminar antes de a opção aparecer no checkout.
       return {};
     }
   }
+
+  void _atualizarPerfilPagamento() {
+    if (!mounted) return;
+    final perfil = _consultarPerfilPagamento();
+    setState(() {
+      _perfilPagamento = perfil;
+    });
+  }
+
+  bool _faltaCpfNoCadastro(Map<String, dynamic> perfil) =>
+      perfil.isNotEmpty &&
+      (perfil['nrcpfcliente']?.toString().trim().isEmpty ?? true);
+
+  Widget _avisoCpfNoPagamento() => FutureBuilder<Map<String, dynamic>>(
+    future: _perfilPagamento,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done ||
+          !_faltaCpfNoCadastro(snapshot.data ?? {})) {
+        return const SizedBox.shrink();
+      }
+      return TextButton(
+        onPressed: carregandoPagamento
+            ? null
+            : () => _obterCpfDoCliente(null),
+        child: const Text(
+          'Complete seus dados com CPF para pagar.',
+          textAlign: TextAlign.center,
+        ),
+      );
+    },
+  );
 
   Future<Map<String, dynamic>> _enviarApplePay({
     required int clienteId,
@@ -2182,20 +2247,43 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
   }
 
+  Widget _botaoApplePayPadrao({VoidCallback? onPressed}) => SizedBox(
+    height: 56,
+    child: ElevatedButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.apple, size: 24),
+      label: const Text(
+        'Apple Pay',
+        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
+  );
+
   Widget _botaoApplePayWeb() {
     return FutureBuilder<Map<String, dynamic>>(
-      future: _perfilApplePayWeb,
+      future: _perfilPagamento,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: Text('Preparando Apple Pay…'));
         }
         final perfil = snapshot.data;
+        if (perfil != null && _faltaCpfNoCadastro(perfil)) {
+          return _botaoApplePayPadrao();
+        }
         if (perfil == null || perfil.isEmpty || !_temCpfValido(perfil)) {
           final cpfPendente = perfil != null && perfil.isNotEmpty;
           return TextButton(
             onPressed: carregandoPagamento ? null : () async {
-              if (cpfPendente) await _solicitarCpfParaPagamento('Apple Pay');
-              if (mounted) setState(() => _perfilApplePayWeb = _consultarPerfilApplePay());
+              if (cpfPendente) {
+                await _solicitarCpfParaPagamento('Apple Pay');
+              } else {
+                _atualizarPerfilPagamento();
+              }
             },
             child: Text(cpfPendente ? 'Atualizar CPF para usar Apple Pay' : 'Carregar Apple Pay'),
           );
@@ -2526,11 +2614,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     _irParaNavegacaoPrincipal(MainNavigationController.irParaCarteira);
   }
 
-  void _abrirPerfil() {
+  Future<void> _abrirPerfil() async {
     if (_metodoPagamentoProcessando != null) return;
-    Navigator.of(context, rootNavigator: true).push(
+    await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(builder: (_) => const PerfilScreen()),
     );
+    _atualizarPerfilPagamento();
   }
 
   @override
@@ -2862,6 +2951,15 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ),
                           ),
                         ),
+                        if (_podeUsarApplePay(_valorApplePay)) ...[
+                          const Divider(height: 24, thickness: 1),
+                          if (kIsWeb)
+                            _botaoApplePayWeb()
+                          else
+                            _botaoApplePayPadrao(
+                              onPressed: carregandoPagamento ? null : _abrirApplePay,
+                            ),
+                        ],
                         if (_provedorConfirmado && _usaMercadoPago)
                           TextButton(
                             onPressed: carregandoPagamento ? null : _salvarCartaoSemCobranca,
@@ -2871,33 +2969,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                                   : 'Cadastrar método de pagamento',
                             ),
                           ),
-                        if (_podeUsarApplePay(_valorApplePay)) ...[
-                          const Divider(height: 24, thickness: 1),
-                          if (kIsWeb)
-                            _botaoApplePayWeb()
-                          else
-                            SizedBox(
-                              height: 56,
-                              child: ElevatedButton.icon(
-                                onPressed: carregandoPagamento ? null : _abrirApplePay,
-                                icon: const Icon(Icons.apple, size: 24),
-                                label: const Text(
-                                  'Apple Pay',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.black,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
+                        _avisoCpfNoPagamento(),
                       ],
                     ),
                   ),
