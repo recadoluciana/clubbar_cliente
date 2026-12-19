@@ -214,8 +214,7 @@ class _DadosPessoaisScreenState extends State<DadosPessoaisScreen> {
     }
 
     final cpf = _cpfCtrl.text.trim();
-    if (cpf.isEmpty) return 'Informe seu CPF';
-    if (!_validarCPF(cpf)) return 'CPF inválido';
+    if (cpf.isNotEmpty && !_validarCPF(cpf)) return 'CPF inválido';
 
     if (widget.mostrarEndereco) {
       final cep = _somenteNumeros(_cepCtrl.text);
@@ -442,7 +441,7 @@ class _DadosPessoaisScreenState extends State<DadosPessoaisScreen> {
                         controller: _cpfCtrl,
                         keyboardType: TextInputType.number,
                         decoration: _decoracao(
-                          label: 'CPF *',
+                          label: 'CPF',
                           icon: Icons.badge_outlined,
                         ),
                         onChanged: (value) {

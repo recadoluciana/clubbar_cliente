@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('avisa no rodapé se o CPF estiver vazio fora da área visível', (
+  testWidgets('avisa no rodapé se o CPF for inválido e permite apagar o CPF', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 600);
@@ -31,7 +31,7 @@ void main() {
         jsonEncode({
           'nmcliente': 'Pessoa Teste',
           'emailcliente': 'teste@example.com',
-          'nrcpfcliente': null,
+          'nrcpfcliente': '52998224725',
         }),
         200,
       );
@@ -42,7 +42,13 @@ void main() {
       await tester.pumpAndSettle();
       final rolagem = find.byType(Scrollable).first;
       final salvar = find.text('Salvar alterações');
-      final cpf = find.widgetWithText(TextFormField, 'CPF *');
+      final cpf = find.widgetWithText(TextFormField, 'CPF');
+
+      expect(find.text('CPF *'), findsNothing);
+      expect(find.text('529.982.247-25'), findsOneWidget);
+      await tester.enterText(cpf, '123');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
         salvar.hitTestable(),
@@ -55,7 +61,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final rodape = find.byType(SnackBar);
-      final aviso = find.text('Informe seu CPF');
+      final aviso = find.text('CPF inválido');
       expect(aviso, findsOneWidget);
       expect(find.descendant(of: rodape, matching: aviso), findsOneWidget);
       expect(tester.getBottomLeft(rodape).dy, closeTo(600, 1));
@@ -69,7 +75,7 @@ void main() {
         scrollable: rolagem,
       );
       await tester.pumpAndSettle();
-      await tester.enterText(cpf, '52998224725');
+      await tester.enterText(cpf, '');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
@@ -81,7 +87,7 @@ void main() {
       await tester.tap(salvar);
       await tester.pumpAndSettle();
 
-      expect(alteracoes.single['nrcpfcliente'], '52998224725');
+      expect(alteracoes.single, containsPair('nrcpfcliente', null));
       expect(alteracoes.single, isNot(contains('emailcliente')));
       expect(find.text('Dados atualizados com sucesso.'), findsOneWidget);
     }, () => client);

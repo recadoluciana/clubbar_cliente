@@ -1313,7 +1313,7 @@ class ApiService {
         body: jsonEncode({
           'nmcliente': nome,
           'nrtelcliente': telefone?.trim().isEmpty == true ? null : telefone,
-          'nrcpfcliente': cpf,
+            'nrcpfcliente': cpf.trim().isEmpty ? null : cpf,
           'endcliente': endereco?.trim().isEmpty == true ? null : endereco,
           'nrendcliente': numero?.trim().isEmpty == true ? null : numero,
           'complcliente': complemento?.trim().isEmpty == true
