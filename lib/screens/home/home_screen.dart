@@ -96,6 +96,7 @@ class _HomeScreenState extends State<HomeScreen>
   bool _somAtivo = false;
 
   bool carregando = true;
+  bool _abrindoCortesias = false;
   bool logado = false;
   String? erro;
   String? erroEventos;
@@ -175,33 +176,6 @@ class _HomeScreenState extends State<HomeScreen>
         eventosComCortesias = [];
       }
 
-      final clienteId = logado ? await authStorage.obterClienteId() : null;
-      final lojasDisponiveis = <Loja>[];
-      for (var inicio = 0; inicio < lojas.length; inicio += 8) {
-        final lote = lojas.skip(inicio).take(8);
-        final resultados = await Future.wait(
-          lote.map((loja) async {
-            try {
-              final ofertas = await apiService.beneficiosProdutosAtivos(
-                lojaId: loja.id,
-                clienteId: clienteId,
-              );
-              return ofertas.any(
-                    (oferta) =>
-                        oferta['tipo'] == 'CORTESIA' &&
-                        oferta['disponivel_para_cliente'] != false,
-                  )
-                  ? loja
-                  : null;
-            } catch (_) {
-              return null;
-            }
-          }),
-        );
-        lojasDisponiveis.addAll(resultados.whereType<Loja>());
-      }
-      lojasComCortesias = lojasDisponiveis;
-
       try {
         produtosMaisVendidos = await produtosFuture;
       } catch (e) {
@@ -215,6 +189,7 @@ class _HomeScreenState extends State<HomeScreen>
         campanhasParticipantes = [];
       }
 
+      lojasComCortesias = await _buscarLojasComCortesias(lojas);
       _paginaAtual = 0;
       if (mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -233,6 +208,71 @@ class _HomeScreenState extends State<HomeScreen>
           carregando = false;
         });
       }
+    }
+  }
+
+  Future<List<Loja>> _buscarLojasComCortesias(List<Loja> candidatas) async {
+    if (candidatas.isEmpty) return [];
+    final clienteId = logado ? await authStorage.obterClienteId() : null;
+    final lojasDisponiveis = <Loja>[];
+
+    for (var inicio = 0; inicio < candidatas.length; inicio += 8) {
+      final lote = candidatas.skip(inicio).take(8);
+      final resultados = await Future.wait(
+        lote.map((loja) async {
+          try {
+            final ofertas = await apiService.beneficiosProdutosAtivos(
+              lojaId: loja.id,
+              clienteId: clienteId,
+            );
+            final temCortesia = ofertas.any(
+              (oferta) =>
+                  oferta['tipo'] == 'CORTESIA' &&
+                  oferta['disponivel_para_cliente'] != false,
+            );
+            if (!temCortesia) return null;
+
+            final cardapio = await apiService.buscarCardapioPublicado(
+              loja.id,
+              somenteDisponibilidade: true,
+            );
+            return cardapio['disponivel'] == true &&
+                    cardapio['vendas_habilitadas'] != false
+                ? loja
+                : null;
+          } catch (_) {
+            return null;
+          }
+        }),
+      );
+      lojasDisponiveis.addAll(resultados.whereType<Loja>());
+    }
+
+    return lojasDisponiveis;
+  }
+
+  Future<void> _abrirCortesias() async {
+    if (_abrindoCortesias) return;
+    setState(() => _abrindoCortesias = true);
+    try {
+      final lojasDisponiveis = await _buscarLojasComCortesias(lojasComCortesias);
+      if (!mounted ||
+          carregando ||
+          MainNavigationController.telaInterna.value != null ||
+          MainNavigationController.abaIndex.value != 0) {
+        return;
+      }
+      setState(() => lojasComCortesias = lojasDisponiveis);
+      MainNavigationController.abrirTela(
+        CortesiasDisponiveisScreen(
+          eventos: eventosComCortesias,
+          lojas: lojasDisponiveis,
+        ),
+      );
+    } catch (e) {
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(e));
+    } finally {
+      if (mounted) setState(() => _abrindoCortesias = false);
     }
   }
 
@@ -1052,12 +1092,7 @@ class _HomeScreenState extends State<HomeScreen>
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: () => MainNavigationController.abrirTela(
-              CortesiasDisponiveisScreen(
-                eventos: eventosComCortesias,
-                lojas: lojasComCortesias,
-              ),
-            ),
+            onTap: _abrindoCortesias ? null : _abrirCortesias,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
@@ -1082,10 +1117,16 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: Color(0xFF168B3A),
-                  ),
+                  if (_abrindoCortesias)
+                    const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFF168B3A),
+                    ),
                 ],
               ),
             ),
