@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../services/api_service.dart';
 import '../../services/cep_service.dart';
 import '../../widgets/clubbar_app_bar.dart';
@@ -22,8 +23,6 @@ class DadosPessoaisScreen extends StatefulWidget {
 }
 
 class _DadosPessoaisScreenState extends State<DadosPessoaisScreen> {
-  final _formKey = GlobalKey<FormState>();
-
   final _nomeCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _telefoneCtrl = TextEditingController();
@@ -204,10 +203,38 @@ class _DadosPessoaisScreenState extends State<DadosPessoaisScreen> {
     }
   }
 
+  String? _erroDeValidacao() {
+    final nome = _nomeCtrl.text.trim();
+    if (nome.isEmpty) return 'Informe seu nome';
+    if (nome.length < 3) return 'Nome muito curto';
+
+    final telefone = _somenteNumeros(_telefoneCtrl.text);
+    if (telefone.isNotEmpty && (telefone.length < 10 || telefone.length > 11)) {
+      return 'Telefone inválido';
+    }
+
+    final cpf = _cpfCtrl.text.trim();
+    if (cpf.isEmpty) return 'Informe seu CPF';
+    if (!_validarCPF(cpf)) return 'CPF inválido';
+
+    if (widget.mostrarEndereco) {
+      final cep = _somenteNumeros(_cepCtrl.text);
+      if (cep.isNotEmpty && cep.length != 8) return 'CEP inválido';
+
+      final uf = _ufCtrl.text.trim();
+      if (uf.isNotEmpty && uf.length != 2) return 'UF inválida';
+    }
+    return null;
+  }
+
   Future<void> salvar() async {
     FocusScope.of(context).unfocus();
 
-    if (!_formKey.currentState!.validate()) return;
+    final mensagem = _erroDeValidacao();
+    if (mensagem != null) {
+      AppSnackBar.erro(context, mensagem);
+      return;
+    }
 
     setState(() {
       salvando = true;
@@ -322,414 +349,350 @@ class _DadosPessoaisScreenState extends State<DadosPessoaisScreen> {
                 child: Text(erro!, textAlign: TextAlign.center),
               ),
             )
-          : Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  ClubbarPageHeader(
-                    titulo: _nomeCtrl.text,
-                    subtitulo: _emailCtrl.text,
-                    mostrarAvatar: false,
-                    corTitulo: Colors.blue,
-                  ),
+          : Column(
+              children: [
+                ClubbarPageHeader(
+                  titulo: _nomeCtrl.text,
+                  subtitulo: _emailCtrl.text,
+                  mostrarAvatar: false,
+                  corTitulo: Colors.blue,
+                ),
 
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 30),
-                      children: [
-                        TextFormField(
-                          controller: _nomeCtrl,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: _decoracao(
-                            label: 'Nome completo',
-                            icon: Icons.person_outline,
-                          ),
-                          validator: (value) {
-                            final v = value?.trim() ?? '';
-
-                            if (v.isEmpty) {
-                              return 'Informe seu nome';
-                            }
-
-                            if (v.length < 3) {
-                              return 'Nome muito curto';
-                            }
-
-                            return null;
-                          },
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 30),
+                    children: [
+                      TextFormField(
+                        controller: _nomeCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: _decoracao(
+                          label: 'Nome completo',
+                          icon: Icons.person_outline,
                         ),
+                      ),
 
-                        const SizedBox(height: 14),
+                      const SizedBox(height: 14),
 
-                        TextFormField(
-                          controller: _emailCtrl,
-                          readOnly: true,
-                          enabled: false,
-                          decoration: _decoracao(
-                            label: 'E-mail',
-                            icon: Icons.email_outlined,
+                      TextFormField(
+                        controller: _emailCtrl,
+                        readOnly: true,
+                        enabled: false,
+                        decoration: _decoracao(
+                          label: 'E-mail',
+                          icon: Icons.email_outlined,
+                        ),
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'O e-mail de acesso não pode ser alterado nesta tela.',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
                           ),
                         ),
-
-                        const SizedBox(height: 6),
-
+                      ),
+                      if (_emailPendente)
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: Text(
-                            'O e-mail de acesso não pode ser alterado nesta tela.',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 12,
-                            ),
+                          child: TextButton(
+                            onPressed: () async {
+                              if (await ConfirmarEmailDialog.abrir(context) &&
+                                  context.mounted) {
+                                setState(() => _emailPendente = false);
+                                AppSnackBar.sucesso(
+                                  context,
+                                  'E-mail confirmado.',
+                                );
+                              }
+                            },
+                            child: const Text('Confirmar e-mail'),
                           ),
                         ),
-                        if (_emailPendente)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              onPressed: () async {
-                                if (await ConfirmarEmailDialog.abrir(context) && mounted) {
-                                  setState(() => _emailPendente = false);
-                                  AppSnackBar.sucesso(context, 'E-mail confirmado.');
-                                }
-                              },
-                              child: const Text('Confirmar e-mail'),
-                            ),
-                          ),
 
-                        const SizedBox(height: 14),
+                      const SizedBox(height: 14),
 
-                        TextFormField(
-                          controller: _telefoneCtrl,
-                          keyboardType: TextInputType.phone,
-                          decoration: _decoracao(
-                            label: 'Celular',
-                            icon: Icons.phone_outlined,
-                          ),
-                          onChanged: (value) {
-                            final formatado = _formatarTelefone(value);
-
-                            if (formatado != value) {
-                              _telefoneCtrl.value = TextEditingValue(
-                                text: formatado,
-                                selection: TextSelection.collapsed(
-                                  offset: formatado.length,
-                                ),
-                              );
-                            }
-                          },
-                          validator: (value) {
-                            final numeros = _somenteNumeros(value ?? '');
-
-                            if (numeros.isEmpty) {
-                              return null;
-                            }
-
-                            if (numeros.length < 10 || numeros.length > 11) {
-                              return 'Telefone inválido';
-                            }
-
-                            return null;
-                          },
+                      TextFormField(
+                        controller: _telefoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: _decoracao(
+                          label: 'Celular',
+                          icon: Icons.phone_outlined,
                         ),
+                        onChanged: (value) {
+                          final formatado = _formatarTelefone(value);
 
-                        const SizedBox(height: 14),
+                          if (formatado != value) {
+                            _telefoneCtrl.value = TextEditingValue(
+                              text: formatado,
+                              selection: TextSelection.collapsed(
+                                offset: formatado.length,
+                              ),
+                            );
+                          }
+                        },
+                      ),
 
-                        TextFormField(
-                          controller: _cpfCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: _decoracao(
-                            label: 'CPF *',
-                            icon: Icons.badge_outlined,
-                          ),
-                          onChanged: (value) {
-                            final formatado = _formatarCPF(value);
+                      const SizedBox(height: 14),
 
-                            if (formatado != value) {
-                              _cpfCtrl.value = TextEditingValue(
-                                text: formatado,
-                                selection: TextSelection.collapsed(
-                                  offset: formatado.length,
-                                ),
-                              );
-                            }
-                          },
-                          validator: (value) {
-                            final v = value?.trim() ?? '';
-
-                            if (v.isEmpty) {
-                              return 'Informe seu CPF';
-                            }
-
-                            if (!_validarCPF(v)) {
-                              return 'CPF inválido';
-                            }
-
-                            return null;
-                          },
+                      TextFormField(
+                        controller: _cpfCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: _decoracao(
+                          label: 'CPF *',
+                          icon: Icons.badge_outlined,
                         ),
+                        onChanged: (value) {
+                          final formatado = _formatarCPF(value);
 
-                        const SizedBox(height: 22),
+                          if (formatado != value) {
+                            _cpfCtrl.value = TextEditingValue(
+                              text: formatado,
+                              selection: TextSelection.collapsed(
+                                offset: formatado.length,
+                              ),
+                            );
+                          }
+                        },
+                      ),
 
-                        if (widget.mostrarEndereco)
-                          Card(
-                            elevation: 0,
-                            color: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              side: BorderSide(color: Colors.grey.shade300),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 42,
-                                        height: 42,
-                                        decoration: BoxDecoration(
-                                          color: Colors.blue.shade50,
-                                          borderRadius: BorderRadius.circular(
-                                            12,
+                      const SizedBox(height: 22),
+
+                      if (widget.mostrarEndereco)
+                        Card(
+                          elevation: 0,
+                          color: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            side: BorderSide(color: Colors.grey.shade300),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 42,
+                                      height: 42,
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.shade50,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Icon(
+                                        Icons.location_on_outlined,
+                                        color: Colors.blue.shade700,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    const Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Endereço',
+                                            style: TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
-                                        ),
-                                        child: Icon(
-                                          Icons.location_on_outlined,
-                                          color: Colors.blue.shade700,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      const Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Endereço',
-                                              style: TextStyle(
-                                                fontSize: 17,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                          SizedBox(height: 2),
+                                          Text(
+                                            'Opcional. Informe seu endereço caso queira receber pedidos por entrega.',
+                                            style: TextStyle(
+                                              color: Colors.black54,
+                                              fontSize: 12,
                                             ),
-                                            SizedBox(height: 2),
-                                            Text(
-                                              'Opcional. Informe seu endereço caso queira receber pedidos por entrega.',
-                                              style: TextStyle(
-                                                color: Colors.black54,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  TextFormField(
-                                    controller: _cepCtrl,
-                                    keyboardType: TextInputType.number,
-                                    decoration:
-                                        _decoracao(
-                                          label: 'CEP',
-                                          icon:
-                                              Icons.markunread_mailbox_outlined,
-                                        ).copyWith(
-                                          suffixIcon: consultandoCep
-                                              ? const Padding(
-                                                  padding: EdgeInsets.all(14),
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                      ),
-                                                )
-                                              : IconButton(
-                                                  tooltip: 'Buscar CEP',
-                                                  onPressed: _buscarCep,
-                                                  icon: const Icon(
-                                                    Icons.search_rounded,
-                                                  ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                  controller: _cepCtrl,
+                                  keyboardType: TextInputType.number,
+                                  decoration:
+                                      _decoracao(
+                                        label: 'CEP',
+                                        icon: Icons.markunread_mailbox_outlined,
+                                      ).copyWith(
+                                        suffixIcon: consultandoCep
+                                            ? const Padding(
+                                                padding: EdgeInsets.all(14),
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                              )
+                                            : IconButton(
+                                                tooltip: 'Buscar CEP',
+                                                onPressed: _buscarCep,
+                                                icon: const Icon(
+                                                  Icons.search_rounded,
                                                 ),
+                                              ),
+                                      ),
+                                  onChanged: (value) {
+                                    final formatado = _formatarCEP(value);
+                                    final numeros = _somenteNumeros(value);
+                                    if (numeros != _ultimoCepConsultado) {
+                                      _ultimoCepConsultado = null;
+                                      _enderecoCtrl.clear();
+                                      _bairroCtrl.clear();
+                                      _cidadeCtrl.clear();
+                                      _ufCtrl.clear();
+                                    }
+                                    if (formatado != value) {
+                                      _cepCtrl.value = TextEditingValue(
+                                        text: formatado,
+                                        selection: TextSelection.collapsed(
+                                          offset: formatado.length,
                                         ),
-                                    onChanged: (value) {
-                                      final formatado = _formatarCEP(value);
-                                      final numeros = _somenteNumeros(value);
-                                      if (numeros != _ultimoCepConsultado) {
-                                        _ultimoCepConsultado = null;
-                                        _enderecoCtrl.clear();
-                                        _bairroCtrl.clear();
-                                        _cidadeCtrl.clear();
-                                        _ufCtrl.clear();
-                                      }
-                                      if (formatado != value) {
-                                        _cepCtrl.value = TextEditingValue(
-                                          text: formatado,
-                                          selection: TextSelection.collapsed(
-                                            offset: formatado.length,
-                                          ),
-                                        );
-                                      }
-                                      if (numeros.length == 8) _buscarCep();
-                                    },
-                                    onFieldSubmitted: (_) => _buscarCep(),
-                                    validator: (value) {
-                                      final numeros = _somenteNumeros(
-                                        value ?? '',
                                       );
-                                      if (numeros.isNotEmpty &&
-                                          numeros.length != 8) {
-                                        return 'CEP inválido';
-                                      }
-                                      return null;
-                                    },
+                                    }
+                                    if (numeros.length == 8) _buscarCep();
+                                  },
+                                  onFieldSubmitted: (_) => _buscarCep(),
+                                ),
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: _enderecoCtrl,
+                                  readOnly: true,
+                                  textCapitalization: TextCapitalization.words,
+                                  decoration:
+                                      _decoracao(
+                                        label: 'Logradouro',
+                                        icon: Icons.signpost_outlined,
+                                        bloqueado: true,
+                                      ).copyWith(
+                                        helperText: 'Preenchido automaticamente pelo CEP',
+                                      ),
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: TextFormField(
+                                        controller: _numeroCtrl,
+                                        keyboardType:
+                                            TextInputType.streetAddress,
+                                        decoration: _decoracao(
+                                          label: 'Número',
+                                          icon: Icons.numbers,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      flex: 3,
+                                      child: TextFormField(
+                                        controller: _complementoCtrl,
+                                        textCapitalization:
+                                            TextCapitalization.sentences,
+                                        decoration: _decoracao(
+                                          label: 'Complemento',
+                                          icon: Icons.apartment_outlined,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: _bairroCtrl,
+                                  readOnly: true,
+                                  textCapitalization: TextCapitalization.words,
+                                  decoration: _decoracao(
+                                    label: 'Bairro',
+                                    icon: Icons.location_city_outlined,
+                                    bloqueado: true,
                                   ),
-                                  const SizedBox(height: 12),
-                                  TextFormField(
-                                    controller: _enderecoCtrl,
-                                    readOnly: true,
-                                    textCapitalization:
-                                        TextCapitalization.words,
-                                    decoration:
-                                        _decoracao(
-                                          label: 'Logradouro',
-                                          icon: Icons.signpost_outlined,
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SizedBox(
+                                      width: 94,
+                                      child: TextFormField(
+                                        controller: _ufCtrl,
+                                        readOnly: true,
+                                        textCapitalization:
+                                            TextCapitalization.characters,
+                                        maxLength: 2,
+                                        decoration: _decoracao(
+                                          label: 'UF',
+                                          icon: Icons.map_outlined,
                                           bloqueado: true,
-                                        ).copyWith(
-                                          helperText:
-                                              'Preenchido automaticamente pelo CEP',
-                                        ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        flex: 2,
-                                        child: TextFormField(
-                                          controller: _numeroCtrl,
-                                          keyboardType:
-                                              TextInputType.streetAddress,
-                                          decoration: _decoracao(
-                                            label: 'Número',
-                                            icon: Icons.numbers,
-                                          ),
-                                        ),
+                                        ).copyWith(counterText: ''),
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        flex: 3,
-                                        child: TextFormField(
-                                          controller: _complementoCtrl,
-                                          textCapitalization:
-                                              TextCapitalization.sentences,
-                                          decoration: _decoracao(
-                                            label: 'Complemento',
-                                            icon: Icons.apartment_outlined,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  TextFormField(
-                                    controller: _bairroCtrl,
-                                    readOnly: true,
-                                    textCapitalization:
-                                        TextCapitalization.words,
-                                    decoration: _decoracao(
-                                      label: 'Bairro',
-                                      icon: Icons.location_city_outlined,
-                                      bloqueado: true,
                                     ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      SizedBox(
-                                        width: 94,
-                                        child: TextFormField(
-                                          controller: _ufCtrl,
-                                          readOnly: true,
-                                          textCapitalization:
-                                              TextCapitalization.characters,
-                                          maxLength: 2,
-                                          decoration: _decoracao(
-                                            label: 'UF',
-                                            icon: Icons.map_outlined,
-                                            bloqueado: true,
-                                          ).copyWith(counterText: ''),
-                                          validator: (value) {
-                                            final uf = value?.trim() ?? '';
-                                            if (uf.isNotEmpty &&
-                                                uf.length != 2) {
-                                              return 'UF inválida';
-                                            }
-                                            return null;
-                                          },
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _cidadeCtrl,
+                                        readOnly: true,
+                                        textCapitalization:
+                                            TextCapitalization.words,
+                                        decoration: _decoracao(
+                                          label: 'Cidade',
+                                          icon: Icons.domain_outlined,
+                                          bloqueado: true,
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: TextFormField(
-                                          controller: _cidadeCtrl,
-                                          readOnly: true,
-                                          textCapitalization:
-                                              TextCapitalization.words,
-                                          decoration: _decoracao(
-                                            label: 'Cidade',
-                                            icon: Icons.domain_outlined,
-                                            bloqueado: true,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                          ),
-
-                        const SizedBox(height: 24),
-
-                        SizedBox(
-                          width: double.infinity,
-                          height: 54,
-                          child: ElevatedButton(
-                            onPressed: salvando ? null : salvar,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.amber,
-                              foregroundColor: Colors.black,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: salvando
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.black,
-                                    ),
-                                  )
-                                : const Text(
-                                    'Salvar alterações',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
                           ),
                         ),
-                      ],
-                    ),
+
+                      const SizedBox(height: 24),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 54,
+                        child: ElevatedButton(
+                          onPressed: salvando ? null : salvar,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.amber,
+                            foregroundColor: Colors.black,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: salvando
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.black,
+                                  ),
+                                )
+                              : const Text(
+                                  'Salvar alterações',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
     );
   }
