@@ -4,7 +4,7 @@ import 'package:clubbar_cliente/screens/login/login_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-const textoCadastro = 'Fazer cadastro e criar conta por e-mail e senha';
+const textoCadastro = 'Cadastrar e criar conta';
 
 void main() {
   for (final largura in [320.0, 390.0]) {
@@ -18,20 +18,35 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
 
       expect(find.text('Login'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'E-mail'), findsOneWidget);
+      final email = find.widgetWithText(TextField, 'E-mail');
+      expect(email, findsOneWidget);
       expect(find.widgetWithText(TextField, 'Senha'), findsOneWidget);
-      expect(find.text('Já tenho cadastro'), findsNothing);
-      expect(find.text('Sou novo por aqui'), findsNothing);
-      expect(find.text('Como você quer entrar?'), findsNothing);
-      expect(find.text('Entrar com e-mail'), findsNothing);
-      expect(find.widgetWithText(TextButton, textoCadastro), findsOneWidget);
-      expect(find.text('Ou'), findsOneWidget);
-      expect(find.text('Entrar com Google'), findsOneWidget);
-      expect(find.text('Entrar com Apple'), findsOneWidget);
-      expect(find.text('Termos de Uso'), findsOneWidget);
+      final jaTenhoCadastro = find.text('Já tenho cadastro');
+      final naoTenhoCadastro = find.text('Não tenho cadastro');
+      final botaoCadastro = find.widgetWithText(ElevatedButton, textoCadastro);
+      final separador = find.text('ou (com ou sem cadastro)');
+      final google = find.text('Entrar com o Google');
+      expect(find.text('Entrar com a Apple'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Termos de Uso'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Entrar com Google')).dy,
-        greaterThan(tester.getBottomLeft(find.text('Ou')).dy),
+        find.widgetWithText(TextButton, 'Política de Privacidade'),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(email).dy,
+        greaterThan(tester.getBottomLeft(jaTenhoCadastro).dy),
+      );
+      expect(
+        tester.getTopLeft(naoTenhoCadastro).dy,
+        greaterThan(tester.getBottomLeft(find.text('Entrar')).dy),
+      );
+      expect(
+        tester.getTopLeft(botaoCadastro).dy,
+        greaterThan(tester.getBottomLeft(naoTenhoCadastro).dy),
+      );
+      expect(
+        tester.getTopLeft(google).dy,
+        greaterThan(tester.getBottomLeft(separador).dy),
       );
       expect(tester.takeException(), isNull);
     });
@@ -50,22 +65,23 @@ void main() {
     expect(find.widgetWithText(TextField, 'Senha'), findsOneWidget);
   });
 
-  testWidgets('o link abre o cadastro e retorna ao mesmo formulário de login', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
-    final link = find.text(textoCadastro);
-    await tester.ensureVisible(link);
-    await tester.tap(link);
-    await tester.pumpAndSettle();
-    final cadastro = find.byType(CadastroClienteScreen);
-    expect(cadastro, findsOneWidget);
-    expect(find.text('Cadastre-se e crie sua conta'), findsOneWidget);
+  testWidgets(
+    'o botão abre o cadastro e retorna ao mesmo formulário de login',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+      final botao = find.widgetWithText(ElevatedButton, textoCadastro);
+      await tester.ensureVisible(botao);
+      await tester.tap(botao);
+      await tester.pumpAndSettle();
+      final cadastro = find.byType(CadastroClienteScreen);
+      expect(cadastro, findsOneWidget);
+      expect(find.text('Cadastre-se e crie sua conta'), findsOneWidget);
 
-    Navigator.of(tester.element(cadastro)).pop(true);
-    await tester.pumpAndSettle();
-    expect(find.byType(LoginScreen, skipOffstage: false), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'E-mail'), findsOneWidget);
-    expect(find.text('Agora faça login para continuar.'), findsOneWidget);
-  });
+      Navigator.of(tester.element(cadastro)).pop(true);
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen, skipOffstage: false), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'E-mail'), findsOneWidget);
+      expect(find.text('Agora faça login para continuar.'), findsOneWidget);
+    },
+  );
 }

@@ -524,7 +524,7 @@ class _CadastroClienteScreenState extends State<CadastroClienteScreen> {
                       controller: _telefoneCtrl,
                       keyboardType: TextInputType.phone,
                       decoration: _decoracao(
-                        label: 'Celular',
+                        label: 'Celular (opcional)',
                         icon: Icons.phone_outlined,
                       ),
                       onChanged: (value) {
