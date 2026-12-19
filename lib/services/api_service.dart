@@ -1217,6 +1217,23 @@ class ApiService {
     }
   }
 
+  Future<String> preencherCpfDoCadastro(String cpf) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/clientes/me/cpf'),
+        headers: await _headersAutenticado(),
+        body: jsonEncode({'nrcpfcliente': cpf}),
+      );
+      if (response.statusCode != 200) {
+        throw Exception(_extrairMensagemHttp(response));
+      }
+      final dados = jsonDecode(response.body) as Map<String, dynamic>;
+      return dados['nrcpfcliente'] as String;
+    } catch (e) {
+      throw Exception(mensagemErroAmigavel(e));
+    }
+  }
+
   Future<bool> cortesiaEventoJaResgatada(int eventoId) async {
     final token = await AuthStorage().obterToken();
     if (token == null || token.isEmpty) {
