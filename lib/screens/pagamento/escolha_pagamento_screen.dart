@@ -2141,7 +2141,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         ),
       );
     }
-    AppSnackBar.aviso(context, 'Informe um CPF válido para prosseguir.');
+    AppSnackBar.aviso(context, 'Informe um CPF válido para prosseguir');
     return true;
   }
 
@@ -2206,11 +2206,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 12),
-          const Text('Informe seu CPF e escolha como pagar.'),
+          const Text('Informe seu CPF e escolha como pagar'),
           const SizedBox(height: 8),
           TextFormField(
             key: _campoCpfNoPagamento,
             controller: _cpfNoPagamentoCtrl,
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
             enabled: !carregandoPagamento,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.done,
@@ -2278,7 +2279,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     try {
       final perfil = await _perfilPagamento;
       if (!_temCpfValido(perfil)) {
-        throw const ApplePayNaoEnviado('Informe um CPF válido para prosseguir.');
+        throw const ApplePayNaoEnviado('Informe um CPF válido para prosseguir');
       }
       await _carregarProvedorPagamento(obrigatorio: true);
       await _validarProvedorDoResumo();

@@ -88,6 +88,8 @@ void main() {
           expect(iniciouPagamento, isFalse);
 
           await tester.enterText(campoCpf, '52998224725');
+          await tester.pump();
+          expect(find.text('Informe um CPF válido'), findsNothing);
           expect(perfil['nrcpfcliente'], isEmpty);
           expect(iniciouPagamento, isFalse);
           await tester.tap(meioPagamento);
