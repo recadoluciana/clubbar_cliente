@@ -96,6 +96,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _applePayProdutos = false;
   late Future<Map<String, dynamic>> _perfilPagamento;
   final _campoCpfNoPagamento = GlobalKey<FormFieldState<String>>();
+  final _cpfNoPagamentoCtrl = TextEditingController();
   bool _salvandoCpfNoPagamento = false;
   int _montagemApplePay = 0;
   bool _applePayEnviado = false;
@@ -225,6 +226,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   @override
   void dispose() {
     _timerReserva?.cancel();
+    _cpfNoPagamentoCtrl.dispose();
     _tempoReservaNotifier.dispose();
     super.dispose();
   }
@@ -2117,6 +2119,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
   void _atualizarPerfilPagamento() {
     if (!mounted) return;
+    _cpfNoPagamentoCtrl.clear();
     final perfil = _consultarPerfilPagamento();
     setState(() {
       _perfilPagamento = perfil;
@@ -2134,6 +2137,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     if (campo == null) {
       setState(() => _perfilPagamento = Future.value(perfil));
     } else {
+      _campoCpfNoPagamento.currentState?.validate();
       unawaited(
         Scrollable.ensureVisible(
           campo,
@@ -2142,28 +2146,53 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         ),
       );
     }
-    AppSnackBar.aviso(context, 'Preencha e salve seu CPF para prosseguir.');
+    AppSnackBar.aviso(context, 'Informe um CPF válido para prosseguir.');
     return true;
   }
 
-  Future<void> _salvarCpfNoPagamento(Map<String, dynamic> perfil) async {
-    final campo = _campoCpfNoPagamento.currentState;
-    if (carregandoPagamento || campo == null || !campo.validate()) return;
+  Future<void> _prosseguirComCpf(
+    Future<void> Function() acao, {
+    bool cpfOpcional = false,
+  }) async {
+    if (carregandoPagamento) return;
+    final perfil = await _perfilPagamento;
+    if (!mounted || carregandoPagamento) return;
+    if (!cpfOpcional || _cpfNoPagamentoCtrl.text.isNotEmpty) {
+      final preparacao = _prepararCpfNoPagamento(perfil);
+      if (preparacao == null || !await preparacao) return;
+    }
+    if (mounted && !carregandoPagamento) await acao();
+  }
 
-    final cpf = CpfUtils.somenteNumeros(campo.value);
+  Future<bool>? _prepararCpfNoPagamento(Map<String, dynamic> perfil) {
+    if (!mounted || carregandoPagamento) return null;
+    if (!_faltaCpfNoCadastro(perfil)) return Future.value(true);
+    final cpf = CpfUtils.somenteNumeros(_cpfNoPagamentoCtrl.text);
+    if (!CpfUtils.validar(cpf)) {
+      _orientarCpfNoPagamento(perfil);
+      return null;
+    }
+    return _salvarCpfNoPagamento(perfil, cpf);
+  }
+
+  Future<bool> _salvarCpfNoPagamento(
+    Map<String, dynamic> perfil,
+    String cpf,
+  ) async {
     FocusScope.of(context).unfocus();
     setState(() => _salvandoCpfNoPagamento = true);
     try {
       final cpfSalvo = await apiService.preencherCpfDoCadastro(cpf);
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() {
         _perfilPagamento = Future.value({...perfil, 'nrcpfcliente': cpfSalvo});
       });
-      AppSnackBar.sucesso(context, 'CPF salvo no cadastro.');
+      return true;
     } catch (erro) {
       if (mounted) {
         AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
       }
+      return false;
     } finally {
       if (mounted) setState(() => _salvandoCpfNoPagamento = false);
     }
@@ -2182,10 +2211,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 12),
-          const Text('Complete seus dados com CPF para prosseguir.'),
+          const Text('Informe seu CPF e escolha como pagar.'),
           const SizedBox(height: 8),
           TextFormField(
             key: _campoCpfNoPagamento,
+            controller: _cpfNoPagamentoCtrl,
             enabled: !carregandoPagamento,
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.done,
@@ -2199,18 +2229,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             ),
             validator: (cpf) =>
                 CpfUtils.validar(cpf) ? null : 'Informe um CPF válido',
-            onFieldSubmitted: (_) => _salvarCpfNoPagamento(perfil),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: carregandoPagamento
-                ? null
-                : () => _salvarCpfNoPagamento(perfil),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.amareloCerveja,
-              foregroundColor: Colors.black,
-            ),
-            child: Text(_salvandoCpfNoPagamento ? 'Salvando CPF…' : 'Salvar CPF'),
+            onChanged: (_) {
+              if (kIsWeb && _applePayDisponivel) setState(() {});
+            },
           ),
         ],
       );
@@ -2251,7 +2272,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   Future<bool> _confirmarApplePayWeb({
     required double valor,
     required String publicKey,
-    required Map<String, dynamic> perfil,
     required String token,
     required String metodo,
     required String? deviceId,
@@ -2261,6 +2281,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
     setState(() => _metodoPagamentoProcessando = 'APPLE_PAY');
     try {
+      final perfil = await _perfilPagamento;
+      if (!_temCpfValido(perfil)) {
+        throw const ApplePayNaoEnviado('Informe um CPF válido para prosseguir.');
+      }
       await _carregarProvedorPagamento(obrigatorio: true);
       await _validarProvedorDoResumo();
       final clienteId = await authStorage.obterClienteId();
@@ -2329,15 +2353,21 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     return FutureBuilder<Map<String, dynamic>>(
       future: _perfilPagamento,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+        final perfil = snapshot.data ?? const <String, dynamic>{};
+        if (snapshot.connectionState != ConnectionState.done &&
+            (perfil.isEmpty || _cpfNoPagamentoCtrl.text.isEmpty)) {
           return const Center(child: Text('Preparando Apple Pay…'));
         }
-        final perfil = snapshot.data;
-        if (perfil != null && _faltaCpfNoCadastro(perfil)) {
-          return _botaoApplePayPadrao();
+        final faltaCpf = _faltaCpfNoCadastro(perfil);
+        if (faltaCpf && !CpfUtils.validar(_cpfNoPagamentoCtrl.text)) {
+          return _botaoApplePayPadrao(
+            onPressed: carregandoPagamento
+                ? null
+                : () => _orientarCpfNoPagamento(perfil),
+          );
         }
-        if (perfil == null || perfil.isEmpty || !_temCpfValido(perfil)) {
-          final cpfPendente = perfil != null && perfil.isNotEmpty;
+        if (!faltaCpf && !_temCpfValido(perfil)) {
+          final cpfPendente = perfil.isNotEmpty;
           return TextButton(
             onPressed: carregandoPagamento ? null : () async {
               if (cpfPendente) {
@@ -2359,6 +2389,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           certificateId: AppConfig.applePayCertificateId,
           domainName: Uri.base.host,
           desabilitado: carregandoPagamento || _applePayEnviado,
+          prepararPagamento: faltaCpf
+              ? () => _prepararCpfNoPagamento(perfil)
+              : null,
           aoReiniciar: (mensagem) {
             if (mensagem.isNotEmpty && mensagem != 'Pagamento cancelado.') {
               AppSnackBar.aviso(context, mensagem);
@@ -2366,7 +2399,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             setState(() => _montagemApplePay++);
           },
           onToken: (token, metodo, deviceId) => _confirmarApplePayWeb(
-            valor: valor, publicKey: publicKey, perfil: perfil,
+            valor: valor, publicKey: publicKey,
             token: token, metodo: metodo, deviceId: deviceId,
           ),
         );
@@ -2907,7 +2940,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           SizedBox(
                             height: 56,
                             child: OutlinedButton.icon(
-                              onPressed: carregandoPagamento ? null : _pagarNaEntrega,
+                              onPressed: carregandoPagamento
+                                  ? null
+                                  : () => _prosseguirComCpf(
+                                      _pagarNaEntrega,
+                                      cpfOpcional: true,
+                                    ),
                               icon: _metodoPagamentoProcessando == 'ENTREGA'
                                   ? const SizedBox(
                                       width: 20,
@@ -2940,7 +2978,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                         SizedBox(
                           height: 56,
                           child: ElevatedButton.icon(
-                            onPressed: carregandoPagamento || _pixIngressoIndisponivel ? null : abrirPix,
+                            onPressed: carregandoPagamento || _pixIngressoIndisponivel
+                                ? null
+                                : () => _prosseguirComCpf(abrirPix),
                             icon: _metodoPagamentoProcessando == 'PIX'
                                 ? const SizedBox(
                                     width: 20,
@@ -2982,7 +3022,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                         SizedBox(
                           height: 56,
                           child: ElevatedButton.icon(
-                            onPressed: carregandoPagamento ? null : abrirAsaas,
+                            onPressed: carregandoPagamento
+                                ? null
+                                : () => _prosseguirComCpf(abrirAsaas),
                             icon: _metodoPagamentoProcessando == 'CARTAO'
                                 ? const SizedBox(
                                     width: 20,
@@ -3018,12 +3060,16 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             _botaoApplePayWeb()
                           else
                             _botaoApplePayPadrao(
-                              onPressed: carregandoPagamento ? null : _abrirApplePay,
+                              onPressed: carregandoPagamento
+                                  ? null
+                                  : () => _prosseguirComCpf(_abrirApplePay),
                             ),
                         ],
                         if (_provedorConfirmado && _usaMercadoPago)
                           TextButton(
-                            onPressed: carregandoPagamento ? null : _salvarCartaoSemCobranca,
+                            onPressed: carregandoPagamento
+                                ? null
+                                : () => _prosseguirComCpf(_salvarCartaoSemCobranca),
                             child: Text(
                               _metodoPagamentoProcessando == 'SALVAR_CARTAO'
                                   ? 'Preparando cadastro do cartão…'

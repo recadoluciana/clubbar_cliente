@@ -14,6 +14,7 @@ class ApplePayCheckoutScreen extends StatelessWidget {
     required this.domainName,
     required this.onToken,
     this.aoReiniciar,
+    this.prepararPagamento,
     this.desabilitado = false,
   });
 
@@ -25,6 +26,7 @@ class ApplePayCheckoutScreen extends StatelessWidget {
   final String certificateId;
   final String domainName;
   final ValueChanged<String>? aoReiniciar;
+  final Future<bool>? Function()? prepararPagamento;
   final bool desabilitado;
 
   /// Return true only when the backend has confirmed approval.
