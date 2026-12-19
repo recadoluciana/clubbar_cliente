@@ -183,14 +183,18 @@ class CortesiasDisponiveisScreen extends StatelessWidget {
             corIcone: Color(0xFF168B3A),
           ),
           Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: eventos.length + lojas.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) => index < eventos.length
-                  ? _cardEvento(context, eventos[index])
-                  : _cardLoja(lojas[index - eventos.length]),
-            ),
+            child: eventos.isEmpty && lojas.isEmpty
+                ? const Center(
+                    child: Text('Nenhuma cortesia disponível no momento.'),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: eventos.length + lojas.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) => index < eventos.length
+                        ? _cardEvento(context, eventos[index])
+                        : _cardLoja(lojas[index - eventos.length]),
+                  ),
           ),
         ],
       ),
