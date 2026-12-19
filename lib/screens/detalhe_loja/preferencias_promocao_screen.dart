@@ -8,7 +8,6 @@ import '../../utils/app_snackbar.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../services/notificacoes_promocionais.dart';
-import '../../services/main_navigation_controller.dart';
 import '../../services/http_with_timeout.dart' as http;
 import '../../widgets/clubbar_app_bar.dart';
 import 'notificacoes_screen.dart';
@@ -121,7 +120,7 @@ class _PreferenciasPromocaoScreenState
         throw Exception(mensagem);
       }
       if (!mounted) return;
-      MainNavigationController.fecharTelaInterna();
+      Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       setState(() => _carregando = false);

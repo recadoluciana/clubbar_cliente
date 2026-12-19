@@ -31,6 +31,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       var consultasEvento = 0;
+      var nomeDoPerfil = 'Mariana Compradora';
       final client = MockClient((request) async {
         final Object resposta;
         if (request.url.path == '/eventos/10') {
@@ -58,6 +59,35 @@ void main() {
             'cliente_id': 1,
             'nmcliente': 'Mariana Compradora',
           };
+        } else if (request.url.path == '/clientes/me') {
+          if (request.method == 'PUT') {
+            nomeDoPerfil = jsonDecode(request.body)['nmcliente'] as String;
+          }
+          resposta = {
+            'nmcliente': nomeDoPerfil,
+            'emailcliente': 'cliente@example.com',
+          };
+        } else if (request.url.path == '/compras') {
+          resposta = [
+            {
+              'venda_id': 1,
+              'loja_id': 5,
+              'nmloja': 'Loja de teste',
+              'sitvenda': 'PAGA',
+              'itens': [
+                {
+                  'idtipoproduto': 'P',
+                  'nmproduto': 'Produto de teste',
+                  'vrunititvenda': 10,
+                  'qtitvenda': 1,
+                },
+              ],
+            },
+          ];
+        } else if (request.url.path == '/clientes/me/preferencias-notificacao' ||
+            request.url.path == '/health' ||
+            request.url.path.startsWith('/cashback/')) {
+          resposta = <String, dynamic>{};
         } else {
           resposta = [];
         }
@@ -117,6 +147,65 @@ void main() {
         await tester.tap(sessao);
         await tester.pumpAndSettle();
         if (logado) {
+          expect(find.byType(PerfilScreen), findsOneWidget);
+          Future<void> voltar() async {
+            await tester.tap(find.byIcon(Icons.arrow_back));
+            await tester.pumpAndSettle();
+          }
+
+          for (final (opcao, titulo) in [
+            ('Dados pessoais', 'Dados pessoais'),
+            ('Alterar senha', 'Alterar senha'),
+            ('Notificações', 'Notificações/e-mails'),
+            ('Minhas compras e cortesias', 'Minhas compras'),
+            ('Cashback', 'Cashback'),
+            ('Sobre o aplicativo', 'Sobre o aplicativo'),
+          ]) {
+            await tester.tap(find.text(opcao));
+            await tester.pumpAndSettle();
+            expect(tester.widget<ClubbarAppBar>(topbar).titulo, titulo);
+            await voltar();
+            expect(find.byType(PerfilScreen), findsOneWidget);
+          }
+
+          await tester.tap(find.text('Dados pessoais'));
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.widgetWithText(TextFormField, 'Nome completo'),
+            'Mariana Teste',
+          );
+          final salvar = find.text('Salvar alterações');
+          await tester.scrollUntilVisible(
+            salvar.hitTestable(),
+            220,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.tap(salvar);
+          await tester.pumpAndSettle();
+          expect(find.byType(PerfilScreen), findsOneWidget);
+          expect(find.text('Mariana Teste'), findsOneWidget);
+
+          await tester.tap(find.text('Notificações'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Salvar preferências'));
+          await tester.pumpAndSettle();
+          expect(find.byType(PerfilScreen), findsOneWidget);
+
+          await tester.tap(find.text('Minhas compras e cortesias'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Loja de teste'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Produtos comprados'));
+          await tester.pumpAndSettle();
+          expect(
+            tester.widget<ClubbarAppBar>(topbar).titulo,
+            'Minhas compras - Produtos',
+          );
+          await voltar();
+          expect(find.text('Produtos comprados'), findsOneWidget);
+          await voltar();
+          expect(find.text('Loja de teste'), findsOneWidget);
+          await voltar();
           expect(find.byType(PerfilScreen), findsOneWidget);
           await tester.tap(find.byIcon(Icons.arrow_back));
         } else {
