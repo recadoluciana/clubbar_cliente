@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+typedef EscolhaCartaoSalvo = ({Map<String, String>? cartao});
+
 class CartaoSalvoDialog extends StatelessWidget {
-  const CartaoSalvoDialog({super.key, required this.cartoes, this.global = false});
+  const CartaoSalvoDialog({super.key, required this.cartoes});
 
   final List<Map<String, String>> cartoes;
-  final bool global;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -13,52 +14,77 @@ class CartaoSalvoDialog extends StatelessWidget {
     elevation: 12,
     shadowColor: Colors.black54,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-    title: const Text('Meus cartões', style: TextStyle(fontWeight: FontWeight.bold)),
+    title: Row(
+      children: [
+        const Expanded(
+          child: Text(
+            'Meus cartões',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Fechar',
+          icon: const Icon(Icons.close),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
+    ),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(cartoes.length == 1
-              ? (global ? 'Deseja usar este cartão salvo no Clubbar?' : 'Deseja usar este cartão salvo neste estabelecimento?')
-              : 'Escolha um dos cartões salvos na próxima tela:'),
+          const Text('Selecione o cartão desejado.'),
           const SizedBox(height: 16),
           for (final cartao in cartoes)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE6E9EE)),
-                boxShadow: const [BoxShadow(color: Color(0x18000000), blurRadius: 8, offset: Offset(0, 3))],
+                elevation: 2,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: Color(0xFFE6E9EE)),
+                ),
+                child: InkWell(
+                  onTap: () => Navigator.pop<EscolhaCartaoSalvo>(
+                    context,
+                    (cartao: cartao),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        _BandeiraCartao(bandeira: cartao['bandeira'] ?? ''),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            '${(cartao['bandeira'] ?? '').toUpperCase()} •••• ${(cartao['final'] ?? '').isEmpty ? 'final indisponível' : cartao['final']}',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              child: Row(children: [
-                _BandeiraCartao(bandeira: cartao['bandeira'] ?? ''),
-                const SizedBox(width: 12),
-                Expanded(child: Text(
-                  '${(cartao['bandeira'] ?? '').toUpperCase()} •••• ${(cartao['final'] ?? '').isEmpty ? 'final indisponível' : cartao['final']}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                )),
-              ]),
             ),
         ],
       ),
     ),
     actions: [
-      TextButton(
-        style: TextButton.styleFrom(foregroundColor: const Color(0xFF1565C0)),
-        onPressed: () => Navigator.pop(context, false),
-        child: const Text('Outro cartão'),
-      ),
       FilledButton(
         style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFFFFC107),
-          foregroundColor: const Color(0xFF211900),
-          elevation: 3,
+          backgroundColor: Colors.green.shade800,
+          foregroundColor: Colors.white,
         ),
-        onPressed: () => Navigator.pop(context, true),
-        child: const Text('Usar cartão salvo'),
+        onPressed: () => Navigator.pop<EscolhaCartaoSalvo>(
+          context,
+          (cartao: null),
+        ),
+        child: const Text('Usar outro cartão'),
       ),
     ],
   );
