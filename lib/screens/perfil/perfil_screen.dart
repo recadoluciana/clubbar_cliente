@@ -11,7 +11,6 @@ import '../../widgets/clubbar_app_bar.dart';
 import '../../utils/app_snackbar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../cashback/cashback_screen.dart';
-import '../../services/main_navigation_controller.dart';
 import 'informacoes_aplicativo_screen.dart';
 import '../detalhe_loja/preferencias_promocao_screen.dart';
 
@@ -157,8 +156,10 @@ class _PerfilScreenState extends State<PerfilScreen> {
     );
   }
 
-  void abrirPedidos() {
-    MainNavigationController.abrirTela(const MeusPedidosScreen());
+  Future<void> _abrirTela(Widget tela) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => tela),
+    );
   }
 
   Widget _itemAcao({
@@ -233,10 +234,11 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 _itemAcao(
                   icon: Icons.badge_rounded,
                   titulo: 'Dados pessoais',
-                  onTap: () {
-                    MainNavigationController.abrirTela(
-                      const DadosPessoaisScreen(),
+                  onTap: () async {
+                    await _abrirTela(
+                      const DadosPessoaisScreen(abertaComoRota: true),
                     );
+                    if (mounted) await _carregarDadosCabecalho();
                   },
                   iconColor: Colors.blue,
                 ),
@@ -246,13 +248,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 _itemAcao(
                   icon: Icons.password_rounded,
                   titulo: 'Alterar senha',
-                  onTap: () {
-                    MainNavigationController.abrirTela(
-                      AlterarSenhaScreen(
-                        onVoltar: MainNavigationController.fecharTelaInterna,
-                      ),
-                    );
-                  },
+                  onTap: () => _abrirTela(const AlterarSenhaScreen()),
                   iconColor: Colors.green,
                 ),
 
@@ -261,11 +257,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 _itemAcao(
                   icon: Icons.notifications_active_rounded,
                   titulo: 'Notificações',
-                  onTap: () {
-                    MainNavigationController.abrirTela(
-                      const PreferenciasPromocaoScreen(),
-                    );
-                  },
+                  onTap: () => _abrirTela(const PreferenciasPromocaoScreen()),
                   iconColor: Colors.amber.shade800,
                 ),
 
@@ -274,7 +266,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 _itemAcao(
                   icon: Icons.receipt_long_rounded,
                   titulo: 'Minhas compras e cortesias',
-                  onTap: abrirPedidos,
+                  onTap: () => _abrirTela(const MeusPedidosScreen()),
                   iconColor: Colors.orange,
                 ),
 
@@ -282,9 +274,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 _itemAcao(
                   icon: Icons.savings_rounded,
                   titulo: 'Cashback',
-                  onTap: () {
-                    MainNavigationController.abrirTela(const CashbackScreen());
-                  },
+                  onTap: () => _abrirTela(const CashbackScreen()),
                   iconColor: Colors.green,
                 ),
 
@@ -293,11 +283,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 _itemAcao(
                   icon: Icons.info_outline_rounded,
                   titulo: 'Sobre o aplicativo',
-                  onTap: () {
-                    MainNavigationController.abrirTela(
-                      const InformacoesAplicativoScreen(),
-                    );
-                  },
+                  onTap: () => _abrirTela(const InformacoesAplicativoScreen()),
                   iconColor: Colors.blueGrey,
                 ),
 

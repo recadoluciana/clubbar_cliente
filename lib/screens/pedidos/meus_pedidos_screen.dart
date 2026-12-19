@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
-import '../../services/main_navigation_controller.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../utils/value_formatters.dart';
@@ -14,6 +13,10 @@ import '../perfil/cancelar_transacao_screen.dart';
 import 'compras_produtos_por_loja.dart';
 import '../../utils/classificacao_ingresso.dart';
 import 'compras_cortesias_screen.dart';
+
+void _abrirTela(BuildContext context, Widget tela) {
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => tela));
+}
 
 class MeusPedidosScreen extends StatelessWidget {
   const MeusPedidosScreen({
@@ -62,7 +65,8 @@ class MeusPedidosScreen extends StatelessWidget {
                   descricao: 'Produtos, status de uso e cancelamentos.',
                   icone: Icons.local_drink_rounded,
                   cor: Colors.amber.shade800,
-                  onTap: () => MainNavigationController.abrirTela(
+                  onTap: () => _abrirTela(
+                    context,
                     PedidosPorTipoScreen(
                       tipo: 'P',
                       lojaChave: lojaChave,
@@ -77,7 +81,8 @@ class MeusPedidosScreen extends StatelessWidget {
                   descricao: 'Ingressos, participantes e cancelamentos.',
                   icone: Icons.confirmation_number_outlined,
                   cor: Colors.blue,
-                  onTap: () => MainNavigationController.abrirTela(
+                  onTap: () => _abrirTela(
+                    context,
                     PedidosPorTipoScreen(
                       tipo: 'I',
                       lojaChave: lojaChave,
@@ -92,7 +97,8 @@ class MeusPedidosScreen extends StatelessWidget {
                   descricao: 'Produtos e ingressos recebidos como cortesia.',
                   icone: Icons.card_giftcard_rounded,
                   cor: Colors.green,
-                  onTap: () => MainNavigationController.abrirTela(
+                  onTap: () => _abrirTela(
+                    context,
                     CortesiasResgatadasScreen(lojaChave: lojaChave!),
                   ),
                 ),
@@ -1111,7 +1117,8 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               borderRadius: BorderRadius.circular(18),
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
-                onTap: () => MainNavigationController.abrirTela(
+                onTap: () => _abrirTela(
+                  context,
                   MeusPedidosScreen(
                     lojaChave: entrada.key,
                     lojaNome: '${entrada.value.first['nmloja'] ?? 'Loja'}',

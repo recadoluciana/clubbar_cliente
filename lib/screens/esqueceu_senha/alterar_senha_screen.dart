@@ -7,9 +7,7 @@ import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 
 class AlterarSenhaScreen extends StatefulWidget {
-  final VoidCallback onVoltar;
-
-  const AlterarSenhaScreen({super.key, required this.onVoltar});
+  const AlterarSenhaScreen({super.key});
 
   @override
   State<AlterarSenhaScreen> createState() => _AlterarSenhaScreenState();
@@ -92,7 +90,7 @@ class _AlterarSenhaScreenState extends State<AlterarSenhaScreen> {
 
       AppSnackBar.sucesso(context, 'Senha alterada com sucesso.');
 
-      Navigator.pop(context, true);
+      Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
 
@@ -162,7 +160,6 @@ class _AlterarSenhaScreenState extends State<AlterarSenhaScreen> {
         corIconeTitulo: Colors.green,
         mostrarVoltar: true,
         mostrarSessao: false,
-        onVoltar: widget.onVoltar,
       ),
 
       body: Column(
