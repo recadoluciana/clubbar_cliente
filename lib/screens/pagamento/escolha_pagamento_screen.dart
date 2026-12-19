@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart';
@@ -18,7 +19,6 @@ import 'mercado_pago_card_screen.dart';
 import 'mercado_pago_cartao_salvo_screen.dart';
 import 'mercado_pago_primeiro_cartao_screen.dart';
 import 'cartao_salvo_dialog.dart';
-import 'cpf_cliente_cartao_dialog.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
 import 'apple_pay_orders.dart';
@@ -95,6 +95,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _applePayDisponivel = false;
   bool _applePayProdutos = false;
   late Future<Map<String, dynamic>> _perfilPagamento;
+  final _campoCpfNoPagamento = GlobalKey<FormFieldState<String>>();
+  bool _salvandoCpfNoPagamento = false;
   int _montagemApplePay = 0;
   bool _applePayEnviado = false;
   bool _conexaoMercadoPagoPendente = false;
@@ -119,6 +121,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
   bool get carregandoPagamento =>
       _metodoPagamentoProcessando != null ||
+      _salvandoCpfNoPagamento ||
       _verificandoReserva ||
       _carregandoResumoIngresso ||
       _erroResumoIngresso ||
@@ -671,12 +674,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
   Future<bool> _garantirEnderecoParaCartao() async {
     final perfil = await apiService.buscarMeuPerfil();
+    if (!mounted || _orientarCpfNoPagamento(perfil)) return false;
     final temEndereco = _temEnderecoCobrancaCompleto(perfil);
     final temCpf = _temCpfValido(perfil);
     if (temEndereco && temCpf) {
       return true;
     }
-    if (!mounted) return false;
 
     final formKey = GlobalKey<FormState>();
     final cepCtrl = TextEditingController(
@@ -1315,21 +1318,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     return {'central': central, 'selecionado': escolherCentral ? central : local, 'global': escolherCentral};
   }
 
-  Future<String?> _obterCpfDoCliente(String? cpfCadastrado) async {
-    final cpf = CpfUtils.somenteNumeros(cpfCadastrado);
-    if (cpfCadastrado?.trim().isNotEmpty == true) {
-      return cpf;
-    }
-
-    final cpfInformado = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => CpfClienteCartaoDialog(apiService: apiService),
-    );
-    if (cpfInformado != null) _atualizarPerfilPagamento();
-    return cpfInformado;
-  }
-
   Future<void> _salvarCartaoSemCobranca() async {
     if (carregandoPagamento) return;
     setState(() => _metodoPagamentoProcessando = 'SALVAR_CARTAO');
@@ -1339,6 +1327,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         throw Exception('Entre na sua conta para salvar um cartão.');
       }
       final perfil = await apiService.buscarMeuPerfil();
+      if (!mounted || _orientarCpfNoPagamento(perfil)) return;
+      if (perfil.isEmpty) {
+        throw Exception('Não foi possível carregar seu cadastro. Tente novamente.');
+      }
       final cadastro = await apiService.listarCartoesGlobais(widget.loja.id);
       if (!mounted) return;
       final chave = cadastro['public_key']?.toString();
@@ -1350,10 +1342,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         return;
       }
       if (!mounted) return;
-      final cpfInicial = await _obterCpfDoCliente(
+      final cpfInicial = CpfUtils.somenteNumeros(
         perfil['nrcpfcliente']?.toString(),
       );
-      if (cpfInicial == null || !mounted) return;
       final resultado = await Navigator.of(context, rootNavigator: true)
           .push<Map<String, dynamic>>(
             MaterialPageRoute(
@@ -1463,14 +1454,17 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     required String metodo,
     required double? valorConfirmado,
     required Map<String, String>? entrega,
-    required String? cpfCadastrado,
+    required Map<String, dynamic> perfil,
     required Widget Function(
       String cpfInicial,
       Future<bool> Function(Map<String, dynamic>) confirmar,
     ) criarFormulario,
   }) async {
-    final cpfInicial = await _obterCpfDoCliente(cpfCadastrado);
-    if (cpfInicial == null || !mounted || _reservaExpirada) return;
+    if (!mounted || _reservaExpirada || _orientarCpfNoPagamento(perfil)) return;
+    if (perfil.isEmpty) {
+      throw Exception('Não foi possível carregar seu cadastro. Tente novamente.');
+    }
+    final cpfInicial = CpfUtils.somenteNumeros(perfil['nrcpfcliente']?.toString());
 
     Map<String, dynamic>? resposta;
     (Object, StackTrace)? falha;
@@ -1645,7 +1639,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           metodo: metodo,
           valorConfirmado: valorConfirmado,
           entrega: entrega,
-          cpfCadastrado: perfil['nrcpfcliente']?.toString(),
+          perfil: perfil,
           criarFormulario: formulario,
         );
         return;
@@ -1721,7 +1715,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           metodo: metodo,
           valorConfirmado: valorConfirmado,
           entrega: entrega,
-          cpfCadastrado: perfil['nrcpfcliente']?.toString(),
+          perfil: perfil,
           criarFormulario: (cpfInicial, confirmar) => MercadoPagoPrimeiroCartaoScreen(
             publicKey: chaveCentral!,
             email: emailPagamento ?? '',
@@ -1973,7 +1967,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     setState(() => _metodoPagamentoProcessando = 'PIX');
     try {
       final perfil = await apiService.buscarMeuPerfil();
-      if (!mounted) return;
+      if (!mounted || _orientarCpfNoPagamento(perfil)) return;
       if (!_temCpfValido(perfil)) {
         final cpfSalvo = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
@@ -2067,7 +2061,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       final publicKey = _mercadoPagoPublicKey;
       if (publicKey == null || publicKey.isEmpty) throw Exception('Chave do Mercado Pago indisponível.');
       final perfil = await apiService.buscarMeuPerfil();
-      if (!mounted) return;
+      if (!mounted || _orientarCpfNoPagamento(perfil)) return;
       if (!_temCpfValido(perfil)) {
         await _solicitarCpfParaPagamento('Apple Pay');
         return;
@@ -2137,21 +2131,92 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       perfil.isNotEmpty &&
       (perfil['nrcpfcliente']?.toString().trim().isEmpty ?? true);
 
-  Widget _avisoCpfNoPagamento() => FutureBuilder<Map<String, dynamic>>(
+  bool _orientarCpfNoPagamento(Map<String, dynamic> perfil) {
+    if (!_faltaCpfNoCadastro(perfil)) return false;
+
+    final campo = _campoCpfNoPagamento.currentContext;
+    if (campo == null) {
+      setState(() => _perfilPagamento = Future.value(perfil));
+    } else {
+      unawaited(
+        Scrollable.ensureVisible(
+          campo,
+          duration: const Duration(milliseconds: 200),
+          alignment: 0.5,
+        ),
+      );
+    }
+    AppSnackBar.aviso(context, 'Preencha e salve seu CPF para prosseguir.');
+    return true;
+  }
+
+  Future<void> _salvarCpfNoPagamento(Map<String, dynamic> perfil) async {
+    final campo = _campoCpfNoPagamento.currentState;
+    if (carregandoPagamento || campo == null || !campo.validate()) return;
+
+    final cpf = CpfUtils.somenteNumeros(campo.value);
+    FocusScope.of(context).unfocus();
+    setState(() => _salvandoCpfNoPagamento = true);
+    try {
+      final cpfSalvo = await apiService.preencherCpfDoCadastro(cpf);
+      if (!mounted) return;
+      setState(() {
+        _perfilPagamento = Future.value({...perfil, 'nrcpfcliente': cpfSalvo});
+      });
+      AppSnackBar.sucesso(context, 'CPF salvo no cadastro.');
+    } catch (erro) {
+      if (mounted) {
+        AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
+      }
+    } finally {
+      if (mounted) setState(() => _salvandoCpfNoPagamento = false);
+    }
+  }
+
+  Widget _formularioCpfNoPagamento() => FutureBuilder<Map<String, dynamic>>(
     future: _perfilPagamento,
     builder: (context, snapshot) {
+      final perfil = snapshot.data;
       if (snapshot.connectionState != ConnectionState.done ||
-          !_faltaCpfNoCadastro(snapshot.data ?? {})) {
+          perfil == null ||
+          !_faltaCpfNoCadastro(perfil)) {
         return const SizedBox.shrink();
       }
-      return TextButton(
-        onPressed: carregandoPagamento
-            ? null
-            : () => _obterCpfDoCliente(null),
-        child: const Text(
-          'Complete seus dados com CPF para pagar.',
-          textAlign: TextAlign.center,
-        ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 12),
+          const Text('Complete seus dados com CPF para prosseguir.'),
+          const SizedBox(height: 8),
+          TextFormField(
+            key: _campoCpfNoPagamento,
+            enabled: !carregandoPagamento,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(11),
+            ],
+            decoration: const InputDecoration(
+              labelText: 'Seu CPF',
+              border: OutlineInputBorder(),
+            ),
+            validator: (cpf) =>
+                CpfUtils.validar(cpf) ? null : 'Informe um CPF válido',
+            onFieldSubmitted: (_) => _salvarCpfNoPagamento(perfil),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: carregandoPagamento
+                ? null
+                : () => _salvarCpfNoPagamento(perfil),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.amareloCerveja,
+              foregroundColor: Colors.black,
+            ),
+            child: Text(_salvandoCpfNoPagamento ? 'Salvando CPF…' : 'Salvar CPF'),
+          ),
+        ],
       );
     },
   );
@@ -2969,7 +3034,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                                   : 'Cadastrar método de pagamento',
                             ),
                           ),
-                        _avisoCpfNoPagamento(),
+                        _formularioCpfNoPagamento(),
                       ],
                     ),
                   ),

@@ -12,7 +12,7 @@ import 'package:mercadopago_sdk_flutter/mercadopago_sdk_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Pix de ingresso solicita CPF e gera QR Code após salvar', (tester) async {
+  testWidgets('Pix de ingresso usa o CPF salvo na tela de pagamento', (tester) async {
     tester.view.physicalSize = const Size(500, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -28,8 +28,12 @@ void main() {
       Object dados = <String, dynamic>{};
       if (path.endsWith('/provedor')) {
         dados = {'provedor_pagamento': 'MERCADO_PAGO', 'mercado_pago_public_key': 'TEST-chave'};
+      } else if (path == '/clientes/me/cpf') {
+        expect(request.method, 'PUT');
+        final cpf = jsonDecode(request.body) as Map<String, dynamic>;
+        perfil = {...perfil, ...cpf};
+        dados = cpf;
       } else if (path == '/clientes/me') {
-        if (request.method == 'PUT') perfil = {...perfil, ...jsonDecode(request.body) as Map<String, dynamic>};
         dados = perfil;
       } else if (path.contains('cotacao-mercado-pago')) {
         dados = {'ingressos': 10, 'conveniencia': 0, 'processamento': 0, 'total': 10, 'percentual_conveniencia': 0};
@@ -49,9 +53,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pix'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Para gerar o Pix, informe seu CPF'), findsOneWidget);
-      await tester.enterText(find.byType(TextFormField), '52998224725');
-      await tester.tap(find.text('Gerar Pix'));
+      expect(gerouPix, isFalse);
+      final campoCpf = find.widgetWithText(TextFormField, 'Seu CPF');
+      await tester.enterText(campoCpf, '52998224725');
+      await tester.tap(find.text('Salvar CPF'));
+      await tester.pumpAndSettle();
+      expect(campoCpf, findsNothing);
+      expect(gerouPix, isFalse);
+      await tester.tap(find.text('Pix'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
@@ -79,7 +88,7 @@ void main() {
         if (path.endsWith('/provedor')) {
           dados = {'provedor_pagamento': 'MERCADO_PAGO', 'mercado_pago_public_key': 'TEST-chave'};
         } else if (path == '/clientes/me') {
-          dados = {'nmcliente': 'Cliente Teste', 'emailcliente': 'teste@example.com', 'nrcpfcliente': ''};
+          dados = {'nmcliente': 'Cliente Teste', 'emailcliente': 'teste@example.com', 'nrcpfcliente': '52998224725'};
         } else if (path.contains('cartoes-globais')) {
           dados = {'cards': [], 'public_key': 'TEST-chave-central'};
         } else if (path.contains('cotacao-mercado-pago')) {

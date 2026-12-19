@@ -53,6 +53,7 @@ void main() {
         final cobrancas = <Map<String, dynamic>>[];
         final cartoesSalvos = <Map<String, dynamic>>[];
         final cpfsCadastrados = <String>[];
+        var tentativasCpf = 0;
         final client = MockClient((request) async {
           final path = request.url.path;
           Object resposta = <String, dynamic>{};
@@ -87,6 +88,13 @@ void main() {
             expect(request.method, 'PUT');
             final dados = jsonDecode(request.body) as Map<String, dynamic>;
             expect(dados, {'nrcpfcliente': '52998224725'});
+            tentativasCpf++;
+            if (statusInicial == 'CPF_NO_CHECKOUT' && tentativasCpf == 1) {
+              return http.Response(
+                jsonEncode({'detail': 'Não foi possível salvar o CPF. Tente novamente.'}),
+                503,
+              );
+            }
             cpfsCadastrados.add(dados['nrcpfcliente'] as String);
             resposta = dados;
           } else if (path.endsWith('/clientes/me')) {
@@ -137,19 +145,10 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final avisoCpf = find.text('Complete seus dados com CPF para pagar.');
-          expect(avisoCpf, cpfCadastrado ? findsNothing : findsOneWidget);
+          final campoCpf = find.widgetWithText(TextFormField, 'Seu CPF');
+          final salvarCpf = find.text('Salvar CPF');
+          expect(campoCpf, cpfCadastrado ? findsNothing : findsOneWidget);
           final cpfCliente = cpfCadastrado ? '12345678909' : '52998224725';
-          Future<void> informarCpfCliente() async {
-            if (!cpfCadastrado) {
-              expect(find.text('CPF do cliente'), findsOneWidget);
-              await tester.enterText(find.byType(TextFormField), cpfCliente);
-              await tester.tap(find.text('Continuar'));
-              await tester.pumpAndSettle();
-            }
-            expect(find.text('CPF do cliente'), findsNothing);
-            expect(cpfsCadastrados, cpfCadastrado ? [] : [cpfCliente]);
-          }
 
           Future<void> confirmarEmail() async {
             await tester.tap(find.text('Enviar código'));
@@ -166,24 +165,42 @@ void main() {
           if (statusInicial == 'CPF_NO_CHECKOUT') {
             final cadastrar = find.text('Cadastrar método de pagamento');
             expect(
-              tester.getTopLeft(avisoCpf).dy,
+              tester.getTopLeft(campoCpf).dy,
               greaterThan(tester.getBottomLeft(cadastrar).dy),
             );
-            await tester.tap(avisoCpf);
+            await tester.enterText(campoCpf, '529.982.247-25');
+            await tester.tap(salvarCpf);
             await tester.pumpAndSettle();
-            await informarCpfCliente();
-            expect(avisoCpf, findsNothing);
+            expect(campoCpf, findsOneWidget);
+            expect(cpfsCadastrados, isEmpty);
+            expect(
+              find.text('Não foi possível salvar o CPF. Tente novamente.'),
+              findsOneWidget,
+            );
+            await tester.tap(salvarCpf);
+            await tester.pumpAndSettle();
+            expect(campoCpf, findsNothing);
+            expect(cpfsCadastrados, [cpfCliente]);
             expect(find.text('Cartão de crédito'), findsOneWidget);
+            expect(find.text('CPF salvo no cadastro.'), findsOneWidget);
             expect(cobrancas, isEmpty);
             expect(cartoesSalvos, isEmpty);
             return;
+          }
+
+          if (!cpfCadastrado) {
+            await tester.enterText(campoCpf, cpfCliente);
+            await tester.tap(salvarCpf);
+            await tester.pumpAndSettle();
+            expect(campoCpf, findsNothing);
+            expect(cpfsCadastrados, [cpfCliente]);
+            expect(cobrancas, isEmpty);
           }
 
           if (statusInicial == 'SEM_COBRANCA') {
             await tester.tap(find.text('Cadastrar método de pagamento'));
             await tester.pumpAndSettle();
             await confirmarEmail();
-            await informarCpfCliente();
             final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);
             final tela = tester.widget<MercadoPagoPrimeiroCartaoScreen>(
               formulario,
@@ -212,7 +229,6 @@ void main() {
           await tester.tap(find.text('Cartão de crédito'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 350));
-          await informarCpfCliente();
           final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);
           expect(formulario, findsOneWidget);
           final tela = tester.widget<MercadoPagoPrimeiroCartaoScreen>(
