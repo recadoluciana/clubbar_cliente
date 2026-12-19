@@ -2803,14 +2803,16 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 12),
       child: Wrap(
+        alignment: WrapAlignment.center,
         spacing: 6,
         runSpacing: 2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text(
             'Fale com o organizador',
+            textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, color: Colors.black87),
           ),
           if (email.isNotEmpty)
@@ -2856,13 +2858,14 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
 
   Widget _informacaoDoEvento({required IconData icone, required String texto}) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icone, size: 16, color: Colors.grey.shade700),
         const SizedBox(width: 6),
-        Expanded(
+        Flexible(
           child: Text(
             texto,
+            textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -3318,17 +3321,17 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                             ),
                           ],
                           const SizedBox(height: 8),
-                          Row(
+                          Center(
+                            child: Column(
                               children: [
-                                Expanded(
-                                  child: ev.classificacaoEtaria.trim().isEmpty
-                                      ? const SizedBox.shrink()
-                                      : _informacaoDoEvento(
+                                if (ev.classificacaoEtaria.trim().isNotEmpty) ...[
+                                  _informacaoDoEvento(
                                     icone: Icons.verified_user_outlined,
                                     texto:
                                         'Classificação etária: ${ev.classificacaoEtaria}',
                                   ),
-                                ),
+                                  const SizedBox(height: 12),
+                                ],
                                 TextButton.icon(
                                   onPressed: () => Navigator.of(
                                     context,
@@ -3356,9 +3359,10 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                     textStyle: const TextStyle(fontSize: 11),
                                   ),
                                 ),
+                                _faixaSituacaoEContato(ev),
                               ],
                             ),
-                          _faixaSituacaoEContato(ev),
+                          ),
                         ],
                       ),
                     ),

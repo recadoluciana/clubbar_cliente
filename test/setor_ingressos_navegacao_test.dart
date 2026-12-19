@@ -367,17 +367,45 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('descrição precede classificação, política e contatos', (tester) async {
-    await executar(tester, (_) async {}, somenteDetalhes: true,
-      detalhesComDescricao: true, verificarDetalhes: () {
-        final descricao = tester.getTopLeft(find.text('Descrição do festival')).dy;
-        expect(tester.getTopLeft(find.text('Classificação etária: 18 anos')).dy, greaterThan(descricao));
-        expect(tester.getTopLeft(find.text('Política de compra')).dy, greaterThan(descricao));
-        expect(tester.getTopLeft(find.text('Fale com o organizador')).dy, greaterThan(descricao));
-        expect(find.text('E-mail'), findsOneWidget);
-        expect(find.text('WhatsApp'), findsOneWidget);
-      });
-  });
+  for (final largura in [320.0, 500.0]) {
+    testWidgets('classificação, política e contatos em linhas centralizadas em $largura', (
+      tester,
+    ) async {
+      await executar(
+        tester,
+        (_) async {},
+        somenteDetalhes: true,
+        detalhesComDescricao: true,
+        larguraTela: largura,
+        verificarDetalhes: () {
+          final descricao = tester.getRect(find.text('Descrição do festival'));
+          final classificacao = tester
+              .getRect(find.text('Classificação etária: 18 anos'))
+              .expandToInclude(
+                tester.getRect(find.byIcon(Icons.verified_user_outlined)),
+              );
+          final politica = tester.getRect(
+            find.widgetWithText(TextButton, 'Política de compra'),
+          );
+          final contato = tester
+              .getRect(find.text('Fale com o organizador'))
+              .expandToInclude(
+                tester.getRect(find.widgetWithText(TextButton, 'E-mail')),
+              )
+              .expandToInclude(
+                tester.getRect(find.widgetWithText(TextButton, 'WhatsApp')),
+              );
+
+          expect(classificacao.top, greaterThan(descricao.bottom));
+          expect(politica.top - classificacao.bottom, greaterThanOrEqualTo(10));
+          expect(contato.top - politica.bottom, greaterThanOrEqualTo(10));
+          for (final linha in [classificacao, politica, contato]) {
+            expect(linha.center.dx, closeTo(largura / 2, 1));
+          }
+        },
+      );
+    });
+  }
 
   for (final setorUnico in [true, false]) {
     testWidgets('detalhes limpos e seleção adaptada: setor único $setorUnico', (tester) async {
