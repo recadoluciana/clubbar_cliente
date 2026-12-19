@@ -30,6 +30,7 @@ class ApplePayCheckoutScreen extends StatefulWidget {
     required this.domainName,
     required this.onToken,
     this.aoReiniciar,
+    this.prepararPagamento,
     this.desabilitado = false,
   });
 
@@ -39,6 +40,7 @@ class ApplePayCheckoutScreen extends StatefulWidget {
   final String certificateId;
   final String domainName;
   final ValueChanged<String>? aoReiniciar;
+  final Future<bool>? Function()? prepararPagamento;
   final bool desabilitado;
   final Future<bool> Function(
     String token,
@@ -62,7 +64,8 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   js.JsObject? _controller;
   Timer? _loadTimeout;
   Timer? _diagnosticoDispositivoTimer;
-  StreamSubscription<html.MouseEvent>? _buttonClicks;
+  late final html.EventListener _cliqueApplePay = _aoClicarNoApplePay;
+  Future<bool>? _preparacaoPagamento;
   StreamSubscription<html.Event>? _diagnosticoEventos;
   String? _diagnostico;
   String? _diagnosticoSdk;
@@ -188,15 +191,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
       ..setProperty('--apple-pay-button-border-radius', '${_raioBotao}px');
     _container = container;
     _atualizarInteracao();
-    _buttonClicks = container.onClick.listen((_) {
-      if (!mounted || _finished || _processing || widget.desabilitado) return;
-      _loadTimeout?.cancel();
-      setState(() {
-        _started = true;
-        _loading = false;
-        _status = 'Continue no Apple Pay.';
-      });
-    });
+    container.addEventListener('click', _cliqueApplePay, true);
     // O SDK resolve o contêiner pelo ID. Aguarde o Flutter anexá-lo à página.
     _observador = html.ResizeObserver((_, _) {
       if (!mounted || _finished || container.isConnected != true) return;
@@ -217,6 +212,27 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
         }
         _falhaDoSdk('Não foi possível carregar o Apple Pay.');
       }
+    });
+  }
+
+  void _aoClicarNoApplePay(html.Event evento) {
+    if (!mounted || _finished || _processing || widget.desabilitado) return;
+    final preparar = widget.prepararPagamento;
+    if (preparar != null) {
+      final preparacao = preparar();
+      if (preparacao == null) {
+        evento.preventDefault();
+        evento.stopImmediatePropagation();
+        return;
+      }
+      // A sessão do SDK ainda começa no toque. A cobrança aguarda a preparação.
+      _preparacaoPagamento = preparacao;
+    }
+    _loadTimeout?.cancel();
+    setState(() {
+      _started = true;
+      _loading = false;
+      _status = 'Continue no Apple Pay.';
     });
   }
 
@@ -355,7 +371,10 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   }
 
   Future<void> _confirmar(dynamic token, dynamic method) async {
-    if (_processing || _finished || !mounted || widget.desabilitado) {
+    if (_processing ||
+        _finished ||
+        !mounted ||
+        (widget.desabilitado && _preparacaoPagamento == null)) {
       throw StateError('Pagamento indisponível');
     }
     if (token is! String ||
@@ -378,6 +397,16 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
     var recusado = false;
     String? falhaPreparacao;
     try {
+      final preparar = widget.prepararPagamento;
+      if (_preparacaoPagamento != null || preparar != null) {
+        final preparacao = _preparacaoPagamento ?? preparar?.call();
+        if (preparacao == null || !await preparacao) {
+          throw const ApplePayNaoEnviado(
+            'Não foi possível salvar o CPF. Confira os dados e tente novamente.',
+          );
+        }
+      }
+      if (!mounted) throw StateError('Pagamento indisponível');
       approved = await widget.onToken(token, method, deviceId);
     } on ApplePayRecusado {
       recusado = true;
@@ -414,7 +443,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
   void dispose() {
     _loadTimeout?.cancel();
     _diagnosticoDispositivoTimer?.cancel();
-    _buttonClicks?.cancel();
+    _container?.removeEventListener('click', _cliqueApplePay, true);
     _diagnosticoEventos?.cancel();
     _observador?.disconnect();
     _liberarController(_controller);

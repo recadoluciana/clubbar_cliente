@@ -56,14 +56,14 @@ void main() {
       expect(gerouPix, isFalse);
       final campoCpf = find.widgetWithText(TextFormField, 'Seu CPF');
       await tester.enterText(campoCpf, '52998224725');
-      await tester.tap(find.text('Salvar CPF'));
-      await tester.pumpAndSettle();
-      expect(campoCpf, findsNothing);
+      expect(perfil['nrcpfcliente'], isEmpty);
       expect(gerouPix, isFalse);
       await tester.tap(find.text('Pix'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
+      expect(perfil['nrcpfcliente'], '52998224725');
+      expect(campoCpf, findsNothing);
       expect(gerouPix, isTrue);
       expect(find.text('Copiar código PIX'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());

@@ -50,7 +50,12 @@ void main() {
             resposta = {'ativo': false, 'saldo_disponivel': 0, 'valor_utilizavel': 0};
           } else if (path.contains('cartoes-globais')) {
             resposta = {'cards': [], 'public_key': 'TEST-chave-central'};
+          } else if (path.endsWith('/pagamentos/pagar-asaas')) {
+            expect(perfil['nrcpfcliente'], '52998224725');
+            iniciouPagamento = true;
+            return http.Response('{"detail":"Pagamento Asaas simulado."}', 409);
           } else if (path.contains('pagar-mercado-pago') || path.endsWith('/pagamentos/pix')) {
+            expect(perfil['nrcpfcliente'], '52998224725');
             iniciouPagamento = true;
             resposta = {'pagamento_id': 'pix-teste', 'status': 'PENDENTE',
               'pix_copia_cola': 'codigo-teste', 'valor_total': 10};
@@ -65,8 +70,8 @@ void main() {
           await tester.pumpAndSettle();
           final meioPagamento = find.text(pix ? 'Pix' : 'Cartão de crédito');
           final campoCpf = find.widgetWithText(TextFormField, 'Seu CPF');
-          final salvarCpf = find.text('Salvar CPF');
           expect(campoCpf, findsOneWidget);
+          expect(find.text('Salvar CPF'), findsNothing);
 
           await tester.tap(meioPagamento);
           await tester.pumpAndSettle();
@@ -76,25 +81,30 @@ void main() {
           expect(iniciouPagamento, isFalse);
 
           await tester.enterText(campoCpf, '123');
-          await tester.tap(salvarCpf);
+          await tester.tap(meioPagamento);
           await tester.pumpAndSettle();
           expect(find.text('Informe um CPF válido'), findsOneWidget);
           expect(perfil['nrcpfcliente'], isEmpty);
           expect(iniciouPagamento, isFalse);
 
           await tester.enterText(campoCpf, '52998224725');
-          await tester.tap(salvarCpf);
-          await tester.pumpAndSettle();
+          expect(perfil['nrcpfcliente'], isEmpty);
+          expect(iniciouPagamento, isFalse);
+          await tester.tap(meioPagamento);
+          await tester.pump();
+          if (pix) {
+            await tester.pump(const Duration(seconds: 1));
+            await tester.pump(const Duration(seconds: 1));
+          } else {
+            await tester.pumpAndSettle();
+          }
           expect(campoCpf, findsNothing);
           expect(perfil['nrcpfcliente'], '52998224725');
           expect(perfil['endcliente'], 'Rua Teste');
           expect(perfil['nrtelcliente'], pix && provedor == 'MERCADO_PAGO' ? null : '11999999999');
           expect(perfil['idcidadeibge'], 3550308);
-          expect(iniciouPagamento, isFalse);
 
           if (provedor == 'MERCADO_PAGO' && !pix) {
-            await tester.tap(meioPagamento);
-            await tester.pumpAndSettle();
             final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);
             expect(formulario, findsOneWidget);
             expect(
@@ -104,13 +114,10 @@ void main() {
             expect(iniciouPagamento, isFalse);
           }
           if (pix) {
-            await tester.tap(meioPagamento);
-            await tester.pump();
-            await tester.pump(const Duration(seconds: 1));
-            await tester.pump(const Duration(seconds: 1));
             expect(iniciouPagamento, isTrue);
             expect(find.text('Copiar código PIX'), findsOneWidget);
           }
+          if (provedor == 'ASAAS' && !pix) expect(iniciouPagamento, isTrue);
           await tester.pumpWidget(const SizedBox.shrink());
         }, () => cliente);
       });

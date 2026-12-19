@@ -146,7 +146,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           final campoCpf = find.widgetWithText(TextFormField, 'Seu CPF');
-          final salvarCpf = find.text('Salvar CPF');
+          expect(find.text('Salvar CPF'), findsNothing);
           expect(campoCpf, cpfCadastrado ? findsNothing : findsOneWidget);
           final cpfCliente = cpfCadastrado ? '12345678909' : '52998224725';
 
@@ -164,25 +164,27 @@ void main() {
 
           if (statusInicial == 'CPF_NO_CHECKOUT') {
             final cadastrar = find.text('Cadastrar método de pagamento');
+            final cartao = find.text('Cartão de crédito');
             expect(
               tester.getTopLeft(campoCpf).dy,
               greaterThan(tester.getBottomLeft(cadastrar).dy),
             );
             await tester.enterText(campoCpf, '529.982.247-25');
-            await tester.tap(salvarCpf);
+            await tester.tap(cartao);
             await tester.pumpAndSettle();
             expect(campoCpf, findsOneWidget);
             expect(cpfsCadastrados, isEmpty);
+            expect(cobrancas, isEmpty);
+            expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsNothing);
             expect(
               find.text('Não foi possível salvar o CPF. Tente novamente.'),
               findsOneWidget,
             );
-            await tester.tap(salvarCpf);
+            await tester.tap(cartao);
             await tester.pumpAndSettle();
             expect(campoCpf, findsNothing);
             expect(cpfsCadastrados, [cpfCliente]);
-            expect(find.text('Cartão de crédito'), findsOneWidget);
-            expect(find.text('CPF salvo no cadastro.'), findsOneWidget);
+            expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsOneWidget);
             expect(cobrancas, isEmpty);
             expect(cartoesSalvos, isEmpty);
             return;
@@ -190,10 +192,7 @@ void main() {
 
           if (!cpfCadastrado) {
             await tester.enterText(campoCpf, cpfCliente);
-            await tester.tap(salvarCpf);
-            await tester.pumpAndSettle();
-            expect(campoCpf, findsNothing);
-            expect(cpfsCadastrados, [cpfCliente]);
+            expect(cpfsCadastrados, isEmpty);
             expect(cobrancas, isEmpty);
           }
 
