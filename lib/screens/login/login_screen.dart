@@ -208,18 +208,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = emailController.text.trim();
     final senha = senhaController.text;
 
-    if (email.isEmpty) {
-      AppSnackBar.erro(context, 'Informe o e-mail para realizar o login.');
+    if (email.isEmpty || senha.isEmpty) {
+      AppSnackBar.erro(context, 'Informe e-mail e senha para fazer login');
       return;
     }
 
     if (!email.contains('@') || !email.contains('.')) {
       AppSnackBar.erro(context, 'Informe um e-mail válido.');
-      return;
-    }
-
-    if (senha.isEmpty) {
-      AppSnackBar.erro(context, 'Informe a senha para realizar o login.');
       return;
     }
 
@@ -451,7 +446,7 @@ class _LoginScreenState extends State<LoginScreen> {
   ButtonStyle _estiloOpcao() => OutlinedButton.styleFrom(
     minimumSize: const Size.fromHeight(48),
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    alignment: Alignment.centerLeft,
+    alignment: Alignment.center,
     backgroundColor: Colors.white,
     foregroundColor: Colors.black87,
     side: BorderSide(color: Colors.grey.shade300),
@@ -460,7 +455,7 @@ class _LoginScreenState extends State<LoginScreen> {
   );
 
   Widget _opcaoGoogle() {
-    const texto = 'Entrar com Google';
+    const texto = 'Entrar com o Google';
     if (kIsWeb) {
       if (_googleWebPronto) {
         return LayoutBuilder(
@@ -522,10 +517,18 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  ButtonStyle _estiloAcaoPrincipal() => ElevatedButton.styleFrom(
+    minimumSize: const Size.fromHeight(52),
+    backgroundColor: Colors.amber,
+    foregroundColor: Colors.black,
+    elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  );
+
   Widget _formularioEmail() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SizedBox(height: 12),
       TextField(
         controller: emailController,
         keyboardType: TextInputType.emailAddress,
@@ -580,83 +583,60 @@ class _LoginScreenState extends State<LoginScreen> {
           child: const Text('Esqueceu a senha?'),
         ),
       ),
-      SizedBox(
-        height: 52,
-        child: ElevatedButton(
-          onPressed: carregando || carregandoSocial ? null : fazerLogin,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.amber,
-            foregroundColor: Colors.black,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          child: carregando
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.6,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
-                  ),
-                )
-              : const Text(
-                  'Entrar',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      ElevatedButton(
+        onPressed: carregando || carregandoSocial ? null : fazerLogin,
+        style: _estiloAcaoPrincipal(),
+        child: carregando
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.6,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
                 ),
-        ),
+              )
+            : const Text('Entrar'),
       ),
     ],
   );
 
-  Widget _linksLegais() => Wrap(
-    alignment: WrapAlignment.center,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    runSpacing: 4,
-    children: [
-      Text(
-        'Consulte os ',
-        style: TextStyle(color: Colors.grey.shade700, fontSize: 18),
+  WidgetSpan _linkLegal(String texto, Widget pagina) => WidgetSpan(
+    alignment: PlaceholderAlignment.baseline,
+    baseline: TextBaseline.alphabetic,
+    child: TextButton(
+      onPressed: () =>
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => pagina)),
+      style: TextButton.styleFrom(
+        padding: EdgeInsets.zero,
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      TextButton(
-        onPressed: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const TermosUsoScreen())),
-        style: TextButton.styleFrom(
-          padding: EdgeInsets.zero,
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        child: const Text(
-          'Termos de Uso',
-          style: TextStyle(fontSize: 18, decoration: TextDecoration.underline),
+      child: Text(
+        texto,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 14,
+          decoration: TextDecoration.underline,
         ),
       ),
-      Text(
-        ' e a ',
-        style: TextStyle(color: Colors.grey.shade700, fontSize: 18),
-      ),
-      TextButton(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => const PoliticaCompraScreen(tipo: 'PRIVACIDADE'),
-          ),
-        ),
-        style: TextButton.styleFrom(
-          padding: EdgeInsets.zero,
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        child: const Text(
+    ),
+  );
+
+  Widget _linksLegais() => Text.rich(
+    TextSpan(
+      text: 'Ao se cadastrar você concorda com os nossos ',
+      children: [
+        _linkLegal('Termos de Uso', const TermosUsoScreen()),
+        const TextSpan(text: ' e '),
+        _linkLegal(
           'Política de Privacidade',
-          style: TextStyle(fontSize: 18, decoration: TextDecoration.underline),
+          const PoliticaCompraScreen(tipo: 'PRIVACIDADE'),
         ),
-      ),
-      Text(
-        ' do Clubbar.',
-        style: TextStyle(color: Colors.grey.shade700, fontSize: 18),
-      ),
-    ],
+        const TextSpan(text: '.'),
+      ],
+    ),
+    textAlign: TextAlign.center,
+    style: TextStyle(color: Colors.grey.shade700, fontSize: 14),
   );
 
   @override
@@ -692,29 +672,47 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Login',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
                   ),
-                  _formularioEmail(),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Já tenho cadastro',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(height: 8),
-                  TextButton(
+                  _formularioEmail(),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Não tenho cadastro',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
                     onPressed: carregandoSocial || carregando
                         ? null
                         : _abrirCadastro,
+                    style: _estiloAcaoPrincipal(),
                     child: const Text(
-                      'Fazer cadastro e criar conta por e-mail e senha',
+                      'Cadastrar e criar conta',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        decoration: TextDecoration.underline,
-                      ),
                     ),
                   ),
                   const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.symmetric(vertical: 12),
                     child: Row(
                       children: [
                         Expanded(child: Divider()),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('Ou'),
+                        Flexible(
+                          flex: 4,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              'ou (com ou sem cadastro)',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         ),
                         Expanded(child: Divider()),
                       ],
@@ -728,7 +726,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         : () => fazerLoginSocial('apple'),
                     style: _estiloOpcao(),
                     icon: const Icon(Icons.apple, size: 25),
-                    label: const Text('Entrar com Apple'),
+                    label: const Text(
+                      'Entrar com a Apple',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   _linksLegais(),

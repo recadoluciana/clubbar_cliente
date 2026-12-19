@@ -10,7 +10,6 @@ import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_navigation_bar.dart';
-import '../../widgets/confirmar_email_dialog.dart';
 import '../../widgets/explicacao_taxas_ingresso.dart';
 import '../../widgets/prazo_expirado_dialog.dart';
 import 'politica_compra_screen.dart';
@@ -1349,11 +1348,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (chave == null || chave.isEmpty) {
         throw Exception('Não foi possível preparar o formulário seguro do cartão.');
       }
-      if (perfil['email_confirmado'] != true &&
-          !await ConfirmarEmailDialog.abrir(context)) {
-        return;
-      }
-      if (!mounted) return;
       final cpfInicial = CpfUtils.somenteNumeros(
         perfil['nrcpfcliente']?.toString(),
       );
@@ -1478,24 +1472,23 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
     final cpfInicial = CpfUtils.somenteNumeros(perfil['nrcpfcliente']?.toString());
 
-    Map<String, dynamic>? resposta;
+    Map<String, dynamic>? confirmacao;
     (Object, StackTrace)? falha;
     var enviado = false;
-    var aprovado = false;
 
     Future<bool> confirmar(Map<String, dynamic> dados) async {
       if (enviado || _reservaExpirada) return false;
       enviado = true;
       try {
-        resposta = await _enviarCartaoMercadoPago(
+        final resposta = await _enviarCartaoMercadoPago(
           dados,
           clienteId: clienteId,
           metodo: metodo,
           valorConfirmado: valorConfirmado,
           entrega: entrega,
         ).timeout(const Duration(seconds: 45));
-        aprovado = resposta?['status']?.toString().toUpperCase() == 'APPROVED';
-        return aprovado;
+        confirmacao = await _consultarCompraMercadoPago(resposta, clienteId);
+        return true;
       } catch (erro, stack) {
         falha = (erro, stack);
         return false;
@@ -1511,37 +1504,23 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     if (falha case (final erro, final stack)) {
       Error.throwWithStackTrace(erro, stack);
     }
-    final pagamento = resposta;
-    if (pagamento == null || !mounted) return;
-    String? avisoCartao;
-    String? tokenCartaoPendente;
+    final compraConfirmada = confirmacao;
+    if (compraConfirmada == null || !mounted) return;
+    final token = resultado?['token_para_salvar'] as String?;
     final dadosCartao = _dadosParaSalvarCartao(resultado);
-    if (aprovado) {
-      final token = resultado?['token_para_salvar'] as String?;
-      avisoCartao = 'Não foi possível salvar o cartão para próximas compras.';
-      if (token != null) {
-        try {
+    if (token != null && dadosCartao != null) {
+      try {
+        if (await authStorage.obterClienteId() == clienteId && mounted) {
           await apiService
               .salvarCartaoGlobal(widget.loja.id, token, dadosCartao: dadosCartao)
               .timeout(const Duration(seconds: 10));
-          avisoCartao = null;
-        } on EmailNaoConfirmadoParaSalvarCartao {
-          tokenCartaoPendente = token;
-          avisoCartao = EmailNaoConfirmadoParaSalvarCartao.mensagem;
-        } catch (_) {
-          // O pagamento já foi aprovado, mesmo que o cartão não seja salvo.
         }
+      } catch (_) {
+        // A compra confirmada deve seguir mesmo se o cartão não for salvo.
       }
     }
     if (!mounted) return;
-    await _confirmarMercadoPago(
-      pagamento,
-      clienteId,
-      avisoCartao: avisoCartao,
-      cartaoPendente: tokenCartaoPendente == null
-          ? null
-          : (clienteId: clienteId, token: tokenCartaoPendente, dados: dadosCartao),
-    );
+    _abrirTelaPagamentoSucesso(compraConfirmada);
   }
 
   Future<void> _abrirCheckoutMercadoPago({
@@ -1897,11 +1876,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     _abrirTelaPagamentoSucesso(confirmacao);
   }
 
-  void _abrirTelaPagamentoSucesso(
-    Map<String, dynamic>? confirmacao, {
-    String? avisoCartao,
-    CartaoPendente? cartaoPendente,
-  }) {
+  void _abrirTelaPagamentoSucesso(Map<String, dynamic>? confirmacao) {
     CartBadgeNotifier.limpar();
     CarteiraBadgeNotifier.atualizar();
     PagamentoSucessoScreen.abrir(
@@ -1911,27 +1886,30 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         cashbackGerado: double.tryParse('${confirmacao?['cashback_gerado'] ?? 0}') ?? 0,
         lojaDestino: widget.loja,
         oferecerCardapio: widget.reservaIngressoId != null,
-        avisoCartao: avisoCartao,
-        cartaoPendente: cartaoPendente,
       ),
     );
   }
 
   Future<void> _confirmarMercadoPago(
     Map<String, dynamic> resposta,
-    int clienteId, {
-    String? avisoCartao,
-    CartaoPendente? cartaoPendente,
-  }) async {
+    int clienteId,
+  ) async {
+    final confirmacao = await _consultarCompraMercadoPago(resposta, clienteId);
+    if (mounted) _abrirTelaPagamentoSucesso(confirmacao);
+  }
+
+  Future<Map<String, dynamic>> _consultarCompraMercadoPago(
+    Map<String, dynamic> resposta,
+    int clienteId,
+  ) async {
     final statusInicial = (resposta['status'] ?? '').toString().toUpperCase();
     if (statusInicial == 'REJECTED' || statusInicial == 'CANCELLED') {
       throw Exception(
         'O pagamento não foi aprovado. Confira os dados do cartão ou escolha outra forma de pagamento.',
       );
     }
-    Map<String, dynamic>? confirmacao;
     for (var tentativa = 0; tentativa < 6; tentativa++) {
-      confirmacao = widget.reservaIngressoId != null
+      final confirmacao = widget.reservaIngressoId != null
           ? await apiService.consultarReserva(
               reservaId: widget.reservaIngressoId!,
               clienteId: clienteId,
@@ -1943,22 +1921,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               .toString()
               .toUpperCase() ==
           'PAGO') {
-        break;
+        return confirmacao;
       }
       await Future<void>.delayed(const Duration(seconds: 2));
     }
-    if ((confirmacao?['status_pagamento'] ?? confirmacao?['status'] ?? '')
-            .toString()
-            .toUpperCase() !=
-        'PAGO') {
-      throw Exception(_mensagemPagamentoNaoConfirmado);
-    }
-    if (!mounted) return;
-    _abrirTelaPagamentoSucesso(
-      confirmacao,
-      avisoCartao: avisoCartao,
-      cartaoPendente: cartaoPendente,
-    );
+    throw Exception(_mensagemPagamentoNaoConfirmado);
   }
 
   Future<void> abrirPix() async {

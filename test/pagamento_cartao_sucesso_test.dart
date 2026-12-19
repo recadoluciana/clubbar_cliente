@@ -48,7 +48,6 @@ void main() {
           ),
         );
         var consultas = 0;
-        var emailConfirmado = false;
         final pedidosDeConfirmacao = <String>[];
         final cobrancas = <Map<String, dynamic>>[];
         final cartoesSalvos = <Map<String, dynamic>>[];
@@ -68,7 +67,7 @@ void main() {
                 jsonDecode(request.body) as Map<String, dynamic>,
               );
               if (erroAoSalvar == 503) return http.Response('{}', 503);
-              if (erroAoSalvar == 409 && !emailConfirmado) {
+              if (erroAoSalvar == 409) {
                 return http.Response(
                   jsonEncode({
                     'detail': 'Confirme seu e-mail antes de salvar um cartão.',
@@ -91,7 +90,9 @@ void main() {
             tentativasCpf++;
             if (statusInicial == 'CPF_NO_CHECKOUT' && tentativasCpf == 1) {
               return http.Response(
-                jsonEncode({'detail': 'Não foi possível salvar o CPF. Tente novamente.'}),
+                jsonEncode({
+                  'detail': 'Não foi possível salvar o CPF. Tente novamente.',
+                }),
                 503,
               );
             }
@@ -101,18 +102,13 @@ void main() {
             expect(request.method, 'GET');
             resposta = {
               'emailcliente': 'teste@example.com',
-              'email_confirmado': emailConfirmado,
+              'email_confirmado': false,
               'nrcpfcliente': cpfCadastrado
                   ? '12345678909'
                   : cpfsCadastrados.firstOrNull,
             };
-          } else if (path.endsWith('/me/confirmacao-email')) {
-            pedidosDeConfirmacao.add(request.body);
-            resposta = {'confirmado': false};
-          } else if (path.endsWith('/me/confirmacao-email/verificar')) {
-            expect(jsonDecode(request.body), {'codigo': '12345678'});
-            emailConfirmado = true;
-            resposta = {'confirmado': true};
+          } else if (path.contains('/me/confirmacao-email')) {
+            pedidosDeConfirmacao.add(path);
           } else if (path.endsWith('/pagar-mercado-pago')) {
             cobrancas.add(jsonDecode(request.body) as Map<String, dynamic>);
             if (statusInicial == 'TIMEOUT') {
@@ -150,18 +146,6 @@ void main() {
           expect(campoCpf, cpfCadastrado ? findsNothing : findsOneWidget);
           final cpfCliente = cpfCadastrado ? '12345678909' : '52998224725';
 
-          Future<void> confirmarEmail() async {
-            await tester.tap(find.text('Enviar código'));
-            await tester.pumpAndSettle();
-            await tester.enterText(find.byType(TextField), '12345678');
-            await tester.pump();
-            await tester.tap(find.text('Confirmar código'));
-            await tester.pump();
-            await tester.pump(const Duration(seconds: 1));
-            expect(emailConfirmado, isTrue);
-            expect(pedidosDeConfirmacao, ['']);
-          }
-
           if (statusInicial == 'CPF_NO_CHECKOUT') {
             final cadastrar = find.text('Cadastrar método de pagamento');
             final cartao = find.text('Cartão de crédito');
@@ -184,7 +168,10 @@ void main() {
             await tester.pumpAndSettle();
             expect(campoCpf, findsNothing);
             expect(cpfsCadastrados, [cpfCliente]);
-            expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsOneWidget);
+            expect(
+              find.byType(MercadoPagoPrimeiroCartaoScreen),
+              findsOneWidget,
+            );
             expect(cobrancas, isEmpty);
             expect(cartoesSalvos, isEmpty);
             return;
@@ -199,7 +186,6 @@ void main() {
           if (statusInicial == 'SEM_COBRANCA') {
             await tester.tap(find.text('Cadastrar método de pagamento'));
             await tester.pumpAndSettle();
-            await confirmarEmail();
             final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);
             final tela = tester.widget<MercadoPagoPrimeiroCartaoScreen>(
               formulario,
@@ -218,6 +204,7 @@ void main() {
             expect(cpfsCadastrados, cpfCadastrado ? [] : [cpfCliente]);
             expect(cobrancas, isEmpty);
             expect(consultas, 0);
+            expect(pedidosDeConfirmacao, isEmpty);
             expect(
               find.text('Cartão salvo para próximas compras.'),
               findsOneWidget,
@@ -248,7 +235,7 @@ void main() {
             await tester.pump(const Duration(seconds: 45));
           }
           final aprovado = await confirmacao;
-          expect(aprovado, statusInicial == 'APPROVED');
+          expect(aprovado, ['APPROVED', 'PENDING'].contains(statusInicial));
           expect(cobrancas, hasLength(1));
           expect(cartoesSalvos, isEmpty);
           expect(
@@ -300,25 +287,13 @@ void main() {
               findsOneWidget,
             );
           }
-          if (erroAoSalvar == 409) {
-            expect(
-              find.text('Confirme seu e-mail antes de salvar um cartão.'),
-              findsOneWidget,
-            );
-            await tester.tap(find.text('Confirmar e-mail'));
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 400));
-            await confirmarEmail();
-            expect(cartoesSalvos, [
-              {'token': 'token-salvar', 'dados_cartao': dadosTitular},
-              {'token': 'token-salvar', 'dados_cartao': dadosTitular},
-            ]);
-            expect(cobrancas, hasLength(1));
-            expect(
-              find.text('Cartão salvo para próximas compras.'),
-              findsOneWidget,
-            );
-          }
+          expect(pedidosDeConfirmacao, isEmpty);
+          expect(find.text('Confirmar e-mail'), findsNothing);
+          expect(find.textContaining('para salvar um cartão'), findsNothing);
+          expect(
+            find.textContaining('Não foi possível salvar o cartão'),
+            findsNothing,
+          );
         }, () => client);
       },
     );
