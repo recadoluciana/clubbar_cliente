@@ -984,7 +984,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   if (campanha != null)
                     Text(campanha['permitir_novo_apos_retirada'] == true
                         ? 'Resgate novamente após retirar a cortesia anterior.'
-                        : '1 resgate por pessoa e por promoção.',
+                        : 'Limite de 1 resgate por pessoa.',
                         style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800)),
                   if (!disponivel)
                     Text(campanha?['disponivel_para_cliente'] == false
@@ -1801,7 +1801,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                                   Text(
                                     campanhaCortesia['permitir_novo_apos_retirada'] == true
                                         ? 'Resgate novamente após retirar a cortesia anterior.'
-                                        : '1 resgate por pessoa e por promoção.',
+                                        : 'Limite de 1 resgate por pessoa.',
                                     style: TextStyle(color: Colors.green.shade700, fontSize: 10, fontWeight: FontWeight.w800),
                                   ),
                                   const SizedBox(height: 2),
