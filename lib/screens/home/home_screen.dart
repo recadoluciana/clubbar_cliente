@@ -146,48 +146,23 @@ class _HomeScreenState extends State<HomeScreen>
       logado = token != null && token.isNotEmpty;
       nomeCliente = nome ?? '';
 
-      final lojasFuture = apiService.buscarLojas();
-      final eventosFuture = apiService.buscarEventos();
-      final cortesiasFuture = apiService.buscarEventosComCortesiasDisponiveis();
-      final produtosFuture = apiService.buscarProdutosMaisVendidos(limite: 10);
-      final campanhasFuture = apiService.buscarCampanhasParticipantes();
-
-      try {
-        lojas = await lojasFuture;
-      } catch (e) {
-        lojas = [];
-        erroLojas = apiService.mensagemErroAmigavel(e);
-      }
-
-      try {
-        eventos = await eventosFuture;
-        eventosCarrossel = List.unmodifiable(eventos);
-      } catch (e) {
-        eventos = [];
-        eventosCarrossel = [];
-        erroEventos = apiService.mensagemErroAmigavel(e);
-      }
-
-      try {
-        eventosComCortesias = await cortesiasFuture;
-      } catch (_) {
-        eventosComCortesias = [];
-      }
-
-      try {
-        produtosMaisVendidos = await produtosFuture;
-      } catch (e) {
-        produtosMaisVendidos = [];
-        erroProdutos = apiService.mensagemErroAmigavel(e);
-      }
-
-      try {
-        campanhasParticipantes = await campanhasFuture;
-      } catch (_) {
-        campanhasParticipantes = [];
-      }
-
-      lojasComCortesias = await _buscarLojasComCortesias(lojas);
+      final (lojasHome, eventosHome, cortesias, produtos, campanhas) = await (
+        _carregarSecao(apiService.buscarLojas(), <Loja>[], (e) => erroLojas = e),
+        _carregarSecao(apiService.buscarEventos(), <Evento>[], (e) => erroEventos = e),
+        _carregarSecao(apiService.buscarEventosComCortesiasDisponiveis(), <Evento>[]),
+        _carregarSecao(apiService.buscarProdutosMaisVendidos(limite: 10), <Produto>[],
+            (e) => erroProdutos = e),
+        _carregarSecao(apiService.buscarCampanhasParticipantes(), <Map<String, dynamic>>[]),
+      ).wait;
+      if (!mounted) return;
+      lojas = lojasHome;
+      eventos = eventosHome;
+      eventosCarrossel = List.unmodifiable(eventosHome);
+      eventosComCortesias = cortesias;
+      produtosMaisVendidos = produtos;
+      campanhasParticipantes = campanhas;
+      lojasComCortesias = [];
+      unawaited(_carregarCortesiasDasLojas(lojasHome));
       _paginaAtual = 0;
       if (mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -206,6 +181,26 @@ class _HomeScreenState extends State<HomeScreen>
           carregando = false;
         });
       }
+    }
+  }
+
+  Future<T> _carregarSecao<T>(
+    Future<T> consulta,
+    T padrao, [
+    ValueChanged<String>? aoFalhar,
+  ]) async {
+    try {
+      return await consulta.timeout(const Duration(seconds: 8));
+    } catch (erro) {
+      aoFalhar?.call(apiService.mensagemErroAmigavel(erro));
+      return padrao;
+    }
+  }
+
+  Future<void> _carregarCortesiasDasLojas(List<Loja> lojasHome) async {
+    final cortesias = await _carregarSecao(_buscarLojasComCortesias(lojasHome), <Loja>[]);
+    if (mounted && identical(lojas, lojasHome)) {
+      setState(() => lojasComCortesias = cortesias);
     }
   }
 
