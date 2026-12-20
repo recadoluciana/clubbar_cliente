@@ -1038,6 +1038,8 @@ class _ModalidadesIngressoScreenState
 }
 
 class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
+  static const double _espacoLinhaRodape = 16;
+
   final apiService = ApiService();
   final authStorage = AuthStorage();
   final Map<int, Map<String, dynamic>> _statusLotes = {};
@@ -2803,46 +2805,60 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 6,
-        runSpacing: 2,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      padding: const EdgeInsets.only(
+        top: _espacoLinhaRodape * 2,
+        bottom: _espacoLinhaRodape * 4,
+      ),
+      child: Column(
         children: [
           const Text(
             'Fale com o organizador',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, color: Colors.black87),
           ),
-          if (email.isNotEmpty)
-            TextButton.icon(
-              onPressed: () =>
-                  _abrirContato(Uri(scheme: 'mailto', path: email)),
-              icon: const Icon(Icons.email_outlined, size: 15),
-              label: const Text('E-mail'),
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.amber.shade900,
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: const TextStyle(fontSize: 11),
-              ),
-            ),
-          if (whatsappComDdi.isNotEmpty)
-            TextButton.icon(
-              onPressed: () =>
-                  _abrirContato(Uri.parse('https://wa.me/$whatsappComDdi')),
-              icon: const Icon(Icons.chat_outlined, size: 15),
-              label: const Text('WhatsApp'),
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.amber.shade900,
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: const TextStyle(fontSize: 11),
-              ),
-            ),
+          const SizedBox(height: _espacoLinhaRodape),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (email.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () =>
+                      _abrirContato(Uri(scheme: 'mailto', path: email)),
+                  icon: const Icon(Icons.email_outlined, size: 15),
+                  label: const Text('E-mail'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.amber.shade900,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 2,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              if (whatsappComDdi.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () =>
+                      _abrirContato(Uri.parse('https://wa.me/$whatsappComDdi')),
+                  icon: const Icon(Icons.chat_outlined, size: 15),
+                  label: const Text('WhatsApp'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.amber.shade900,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 2,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(fontSize: 11),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -3320,7 +3336,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 8),
+                          const SizedBox(height: _espacoLinhaRodape),
                           Center(
                             child: Column(
                               children: [
@@ -3330,7 +3346,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
                                     texto:
                                         'Classificação etária: ${ev.classificacaoEtaria}',
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: _espacoLinhaRodape * 2),
                                 ],
                                 TextButton.icon(
                                   onPressed: () => Navigator.of(
