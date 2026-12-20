@@ -1805,6 +1805,31 @@ class ApiService {
     return url;
   }
 
+  Future<Uri> iniciarApplePayStripe({
+    required int lojaId,
+    required int clienteId,
+    required double valor,
+  }) async {
+    final resposta = await http.post(
+      Uri.parse('$baseUrl/pagamentos/apple-pay/stripe/iniciar'),
+      headers: {...await _headersAutenticado(), 'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'loja_id': lojaId,
+        'cliente_id': clienteId,
+        'valor_total_confirmado': valor.toStringAsFixed(2),
+      }),
+    );
+    if (resposta.statusCode != 200) {
+      throw Exception(_extrairMensagemHttp(resposta));
+    }
+    final dados = jsonDecode(resposta.body) as Map<String, dynamic>;
+    final url = Uri.tryParse(dados['url']?.toString() ?? '');
+    if (url == null || url.scheme != 'https' || url.host.isEmpty) {
+      throw Exception('Não foi possível abrir o Apple Pay via Stripe.');
+    }
+    return url;
+  }
+
   Future<Map<String, dynamic>> consultarCheckoutMercadoPago({
     required String preferenceId,
   }) async {

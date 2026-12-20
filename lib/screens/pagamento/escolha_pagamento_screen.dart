@@ -94,6 +94,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _applePayDisponivel = false;
   bool _applePayProdutos = false;
   bool _stripeApplePayPiloto = false;
+  bool _stripeApplePay = false;
   late Future<Map<String, dynamic>> _perfilPagamento;
   final _campoCpfNoPagamento = GlobalKey<FormFieldState<String>>();
   final _cpfNoPagamentoCtrl = TextEditingController();
@@ -136,6 +137,15 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       compraDeProdutos &&
       _stripeApplePayPiloto &&
       (totalPagar * 100).round() == 1000 &&
+      applePayDisponivelNoDispositivo();
+
+  bool get _mostrarStripeApplePay =>
+      kIsWeb &&
+      compraDeProdutos &&
+      _stripeApplePay &&
+      !entregaSelecionada &&
+      !usarCashback &&
+      totalPagar > 0 &&
       applePayDisponivelNoDispositivo();
 
   bool _podeUsarApplePay(double valor) =>
@@ -402,6 +412,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         _provedorConfirmado = true;
         _applePayProdutos = dados['apple_pay_produtos'] == true;
         _stripeApplePayPiloto = dados['stripe_apple_pay_piloto'] == true;
+        _stripeApplePay = dados['stripe_apple_pay'] == true;
         _falhaProvedor = false;
         _conexaoMercadoPagoPendente = false;
         if (_provedorPagamento == 'MERCADO_PAGO') {
@@ -413,6 +424,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         setState(() {
           _provedorConfirmado = false;
           _stripeApplePayPiloto = false;
+          _stripeApplePay = false;
           _falhaProvedor = true;
           final mensagem = erro.toString().toLowerCase();
           _conexaoMercadoPagoPendente = mensagem.contains('mercado pago') &&
@@ -1983,6 +1995,30 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
   }
 
+  Future<void> _abrirStripeApplePay() async {
+    if (carregandoPagamento || !_mostrarStripeApplePay) return;
+    setState(() => _metodoPagamentoProcessando = 'STRIPE_APPLE_PAY');
+    try {
+      final clienteId = await authStorage.obterClienteId();
+      if (clienteId == null || clienteId == 0) {
+        throw Exception('Cliente não identificado.');
+      }
+      final url = await apiService.iniciarApplePayStripe(
+        lojaId: widget.loja.id,
+        clienteId: clienteId,
+        valor: totalPagar,
+      );
+      if (!mounted) return;
+      if (!await launchUrl(url, webOnlyWindowName: '_self')) {
+        throw Exception('Não foi possível abrir o Apple Pay via Stripe.');
+      }
+    } catch (erro) {
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
+    } finally {
+      if (mounted) setState(() => _metodoPagamentoProcessando = null);
+    }
+  }
+
   Future<void> _abrirApplePay() async {
     if (_reservaExpirada || totalPagar <= 0) return;
     setState(() => _metodoPagamentoProcessando = 'APPLE_PAY');
@@ -2992,7 +3028,20 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                                   : () => _prosseguirComCpf(_abrirApplePay),
                             ),
                         ],
-                        if (_mostrarStripeApplePayPiloto) ...[
+                        if (_mostrarStripeApplePay) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 56,
+                            child: OutlinedButton(
+                              onPressed: carregandoPagamento ? null : _abrirStripeApplePay,
+                              child: Text(
+                                _metodoPagamentoProcessando == 'STRIPE_APPLE_PAY'
+                                    ? 'Abrindo Apple Pay…'
+                                    : 'Apple Pay via Stripe',
+                              ),
+                            ),
+                          ),
+                        ] else if (_mostrarStripeApplePayPiloto) ...[
                           const SizedBox(height: 12),
                           SizedBox(
                             height: 56,
