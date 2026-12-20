@@ -119,9 +119,7 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.addObserver(this);
     MainNavigationController.telaInterna.addListener(_verificarNavegacao);
     MainNavigationController.abaIndex.addListener(_verificarNavegacao);
-    _timerHorarios = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    _agendarAtualizacaoHorarios();
     _animacaoCortesias = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -425,7 +423,26 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _silenciar();
+    if (state == AppLifecycleState.resumed) {
+      setState(() {});
+      _agendarAtualizacaoHorarios();
+    } else {
+      _silenciar();
+    }
+  }
+
+  void _agendarAtualizacaoHorarios() {
+    _timerHorarios?.cancel();
+    const microsPorMinuto = Duration.microsecondsPerMinute;
+    final agora = DateTime.now().microsecondsSinceEpoch;
+    _timerHorarios = Timer(
+      Duration(microseconds: microsPorMinuto - agora % microsPorMinuto),
+      () {
+        if (!mounted) return;
+        setState(() {});
+        _agendarAtualizacaoHorarios();
+      },
+    );
   }
 
   void _silenciar() {
@@ -463,25 +480,26 @@ class _HomeScreenState extends State<HomeScreen>
               () => apiService.buscarHorariosLoja(loja.id),
             ),
       builder: (context, snapshot) {
-        final bool? aberto = loja.aberto24x7
-            ? true
-            : snapshot.hasData
-            ? lojaAbertaAgora(snapshot.data!, DateTime.now())
+        final funcionamento = snapshot.hasData
+            ? funcionamentoLojaAgora(snapshot.data!, DateTime.now())
             : null;
-        final cor = aberto == null
-            ? Colors.grey
-            : aberto
+        final aberto = loja.aberto24x7 ? true : funcionamento?.aberta;
+        final minutos = funcionamento?.minutosAteFechar;
+        final cor = minutos != null || aberto == false
+            ? Colors.red
+            : aberto == true
             ? Colors.green
-            : Colors.red;
-        final texto = loja.aberto24x7
-            ? 'Aberto 24 horas (seg-dom)'
-            : aberto == null
-            ? snapshot.connectionState == ConnectionState.waiting
-                  ? 'Consultando horário'
-                  : 'Horário indisponível'
-            : aberto
-            ? 'Aberto agora'
-            : 'Fechado agora';
+            : Colors.grey;
+        final texto = switch ((loja.aberto24x7, minutos, aberto)) {
+          (true, _, _) => 'Aberto 24 horas (seg-dom)',
+          (_, 1, _) => 'Fecha em 1 minuto',
+          (_, final int restante, _) => 'Fecha em $restante minutos',
+          (_, _, true) => 'Aberto agora',
+          (_, _, false) => 'Fechado agora',
+          _ => snapshot.connectionState == ConnectionState.waiting
+              ? 'Consultando horário'
+              : 'Horário indisponível',
+        };
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(

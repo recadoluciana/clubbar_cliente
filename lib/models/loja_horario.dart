@@ -73,8 +73,18 @@ class LojaHorario {
 }
 
 /// Retorna null quando não há horários suficientes para determinar a situação.
-bool? lojaAbertaAgora(List<LojaHorario> horarios, DateTime agora) {
-  if (!horarios.any((horario) => !horario.fechado)) return null;
+bool? lojaAbertaAgora(List<LojaHorario> horarios, DateTime agora) =>
+    funcionamentoLojaAgora(horarios, agora).aberta;
+
+typedef FuncionamentoLoja = ({bool? aberta, int? minutosAteFechar});
+
+FuncionamentoLoja funcionamentoLojaAgora(
+  List<LojaHorario> horarios,
+  DateTime agora,
+) {
+  if (!horarios.any((horario) => !horario.fechado)) {
+    return (aberta: null, minutosAteFechar: null);
+  }
 
   int? minutos(String? hora) {
     final partes = hora?.split(':');
@@ -87,31 +97,45 @@ bool? lojaAbertaAgora(List<LojaHorario> horarios, DateTime agora) {
     return h * 60 + m;
   }
 
+  const minutosPorDia = 24 * 60;
   final minutoAtual = agora.hour * 60 + agora.minute;
-  final diaAnterior = agora.weekday == 1 ? 7 : agora.weekday - 1;
+  final periodos = <({int inicio, int fim})>[];
   var incompleto = false;
   for (final horario in horarios) {
-    if (horario.fechado ||
-        (horario.diaSemana != agora.weekday &&
-            horario.diaSemana != diaAnterior)) {
+    if (horario.fechado || horario.diaSemana < 1 || horario.diaSemana > 7) {
       continue;
     }
+    final diasDesdeHoje = (horario.diaSemana - agora.weekday) % 7;
     final abertura = minutos(horario.horaAbertura);
     final fechamento = minutos(horario.horaFechamento);
     if (abertura == null || fechamento == null) {
-      incompleto = true;
+      incompleto |= diasDesdeHoje == 0 || diasDesdeHoje == 6;
       continue;
     }
-    if (horario.fechaDiaSeguinte) {
-      if ((horario.diaSemana == agora.weekday && minutoAtual >= abertura) ||
-          (horario.diaSemana == diaAnterior && minutoAtual < fechamento)) {
-        return true;
-      }
-    } else if (horario.diaSemana == agora.weekday &&
-        minutoAtual >= abertura &&
-        minutoAtual < fechamento) {
-      return true;
+    final fim = fechamento + (horario.fechaDiaSeguinte ? minutosPorDia : 0);
+    for (final dia in [
+      diasDesdeHoje,
+      if (diasDesdeHoje == 6) -1,
+      if (diasDesdeHoje == 0) 7,
+    ]) {
+      final deslocamento = dia * minutosPorDia;
+      periodos.add((inicio: deslocamento + abertura, fim: deslocamento + fim));
     }
   }
-  return incompleto ? null : false;
+
+  // Junta os períodos sem intervalo para encontrar o fechamento efetivo.
+  var fim = minutoAtual;
+  periodos.sort((a, b) => a.inicio.compareTo(b.inicio));
+  for (final periodo in periodos) {
+    if (periodo.inicio > fim) break;
+    if (periodo.fim > fim) fim = periodo.fim;
+  }
+  if (fim == minutoAtual) {
+    return (aberta: incompleto ? null : false, minutosAteFechar: null);
+  }
+  final restante = fim - minutoAtual;
+  return (
+    aberta: true,
+    minutosAteFechar: restante < 7 * minutosPorDia ? restante : null,
+  );
 }
