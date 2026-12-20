@@ -25,7 +25,11 @@ void main() {
     await http.runWithClient(() async {
       await tester.pumpWidget(const MaterialApp(home: PerfilScreen()));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Excluir minha conta'));
+      await tester.scrollUntilVisible(
+        find.text('Excluir minha conta'),
+        150,
+        scrollable: find.byType(Scrollable),
+      );
       await tester.tap(find.text('Excluir minha conta'));
       await tester.pumpAndSettle();
       expect(find.text('Seu acesso será encerrado e seus dados pessoais e produtos e ingressos em sua carteira serão excluídos, sem estorno de valores pagos.'), findsOneWidget);

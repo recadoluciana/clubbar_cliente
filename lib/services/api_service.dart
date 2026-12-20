@@ -17,6 +17,7 @@ import '../models/evento_lote.dart';
 import 'package:clubbar_cliente/config/app_config.dart';
 
 typedef ResultadoGiro = ({int resgateId, int percentual});
+typedef CartaoSalvoPerfil = ({String id, String finalCartao});
 
 class SessaoCortesiaExpirada implements Exception {
   const SessaoCortesiaExpirada();
@@ -2300,6 +2301,41 @@ class ApiService {
       throw Exception(_extrairMensagemHttp(response));
     }
     return Map<String, dynamic>.from(jsonDecode(response.body));
+  }
+
+  static const _caminhoMeusCartoes =
+      'pagamentos/mercado-pago/cartoes-globais/me';
+
+  Future<List<CartaoSalvoPerfil>> listarMeusCartoes() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/$_caminhoMeusCartoes'),
+      headers: await _headersAutenticado(),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
+    final cartoes = (jsonDecode(response.body) as List)
+        .cast<Map<String, dynamic>>();
+    final quatroDigitos = RegExp(r'^[0-9]{4}$');
+    return cartoes.map((cartao) {
+      final finalCartao = cartao['final'] as String;
+      return (
+        id: cartao['id'] as String,
+        finalCartao: quatroDigitos.hasMatch(finalCartao) ? finalCartao : '',
+      );
+    }).toList();
+  }
+
+  Future<void> excluirMeuCartao(String cartaoId) async {
+    final response = await http.delete(
+      Uri.parse(
+        '$baseUrl/$_caminhoMeusCartoes/${Uri.encodeComponent(cartaoId)}',
+      ),
+      headers: await _headersAutenticado(),
+    );
+    if (response.statusCode != 204) {
+      throw Exception(_extrairMensagemHttp(response));
+    }
   }
 
   Future<Map<String, dynamic>> salvarCartaoGlobal(
