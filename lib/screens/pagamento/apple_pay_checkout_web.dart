@@ -293,7 +293,7 @@ class _ApplePayCheckoutScreenState extends State<ApplePayCheckoutScreen> {
             'initiative': 'web',
             'initiativeContext': widget.domainName,
           },
-          'customization': {'locale': 'pt-BR'},
+          'customization': {'buttonType': 'plain', 'locale': 'pt-BR'},
           'callbacks': {
             'onReady': js.JsFunction.withThis((dynamic _) {
               if (mounted && !_finished) {
