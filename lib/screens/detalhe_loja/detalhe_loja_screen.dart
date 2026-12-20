@@ -672,6 +672,7 @@ ${AppConfig.appWebUrl}/?loja_id=${loja.id}
                   centralizado: true,
                   cor: Theme.of(context).colorScheme.primary,
                   titulo: 'Precisa de ajuda? Fale com o estabelecimento.',
+                  espacoAbaixoDoTitulo: 16,
                 ),
               ],
             ),

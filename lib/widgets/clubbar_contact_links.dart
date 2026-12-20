@@ -15,6 +15,7 @@ class ClubbarContactLinks extends StatelessWidget {
   final Color? cor;
   final double tamanhoFonteLinks;
   final String titulo;
+  final double espacoAbaixoDoTitulo;
 
   const ClubbarContactLinks({
     super.key,
@@ -28,6 +29,7 @@ class ClubbarContactLinks extends StatelessWidget {
     this.cor,
     this.tamanhoFonteLinks = 14,
     this.titulo = 'Fale com o organizador/estabelecimento',
+    this.espacoAbaixoDoTitulo = 2,
   });
 
   bool get _temContato => [
@@ -104,7 +106,7 @@ class ClubbarContactLinks extends StatelessWidget {
                     : FontWeight.normal,
               ),
             ),
-            const SizedBox(height: 2),
+            SizedBox(height: espacoAbaixoDoTitulo),
             Wrap(
               alignment: centralizado
                   ? WrapAlignment.center
