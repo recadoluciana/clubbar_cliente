@@ -2006,8 +2006,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     if (carregandoPagamento || !_mostrarStripeApplePay) return;
     setState(() => _metodoPagamentoProcessando = 'STRIPE_APPLE_PAY');
     try {
-      final url = await _prepararStripeApplePay(embutido: false);
-      if (!mounted || url == null) return;
+      final checkout = await _prepararStripeApplePay(embutido: false);
+      if (!mounted || checkout == null) return;
+      final url = checkout.url;
       if (!await launchUrl(
         kIsWeb
             ? url.replace(queryParameters: {...url.queryParameters, 'retorno': 'web'})
@@ -2024,7 +2025,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
   }
 
-  Future<Uri?> _prepararStripeApplePay({required bool embutido}) async {
+  Future<({Uri url, String? referencia})?> _prepararStripeApplePay({
+    required bool embutido,
+  }) async {
     final pedidoEntrega = entregaSelecionada;
     final valor = totalPagar;
     final cashback = cashbackAplicado;

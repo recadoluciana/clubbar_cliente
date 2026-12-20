@@ -1805,7 +1805,7 @@ class ApiService {
     return url;
   }
 
-  Future<Uri> iniciarApplePayStripe({
+  Future<({Uri url, String? referencia})> iniciarApplePayStripe({
     required int lojaId,
     required int clienteId,
     required double valor,
@@ -1833,7 +1833,20 @@ class ApiService {
     if (url == null || url.scheme != 'https' || url.host.isEmpty) {
       throw Exception('Não foi possível abrir o Apple Pay via Stripe.');
     }
-    return url;
+    return (url: url, referencia: dados['referencia'] as String?);
+  }
+
+  Future<Map<String, dynamic>> consultarSituacaoApplePayStripe({
+    required String referencia,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl/pagamentos/apple-pay/stripe/situacao-cliente',
+    ).replace(queryParameters: {'referencia': referencia});
+    final resposta = await http.get(uri, headers: await _headersAutenticado());
+    if (resposta.statusCode != 200) {
+      throw Exception(_extrairMensagemHttp(resposta));
+    }
+    return jsonDecode(resposta.body) as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> consultarRetornoApplePayStripe({
