@@ -140,17 +140,17 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       applePayDisponivelNoDispositivo();
 
   bool get _mostrarStripeApplePay =>
-      kIsWeb &&
       compraDeProdutos &&
       _stripeApplePay &&
-      !entregaSelecionada &&
-      !usarCashback &&
       totalPagar > 0 &&
-      applePayDisponivelNoDispositivo();
+      (kIsWeb
+          ? applePayDisponivelNoDispositivo()
+          : defaultTargetPlatform == TargetPlatform.iOS);
 
   bool _podeUsarApplePay(double valor) =>
       _applePayDisponivel &&
       _provedorConfirmado &&
+      !_stripeApplePay &&
       _usaMercadoPago &&
       (_mercadoPagoPublicKey?.trim().isNotEmpty ?? false) &&
       (!kIsWeb ||
@@ -2003,13 +2003,21 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (clienteId == null || clienteId == 0) {
         throw Exception('Cliente não identificado.');
       }
+      final entrega = entregaSelecionada ? await _enderecoEntregaDoPerfil() : null;
+      if (!mounted || (entregaSelecionada && entrega == null)) return;
       final url = await apiService.iniciarApplePayStripe(
         lojaId: widget.loja.id,
         clienteId: clienteId,
         valor: totalPagar,
+        valorCashback: cashbackAplicado,
+        entrega: entrega,
       );
       if (!mounted) return;
-      if (!await launchUrl(url, webOnlyWindowName: '_self')) {
+      if (!await launchUrl(
+        url,
+        mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppBrowserView,
+        webOnlyWindowName: '_self',
+      )) {
         throw Exception('Não foi possível abrir o Apple Pay via Stripe.');
       }
     } catch (erro) {
