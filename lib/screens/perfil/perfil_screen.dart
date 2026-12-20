@@ -12,6 +12,7 @@ import '../../utils/app_snackbar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../cashback/cashback_screen.dart';
 import 'informacoes_aplicativo_screen.dart';
+import 'meios_de_pagamento_screen.dart';
 import '../detalhe_loja/preferencias_promocao_screen.dart';
 
 class PerfilScreen extends StatefulWidget {
@@ -240,6 +241,15 @@ class _PerfilScreenState extends State<PerfilScreen> {
                     );
                     if (mounted) await _carregarDadosCabecalho();
                   },
+                  iconColor: Colors.blue,
+                ),
+
+                const SizedBox(height: 10),
+
+                _itemAcao(
+                  icon: Icons.credit_card_rounded,
+                  titulo: 'Meios de pagamento',
+                  onTap: () => _abrirTela(const MeiosDePagamentoScreen()),
                   iconColor: Colors.blue,
                 ),
 
