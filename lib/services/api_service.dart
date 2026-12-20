@@ -1809,14 +1809,18 @@ class ApiService {
     required int lojaId,
     required int clienteId,
     required double valor,
+    required double valorCashback,
+    Map<String, String>? entrega,
   }) async {
     final resposta = await http.post(
-      Uri.parse('$baseUrl/pagamentos/apple-pay/stripe/iniciar'),
+      Uri.parse('$baseUrl/pagamentos/apple-pay/stripe/iniciar-compra'),
       headers: {...await _headersAutenticado(), 'Content-Type': 'application/json'},
       body: jsonEncode({
         'loja_id': lojaId,
         'cliente_id': clienteId,
         'valor_total_confirmado': valor.toStringAsFixed(2),
+        if (valorCashback > 0) 'valor_cashback': valorCashback.toStringAsFixed(2),
+        'entrega': ?entrega,
       }),
     );
     if (resposta.statusCode != 200) {
