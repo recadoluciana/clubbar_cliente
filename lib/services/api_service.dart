@@ -1811,6 +1811,7 @@ class ApiService {
     required double valor,
     required double valorCashback,
     Map<String, String>? entrega,
+    bool embutido = false,
   }) async {
     final resposta = await http.post(
       Uri.parse('$baseUrl/pagamentos/apple-pay/stripe/iniciar-compra'),
@@ -1821,6 +1822,7 @@ class ApiService {
         'valor_total_confirmado': valor.toStringAsFixed(2),
         if (valorCashback > 0) 'valor_cashback': valorCashback.toStringAsFixed(2),
         'entrega': ?entrega,
+        if (embutido) 'embutido': true,
       }),
     );
     if (resposta.statusCode != 200) {
