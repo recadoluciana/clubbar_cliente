@@ -1329,65 +1329,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     return {'central': central, 'selecionado': escolherCentral ? central : local, 'global': escolherCentral};
   }
 
-  Future<void> _salvarCartaoSemCobranca() async {
-    if (carregandoPagamento) return;
-    setState(() => _metodoPagamentoProcessando = 'SALVAR_CARTAO');
-    try {
-      final clienteId = await authStorage.obterClienteId();
-      if (clienteId == null || clienteId == 0) {
-        throw Exception('Entre na sua conta para salvar um cartão.');
-      }
-      final perfil = await apiService.buscarMeuPerfil();
-      if (!mounted || _orientarCpfNoPagamento(perfil)) return;
-      if (perfil.isEmpty) {
-        throw Exception('Não foi possível carregar seu cadastro. Tente novamente.');
-      }
-      final cadastro = await apiService.listarCartoesGlobais(widget.loja.id);
-      if (!mounted) return;
-      final chave = cadastro['public_key']?.toString();
-      if (chave == null || chave.isEmpty) {
-        throw Exception('Não foi possível preparar o formulário seguro do cartão.');
-      }
-      final cpfInicial = CpfUtils.somenteNumeros(
-        perfil['nrcpfcliente']?.toString(),
-      );
-      final resultado = await Navigator.of(context, rootNavigator: true)
-          .push<Map<String, dynamic>>(
-            MaterialPageRoute(
-              builder: (_) => kIsWeb
-                  ? MercadoPagoBrickScreen(
-                      publicKey: chave,
-                      amount: 0,
-                      payerDocument: cpfInicial,
-                      nomeLoja: widget.loja.nome,
-                      somenteSalvar: true,
-                    )
-                  : MercadoPagoPrimeiroCartaoScreen(
-                      publicKey: chave,
-                      email: '',
-                      documento: cpfInicial,
-                      nomeLoja: widget.loja.nome,
-                      somenteSalvar: true,
-                    ),
-            ),
-          );
-      final token = resultado?['token_para_salvar'] as String?;
-      if (token == null || !mounted || await authStorage.obterClienteId() != clienteId) return;
-      final dadosCartao = _dadosParaSalvarCartao(resultado);
-      if (dadosCartao == null) {
-        throw Exception('Informe o e-mail e o CPF do titular do cartão.');
-      }
-      await apiService.salvarCartaoGlobal(widget.loja.id, token, dadosCartao: dadosCartao);
-      if (mounted) AppSnackBar.sucesso(context, 'Cartão salvo para próximas compras.');
-    } on EmailNaoConfirmadoParaSalvarCartao {
-      if (mounted) AppSnackBar.aviso(context, EmailNaoConfirmadoParaSalvarCartao.mensagem);
-    } catch (_) {
-      if (mounted) AppSnackBar.erro(context, 'Não foi possível salvar o cartão. Tente novamente.');
-    } finally {
-      if (mounted) setState(() => _metodoPagamentoProcessando = null);
-    }
-  }
-
   Map<String, String>? _dadosParaSalvarCartao(Map<String, dynamic>? resultado) {
     final dados = resultado?['dados_cartao'];
     if (dados is! Map) return null;
@@ -3041,7 +2982,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           ),
                         ),
                         if (_podeUsarApplePay(_valorApplePay)) ...[
-                          const Divider(height: 24, thickness: 1),
+                          const SizedBox(height: 12),
                           if (kIsWeb)
                             _botaoApplePayWeb()
                           else
@@ -3067,17 +3008,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ),
                           ),
                         ],
-                        if (_provedorConfirmado && _usaMercadoPago)
-                          TextButton(
-                            onPressed: carregandoPagamento
-                                ? null
-                                : () => _prosseguirComCpf(_salvarCartaoSemCobranca),
-                            child: Text(
-                              _metodoPagamentoProcessando == 'SALVAR_CARTAO'
-                                  ? 'Preparando cadastro do cartão…'
-                                  : 'Cadastrar método de pagamento',
-                            ),
-                          ),
                         _formularioCpfNoPagamento(),
                       ],
                     ),
