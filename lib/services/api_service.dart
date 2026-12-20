@@ -1834,6 +1834,19 @@ class ApiService {
     return url;
   }
 
+  Future<Map<String, dynamic>> consultarRetornoApplePayStripe({
+    required String referencia,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl/pagamentos/apple-pay/stripe/retorno-cliente',
+    ).replace(queryParameters: {'referencia': referencia});
+    final resposta = await http.get(uri, headers: await _headersAutenticado());
+    if (resposta.statusCode != 200) {
+      throw Exception(_extrairMensagemHttp(resposta));
+    }
+    return jsonDecode(resposta.body) as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> consultarCheckoutMercadoPago({
     required String preferenceId,
   }) async {
