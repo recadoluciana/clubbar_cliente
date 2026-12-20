@@ -54,7 +54,7 @@ void main() {
       await tester.tap(find.text('Pix'));
       await tester.pumpAndSettle();
       expect(gerouPix, isFalse);
-      final campoCpf = find.widgetWithText(TextFormField, 'Seu CPF');
+      final campoCpf = find.widgetWithText(TextFormField, 'CPF');
       await tester.enterText(campoCpf, '52998224725');
       expect(perfil['nrcpfcliente'], isEmpty);
       expect(gerouPix, isFalse);

@@ -69,7 +69,7 @@ void main() {
           )));
           await tester.pumpAndSettle();
           final meioPagamento = find.text(pix ? 'Pix' : 'Cartão de crédito');
-          final campoCpf = find.widgetWithText(TextFormField, 'Seu CPF');
+          final campoCpf = find.widgetWithText(TextFormField, 'CPF');
           expect(campoCpf, findsOneWidget);
           expect(find.text('Salvar CPF'), findsNothing);
 

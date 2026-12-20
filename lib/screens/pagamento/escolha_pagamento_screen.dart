@@ -2206,7 +2206,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 12),
-          const Text('Informe seu CPF e escolha como pagar'),
+          const Text('Informe o CPF e escolha como pagar'),
           const SizedBox(height: 8),
           TextFormField(
             key: _campoCpfNoPagamento,
@@ -2220,14 +2220,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               LengthLimitingTextInputFormatter(11),
             ],
             decoration: const InputDecoration(
-              labelText: 'Seu CPF',
+              labelText: 'CPF',
               border: OutlineInputBorder(),
             ),
             validator: (cpf) =>
                 CpfUtils.validar(cpf) ? null : 'Informe um CPF válido',
-            onChanged: (_) {
-              if (kIsWeb && _applePayDisponivel) setState(() {});
-            },
           ),
         ],
       );
@@ -2355,13 +2352,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           return const Center(child: Text('Preparando Apple Pay…'));
         }
         final faltaCpf = _faltaCpfNoCadastro(perfil);
-        if (faltaCpf && !CpfUtils.validar(_cpfNoPagamentoCtrl.text)) {
-          return _botaoApplePayPadrao(
-            onPressed: carregandoPagamento
-                ? null
-                : () => _orientarCpfNoPagamento(perfil),
-          );
-        }
         if (!faltaCpf && !_temCpfValido(perfil)) {
           final cpfPendente = perfil.isNotEmpty;
           return TextButton(

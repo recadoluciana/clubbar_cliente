@@ -141,7 +141,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final campoCpf = find.widgetWithText(TextFormField, 'Seu CPF');
+          final campoCpf = find.widgetWithText(TextFormField, 'CPF');
           expect(find.text('Salvar CPF'), findsNothing);
           expect(campoCpf, cpfCadastrado ? findsNothing : findsOneWidget);
           final cpfCliente = cpfCadastrado ? '12345678909' : '52998224725';
