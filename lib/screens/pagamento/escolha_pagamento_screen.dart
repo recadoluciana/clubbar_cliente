@@ -2014,7 +2014,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       );
       if (!mounted) return;
       if (!await launchUrl(
-        url,
+        kIsWeb
+            ? url.replace(queryParameters: {...url.queryParameters, 'retorno': 'web'})
+            : url,
         mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppBrowserView,
         webOnlyWindowName: '_self',
       )) {

@@ -295,6 +295,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final checkoutId = Uri.base.queryParameters['checkout_id'];
     final referenciaMercadoPago = Uri.base.queryParameters['referencia'];
     final retorno = Uri.base.queryParameters['pagamento'];
+    if (retorno == 'stripe_apple_pay') {
+      final referencia = Uri.base.queryParameters['referencia'];
+      if (referencia != null && referencia.isNotEmpty) {
+        await _abrirCompraApplePayStripe(referencia);
+      }
+      return;
+    }
     final retornoMercadoPago = retorno == 'mercado_pago';
     final retornoAsaas = checkoutId != null && checkoutId.isNotEmpty;
     if (retorno == null ||
@@ -370,6 +377,45 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         AppSnackBar.erro(
           context,
           'Não foi possível confirmar o retorno do pagamento.',
+        );
+      }
+    }
+  }
+
+  Future<void> _abrirCompraApplePayStripe(String referencia) async {
+    try {
+      final resultado = await apiService
+          .consultarRetornoApplePayStripe(referencia: referencia)
+          .timeout(const Duration(seconds: 10));
+      if (resultado['status'] != 'PAGO') return;
+
+      Loja? loja;
+      final lojaId = int.tryParse('${resultado['loja_id']}');
+      if (lojaId != null && lojaId > 0) {
+        try {
+          loja = await apiService
+              .buscarDadosLoja(lojaId)
+              .timeout(const Duration(seconds: 4));
+        } catch (erro) {
+          debugPrint('Não foi possível carregar a loja do Apple Pay: $erro');
+        }
+      }
+      if (!mounted) return;
+
+      limparUrlWeb();
+      MainNavigationController.limparTelasInternas();
+      MainNavigationController.abrirTela(
+        PagamentoSucessoScreen(
+          lojaDestino: loja,
+          cashbackGerado:
+              double.tryParse('${resultado['cashback_gerado'] ?? 0}') ?? 0,
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        AppSnackBar.erro(
+          context,
+          'Não foi possível abrir a confirmação do Apple Pay. Confira a sua Carteira.',
         );
       }
     }
