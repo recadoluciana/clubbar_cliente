@@ -14,13 +14,29 @@ void main() {
     const canal = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (_) async => null);
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, null));
+    final agora = DateTime.now();
+    final abertura = agora.subtract(const Duration(minutes: 5));
+    final fechamento = agora.add(const Duration(minutes: 90));
+    String hhmm(DateTime data) =>
+        '${data.hour.toString().padLeft(2, '0')}:${data.minute.toString().padLeft(2, '0')}';
+
     final client = MockClient((request) async {
       Object body = [];
       if (request.url.path == '/lojas/listar_todas_ativas') {
         body = [
           {'loja_id': 3, 'nmloja': 'Produtora Binatto', 'atendimentofisico': 'N'},
           {'loja_id': 4, 'nmloja': 'Bar teste', 'atendimentofisico': 'S'},
-          {'loja_id': 5, 'nmloja': 'Bar legado'},
+          {'loja_id': 5, 'nmloja': 'Bar legado', 'aberto24x7': 'S'},
+        ];
+      } else if (request.url.path == '/lojas/4/horarios') {
+        body = [
+          {
+            'dia_semana': abertura.weekday,
+            'fechado': false,
+            'hora_abertura': hhmm(abertura),
+            'hora_fechamento': hhmm(fechamento),
+            'fecha_dia_seguinte': abertura.day != fechamento.day,
+          },
         ];
       } else if (request.url.path == '/campanhas-doacao/participantes') {
         body = {'participantes': []};
@@ -37,10 +53,14 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Evento da produtora'), findsOneWidget);
-      expect(find.text('Produtora Binatto'), findsNWidgets(2)); // dados do evento
+      expect(find.bySemanticsLabel('Evento da produtora'), findsOneWidget);
+      expect(find.text('Produtora Binatto'), findsOneWidget);
       expect(find.text('Bar teste'), findsOneWidget);
       expect(find.text('Bar legado'), findsOneWidget);
+      final aviso = find.textContaining(RegExp(r'^Fecha em (89|90) minutos$'));
+      expect(aviso, findsOneWidget);
+      expect(tester.widget<Text>(aviso).style?.color, Colors.red.shade700);
+      expect(find.text('Aberto 24 horas (seg-dom)'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'Binatto');
       await tester.pump();
       expect(find.text('Nenhum bar ou casa noturna encontrado.'), findsOneWidget);
