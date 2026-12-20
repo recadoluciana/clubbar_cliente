@@ -100,11 +100,13 @@ void main() {
       final pagina = find.byType(PageView);
       expect(tester.getSize(pagina).height, 210);
       expect(find.text('Festa de teste com título comprido'), findsNothing);
-      expect(find.text('Bar'), findsOneWidget);
+      final nomeLoja = find.text('Bar');
+      expect(nomeLoja, findsOneWidget);
       expect(
-        tester.getBottomLeft(find.text('Bar')).dy,
+        tester.getBottomLeft(nomeLoja).dy,
         lessThanOrEqualTo(tester.getTopLeft(pagina).dy),
       );
+      expect(tester.getTopRight(nomeLoja).dx, closeTo(320 - 14 - 10, 1));
       final anterior = find.bySemanticsLabel('Evento anterior');
       final proximo = find.bySemanticsLabel('Próximo evento');
       expect(
@@ -127,7 +129,9 @@ void main() {
       await tester.tap(proximo);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Outro bar'), findsOneWidget);
+      final outraLoja = find.text('Outro bar');
+      expect(outraLoja, findsOneWidget);
+      expect(tester.getTopRight(outraLoja).dx, closeTo(320 - 14 - 10, 1));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
