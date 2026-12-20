@@ -30,6 +30,8 @@ import '../../services/deep_link_service.dart';
 import '../../widgets/clubbar_navigation_bar.dart';
 import '../atendimento_cora/atendimento_cora_screen.dart';
 import '../pagamento/pagamento_sucesso_screen.dart';
+import '../pagamento/stripe_apple_pay_embutido_stub.dart'
+    if (dart.library.js_interop) '../pagamento/stripe_apple_pay_embutido_web.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -71,6 +73,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
     CarteiraBadgeNotifier.refresh.addListener(carregarBadgeCarteira);
     _verificarLinkProdutoCompartilhado();
+    retomarApplePayStripe();
     _verificarRetornoPagamentoWeb();
     _iniciarDeepLinksAndroid();
   }

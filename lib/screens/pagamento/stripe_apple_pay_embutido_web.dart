@@ -5,6 +5,111 @@ import 'dart:js_interop';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import '../../services/api_service.dart';
+
+void retomarApplePayStripe() => _RetornoApplePay.retomar();
+
+class _RetornoApplePay {
+  static const _chave = 'clubbar-apple-pay-stripe-pendente';
+  static final _api = ApiService();
+  static final _formatoReferencia = RegExp(r'^[a-f0-9]{32}$');
+  static Timer? _timer;
+  static String? _referencia;
+  static String? _consultando;
+
+  static void registrar(String? referencia) {
+    if (referencia == null || !_formatoReferencia.hasMatch(referencia)) return;
+    final limite = DateTime.now().add(const Duration(minutes: 25));
+    try {
+      web.window.sessionStorage.setItem(
+        _chave,
+        '$referencia:${limite.millisecondsSinceEpoch}',
+      );
+    } catch (_) {
+      // A consulta continua nesta página se o Safari restringir o armazenamento.
+    }
+    _acompanhar(referencia, limite);
+  }
+
+  static void retomar() {
+    if (Uri.base.queryParameters['pagamento'] == 'stripe_apple_pay') {
+      _limpar();
+      return;
+    }
+    try {
+      final partes = web.window.sessionStorage.getItem(_chave)?.split(':');
+      if (partes == null || partes.length != 2) return;
+      final limite = int.tryParse(partes.last);
+      final referencia = partes.first;
+      if (limite != null && _formatoReferencia.hasMatch(referencia)) {
+        _acompanhar(referencia, DateTime.fromMillisecondsSinceEpoch(limite));
+      }
+    } catch (_) {
+      // O retorno iniciado pelo checkout também funciona sem sessionStorage.
+    }
+  }
+
+  static void _acompanhar(String referencia, DateTime limite) {
+    if (_referencia == referencia) return;
+    _timer?.cancel();
+    _referencia = referencia;
+    _timer = Timer.periodic(const Duration(seconds: 8), (_) {
+      unawaited(_consultar(referencia, limite));
+    });
+    unawaited(_consultar(referencia, limite));
+  }
+
+  static Future<void> _consultar(String referencia, DateTime limite) async {
+    if (_referencia != referencia || _consultando == referencia) return;
+    if (!DateTime.now().isBefore(limite)) {
+      _limpar();
+      return;
+    }
+    _consultando = referencia;
+    try {
+      final dados = await _api
+          .consultarSituacaoApplePayStripe(referencia: referencia)
+          .timeout(const Duration(seconds: 6));
+      if (_referencia != referencia) return;
+      if (dados['status'] == 'PAGO') {
+        abrir('${dados['url_sucesso'] ?? ''}', referencia: referencia);
+      } else if (dados['status'] == 'CANCELADO') {
+        _limpar();
+      }
+    } catch (_) {
+      // A consulta é somente leitura e pode ser repetida após uma falha de rede.
+    } finally {
+      if (_consultando == referencia) _consultando = null;
+    }
+  }
+
+  static void abrir(String url, {required String? referencia}) {
+    final destino = Uri.tryParse(url);
+    if (destino == null ||
+        destino.scheme != 'https' ||
+        destino.origin != web.window.location.origin ||
+        destino.path != '/' ||
+        destino.queryParameters['pagamento'] != 'stripe_apple_pay' ||
+        (referencia != null &&
+            destino.queryParameters['referencia'] != referencia)) {
+      return;
+    }
+    web.window.location.replace(destino.toString());
+    _limpar();
+  }
+
+  static void _limpar() {
+    _timer?.cancel();
+    _timer = null;
+    _referencia = null;
+    try {
+      web.window.sessionStorage.removeItem(_chave);
+    } catch (_) {
+      // A limpeza em memória já encerrou as consultas.
+    }
+  }
+}
+
 class StripeApplePayEmbutido extends StatefulWidget {
   const StripeApplePayEmbutido({
     super.key,
@@ -14,7 +119,7 @@ class StripeApplePayEmbutido extends StatefulWidget {
     required this.aoProcessar,
   });
 
-  final Future<Uri?> Function() preparar;
+  final Future<({Uri url, String? referencia})?> Function() preparar;
   final Widget alternativo;
   final bool bloqueado;
   final ValueChanged<bool> aoProcessar;
@@ -25,6 +130,7 @@ class StripeApplePayEmbutido extends StatefulWidget {
 
 class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
   Uri? _url;
+  String? _referencia;
   web.HTMLIFrameElement? _frame;
   late final StreamSubscription<web.MessageEvent> _mensagens;
   Timer? _prazoBotao;
@@ -41,14 +147,19 @@ class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
 
   Future<void> _carregar() async {
     try {
-      final url = await widget.preparar().timeout(const Duration(seconds: 25));
+      final checkout = await widget.preparar().timeout(
+        const Duration(seconds: 25),
+      );
       if (!mounted) return;
+      final url = checkout?.url;
       if (url == null ||
           url.scheme != 'https' ||
           url.queryParameters['embutido'] != 'true') {
         _mostrarAlternativo();
         return;
       }
+      _referencia = checkout?.referencia;
+      _RetornoApplePay.registrar(_referencia);
       setState(() => _url = url);
     } catch (_) {
       if (mounted) _mostrarAlternativo();
@@ -101,14 +212,10 @@ class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
       case 'indisponivel':
         _mostrarAlternativo();
       case 'pago':
-        final destino = Uri.tryParse('${dados['url'] ?? ''}');
-        if (destino != null &&
-            destino.scheme == 'https' &&
-            destino.origin == web.window.location.origin &&
-            destino.path == '/' &&
-            destino.queryParameters['pagamento'] == 'stripe_apple_pay') {
-          web.window.location.replace(destino.toString());
-        }
+        _RetornoApplePay.abrir(
+          '${dados['url'] ?? ''}',
+          referencia: _referencia,
+        );
     }
   }
 
