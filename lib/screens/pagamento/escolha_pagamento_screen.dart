@@ -24,6 +24,8 @@ import 'apple_pay_orders.dart';
 import 'apple_pay_checkout_stub.dart'
     if (dart.library.io) 'apple_pay_checkout_ios.dart'
     if (dart.library.html) 'apple_pay_checkout_web.dart';
+import 'stripe_apple_pay_embutido_stub.dart'
+    if (dart.library.js_interop) 'stripe_apple_pay_embutido_web.dart';
 import '../../config/app_config.dart';
 import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
@@ -95,6 +97,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _applePayProdutos = false;
   bool _stripeApplePayPiloto = false;
   bool _stripeApplePay = false;
+  bool _stripeApplePayEmbutido = false;
   late Future<Map<String, dynamic>> _perfilPagamento;
   final _campoCpfNoPagamento = GlobalKey<FormFieldState<String>>();
   final _cpfNoPagamentoCtrl = TextEditingController();
@@ -413,6 +416,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         _applePayProdutos = dados['apple_pay_produtos'] == true;
         _stripeApplePayPiloto = dados['stripe_apple_pay_piloto'] == true;
         _stripeApplePay = dados['stripe_apple_pay'] == true;
+        _stripeApplePayEmbutido = dados['stripe_apple_pay_embutido'] == true;
         _falhaProvedor = false;
         _conexaoMercadoPagoPendente = false;
         if (_provedorPagamento == 'MERCADO_PAGO') {
@@ -425,6 +429,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           _provedorConfirmado = false;
           _stripeApplePayPiloto = false;
           _stripeApplePay = false;
+          _stripeApplePayEmbutido = false;
           _falhaProvedor = true;
           final mensagem = erro.toString().toLowerCase();
           _conexaoMercadoPagoPendente = mensagem.contains('mercado pago') &&
@@ -1283,7 +1288,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
   }
 
-  Future<Map<String, String>?> _enderecoEntregaDoPerfil() async {
+  Future<Map<String, String>?> _enderecoEntregaDoPerfil({
+    bool avisarEnderecoIncompleto = true,
+  }) async {
     final perfil = await apiService.buscarMeuPerfil();
     String valor(String campo) => '${perfil[campo] ?? ''}'.trim();
     final endereco = <String, String>{
@@ -1307,7 +1314,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         ].any((campo) => endereco[campo]!.isEmpty) ||
         endereco['uf']!.length != 2;
     if (incompleto) {
-      if (mounted) {
+      if (mounted && avisarEnderecoIncompleto) {
         AppSnackBar.aviso(
           context,
           'Para receber o pedido, complete seu endereço em Perfil/Dados pessoais.',
@@ -1999,20 +2006,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     if (carregandoPagamento || !_mostrarStripeApplePay) return;
     setState(() => _metodoPagamentoProcessando = 'STRIPE_APPLE_PAY');
     try {
-      final clienteId = await authStorage.obterClienteId();
-      if (clienteId == null || clienteId == 0) {
-        throw Exception('Cliente não identificado.');
-      }
-      final entrega = entregaSelecionada ? await _enderecoEntregaDoPerfil() : null;
-      if (!mounted || (entregaSelecionada && entrega == null)) return;
-      final url = await apiService.iniciarApplePayStripe(
-        lojaId: widget.loja.id,
-        clienteId: clienteId,
-        valor: totalPagar,
-        valorCashback: cashbackAplicado,
-        entrega: entrega,
-      );
-      if (!mounted) return;
+      final url = await _prepararStripeApplePay(embutido: false);
+      if (!mounted || url == null) return;
       if (!await launchUrl(
         kIsWeb
             ? url.replace(queryParameters: {...url.queryParameters, 'retorno': 'web'})
@@ -2027,6 +2022,60 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     } finally {
       if (mounted) setState(() => _metodoPagamentoProcessando = null);
     }
+  }
+
+  Future<Uri?> _prepararStripeApplePay({required bool embutido}) async {
+    final pedidoEntrega = entregaSelecionada;
+    final valor = totalPagar;
+    final cashback = cashbackAplicado;
+    final clienteId = await authStorage.obterClienteId();
+    if (!mounted) return null;
+    if (clienteId == null || clienteId == 0) {
+      throw Exception('Cliente não identificado.');
+    }
+    final entrega = pedidoEntrega
+        ? await _enderecoEntregaDoPerfil(avisarEnderecoIncompleto: !embutido)
+        : null;
+    if (!mounted || (pedidoEntrega && entrega == null)) return null;
+    return apiService.iniciarApplePayStripe(
+      lojaId: widget.loja.id,
+      clienteId: clienteId,
+      valor: valor,
+      valorCashback: cashback,
+      entrega: entrega,
+      embutido: embutido,
+    );
+  }
+
+  Widget _botaoStripeApplePay() {
+    final alternativo = SizedBox(
+      height: 56,
+      child: OutlinedButton(
+        onPressed: carregandoPagamento ? null : _abrirStripeApplePay,
+        child: Text(
+          _metodoPagamentoProcessando == 'STRIPE_APPLE_PAY'
+              ? 'Abrindo Apple Pay…'
+              : 'Apple Pay via Stripe',
+        ),
+      ),
+    );
+    if (!kIsWeb || !_stripeApplePayEmbutido) return alternativo;
+    const metodo = 'STRIPE_APPLE_PAY_EMBUTIDO';
+    return StripeApplePayEmbutido(
+      key: ValueKey((widget.loja.id, totalPagar, cashbackAplicado,
+          entregaSelecionada, entregaSelecionada ? _perfilEntrega : null)),
+      preparar: () => _prepararStripeApplePay(embutido: true),
+      alternativo: alternativo,
+      bloqueado: carregandoPagamento && _metodoPagamentoProcessando != metodo,
+      aoProcessar: (processando) {
+        if (!mounted) return;
+        if (processando && _metodoPagamentoProcessando == null) {
+          setState(() => _metodoPagamentoProcessando = metodo);
+        } else if (!processando && _metodoPagamentoProcessando == metodo) {
+          setState(() => _metodoPagamentoProcessando = null);
+        }
+      },
+    );
   }
 
   Future<void> _abrirApplePay() async {
@@ -3040,17 +3089,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                         ],
                         if (_mostrarStripeApplePay) ...[
                           const SizedBox(height: 12),
-                          SizedBox(
-                            height: 56,
-                            child: OutlinedButton(
-                              onPressed: carregandoPagamento ? null : _abrirStripeApplePay,
-                              child: Text(
-                                _metodoPagamentoProcessando == 'STRIPE_APPLE_PAY'
-                                    ? 'Abrindo Apple Pay…'
-                                    : 'Apple Pay via Stripe',
-                              ),
-                            ),
-                          ),
+                          _botaoStripeApplePay(),
                         ] else if (_mostrarStripeApplePayPiloto) ...[
                           const SizedBox(height: 12),
                           SizedBox(
