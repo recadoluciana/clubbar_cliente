@@ -42,6 +42,8 @@ void main() {
             'nmloja': 'Casa',
             'dtinicioevento': '2099-12-13T13:00:00',
             'statusevento': 'ATIVO',
+            'email_evento': 'organizador@example.com',
+            'whatsapp_evento': '11999999999',
           };
         } else if (request.url.path == '/eventos/10/lotes') {
           resposta = [
@@ -143,6 +145,25 @@ void main() {
         expect(find.descendant(of: cardapio, matching: find.text('Ver cardápio')), findsOneWidget);
         expect(tester.widget<FilledButton>(cardapio).onPressed, isNull);
         expect(find.text(largura == 320.0 ? 'Resgatar cortesia' : 'Cortesia indisponível'), findsOneWidget);
+
+        final classificacao = find.text('Classificação etária: Livre');
+        final politica = find.widgetWithText(TextButton, 'Política de compra');
+        final contato = find.text('Fale com o organizador');
+        final email = find.widgetWithText(TextButton, 'E-mail');
+        final whatsapp = find.widgetWithText(TextButton, 'WhatsApp');
+        expect(
+          tester.getTopLeft(politica).dy - tester.getBottomLeft(classificacao).dy,
+          greaterThanOrEqualTo(32),
+        );
+        expect(
+          tester.getTopLeft(contato).dy - tester.getBottomLeft(politica).dy,
+          greaterThanOrEqualTo(32),
+        );
+        expect(
+          tester.getTopLeft(email).dy - tester.getBottomLeft(contato).dy,
+          greaterThanOrEqualTo(16),
+        );
+        expect(tester.getTopLeft(whatsapp).dy, tester.getTopLeft(email).dy);
 
         await tester.tap(sessao);
         await tester.pumpAndSettle();
