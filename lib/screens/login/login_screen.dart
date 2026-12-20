@@ -517,10 +517,13 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  ButtonStyle _estiloAcaoPrincipal() => ElevatedButton.styleFrom(
+  ButtonStyle _estiloAcaoPrincipal({
+    Color corFundo = Colors.amber,
+    Color corTexto = Colors.black,
+  }) => ElevatedButton.styleFrom(
     minimumSize: const Size.fromHeight(52),
-    backgroundColor: Colors.amber,
-    foregroundColor: Colors.black,
+    backgroundColor: corFundo,
+    foregroundColor: corTexto,
     elevation: 0,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -689,7 +692,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: carregandoSocial || carregando
                         ? null
                         : _abrirCadastro,
-                    style: _estiloAcaoPrincipal(),
+                    style: _estiloAcaoPrincipal(
+                      corFundo: Colors.blue.shade700,
+                      corTexto: Colors.white,
+                    ),
                     child: const Text(
                       'Cadastrar e criar conta',
                       textAlign: TextAlign.center,
