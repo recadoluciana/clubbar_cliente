@@ -16,6 +16,7 @@ class PagamentoSucessoScreen extends StatefulWidget {
   final double cashbackGerado;
   final String? tituloSucesso;
   final String? descricaoSucesso;
+  final String? mensagemConfirmacao;
   final String tituloAppBar;
   final Loja? lojaDestino;
   final bool oferecerCardapio;
@@ -27,6 +28,7 @@ class PagamentoSucessoScreen extends StatefulWidget {
     this.cashbackGerado = 0,
     this.tituloSucesso,
     this.descricaoSucesso,
+    this.mensagemConfirmacao,
     this.tituloAppBar = 'Pagamento',
     this.lojaDestino,
     this.oferecerCardapio = false,
@@ -129,6 +131,7 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
   @override
   Widget build(BuildContext context) {
     final sucesso = widget.sucesso;
+    final mensagemConfirmacao = widget.mensagemConfirmacao;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
 
@@ -228,6 +231,14 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                             fontWeight: FontWeight.w800,
                           ),
                         ),
+
+                        if (sucesso && mensagemConfirmacao != null) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            mensagemConfirmacao,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
 
                         if (!sucesso) ...[
                           const SizedBox(height: 10),
