@@ -235,6 +235,10 @@ void main() {
             expect(consultas, 1);
             expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
             expect(
+              find.text('Pagamento aprovado. Conciliação ok.'),
+              findsOneWidget,
+            );
+            expect(
               find.text('Ver item comprado na sua carteira'),
               findsOneWidget,
             );
@@ -249,6 +253,7 @@ void main() {
           } else {
             expect(consultas, 0);
             expect(find.byType(PagamentoSucessoScreen), findsNothing);
+            expect(find.text('Pagamento aprovado. Conciliação ok.'), findsNothing);
           }
           if (statusInicial == 'TIMEOUT') {
             expect(
