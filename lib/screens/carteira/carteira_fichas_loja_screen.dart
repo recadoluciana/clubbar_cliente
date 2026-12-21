@@ -346,7 +346,6 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
       corIconeTitulo: Colors.amber,
       mostrarVoltar: true,
       mostrarLogo: false,
-      mostrarSessao: false,
       tituloAlinhadoEsquerda: true,
       onVoltar: widget.onVoltar,
       actions: [
