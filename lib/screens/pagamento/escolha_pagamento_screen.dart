@@ -98,6 +98,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _stripeApplePayPiloto = false;
   bool _stripeApplePay = false;
   bool _stripeApplePayEmbutido = false;
+  bool _stripePix = false;
   int _tentativaApplePayDireto = 0;
   late Future<Map<String, dynamic>> _perfilPagamento;
   final _campoCpfNoPagamento = GlobalKey<FormFieldState<String>>();
@@ -135,6 +136,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       (_reservaExpiracaoAtual != null &&
           _tempoReservaRestante <= Duration.zero);
   bool get _usaMercadoPago => _provedorPagamento == 'MERCADO_PAGO';
+  bool get _usaStripe => _provedorPagamento == 'STRIPE';
 
   bool get _mostrarStripeApplePayPiloto =>
       kIsWeb &&
@@ -418,11 +420,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         _stripeApplePayPiloto = dados['stripe_apple_pay_piloto'] == true;
         _stripeApplePay = dados['stripe_apple_pay'] == true;
         _stripeApplePayEmbutido = dados['stripe_apple_pay_embutido'] == true;
+        _stripePix = dados['stripe_pix'] == true;
         _falhaProvedor = false;
         _conexaoMercadoPagoPendente = false;
-        if (_provedorPagamento == 'MERCADO_PAGO') {
-          _mercadoPagoPublicKey = dados['mercado_pago_public_key']?.toString();
-        }
+        _mercadoPagoPublicKey = _usaMercadoPago
+            ? dados['mercado_pago_public_key']?.toString()
+            : null;
       });
     } catch (erro) {
       if (mounted) {
@@ -431,6 +434,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           _stripeApplePayPiloto = false;
           _stripeApplePay = false;
           _stripeApplePayEmbutido = false;
+          _stripePix = false;
           _falhaProvedor = true;
           final mensagem = erro.toString().toLowerCase();
           _conexaoMercadoPagoPendente = mensagem.contains('mercado pago') &&
@@ -1940,7 +1944,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           ? await _enderecoEntregaDoPerfil()
           : null;
       if (entregaSelecionada && entrega == null) return;
-      if (_usaMercadoPago) {
+      if (_usaStripe && (!_stripePix || !compraDeProdutos)) {
+        throw Exception('Pix indisponível para esta compra.');
+      }
+      if (_usaMercadoPago || _usaStripe) {
         await _abrirCheckoutMercadoPago(
           metodo: 'PIX',
           clienteId: clienteId,
@@ -2478,6 +2485,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         throw Exception('Cliente não identificado');
       }
 
+      if (_usaStripe) {
+        throw Exception('Cartão de crédito indisponível para esta compra.');
+      }
       if (_usaMercadoPago) {
         final entrega = entregaSelecionada
             ? await _enderecoEntregaDoPerfil()
@@ -3023,6 +3033,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           const SizedBox(height: 8),
                         ],
 
+                        if (!_usaStripe || (_stripePix && compraDeProdutos))
                         SizedBox(
                           height: 56,
                           child: ElevatedButton.icon(
@@ -3056,7 +3067,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           ),
                         ),
 
-                        if (_pixIngressoIndisponivel && !_carregandoResumoIngresso && !_erroResumoIngresso)
+                        if (!_usaStripe && _pixIngressoIndisponivel && !_carregandoResumoIngresso && !_erroResumoIngresso)
                           const Padding(
                             padding: EdgeInsets.only(top: 6),
                             child: Text(
@@ -3067,6 +3078,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           ),
                         const SizedBox(height: 12),
 
+                        if (!_usaStripe)
                         SizedBox(
                           height: 56,
                           child: ElevatedButton.icon(
@@ -3132,6 +3144,14 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ),
                           ),
                         ],
+                        if (_usaStripe &&
+                            !(compraDeProdutos && (_stripePix ||
+                                _mostrarStripeApplePay ||
+                                _mostrarStripeApplePayPiloto)))
+                          const Text(
+                            'Nenhum meio de pagamento disponível para esta compra.',
+                            textAlign: TextAlign.center,
+                          ),
                         _formularioCpfNoPagamento(),
                       ],
                     ),
@@ -3145,9 +3165,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                 _cartaoCampanhaDoacao(),
                 const SizedBox(height: 16),
                 if (_provedorConfirmado) Text(
-                  _usaMercadoPago
-                      ? 'Os pagamentos são processados com segurança pelo Mercado Pago.'
-                      : 'Os pagamentos são processados com segurança pelo Asaas.',
+                  switch (_provedorPagamento) {
+                    'MERCADO_PAGO' => 'Os pagamentos são processados com segurança pelo Mercado Pago.',
+                    'STRIPE' => 'Os pagamentos são processados com segurança pela Stripe.',
+                    _ => 'Os pagamentos são processados com segurança pelo Asaas.',
+                  },
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.black54, height: 1.4),
                 ),
