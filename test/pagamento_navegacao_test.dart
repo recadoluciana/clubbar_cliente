@@ -77,15 +77,32 @@ void main() {
       expect(find.byType(LoginScreen), findsOneWidget);
     }, logado: false);
   });
+
+  for (final pixAtivo in [true, false]) {
+    testWidgets('Stripe exibe apenas os meios habilitados, pix=$pixAtivo', (
+      tester,
+    ) async {
+      await _comPagamentoAberto(tester, () async {
+        expect(find.text('Cartão de crédito'), findsNothing);
+        expect(find.text('Pix'), pixAtivo ? findsOneWidget : findsNothing);
+        final aviso = find.text(
+          'Os pagamentos são processados com segurança pela Stripe.',
+        );
+        expect(aviso, findsOneWidget);
+      }, provedor: 'STRIPE', stripePix: pixAtivo);
+    });
+  }
 }
 
 Future<void> _comPagamentoAberto(
   WidgetTester tester,
   Future<void> Function() verificar, {
   bool logado = true,
+  String provedor = 'MERCADO_PAGO',
+  bool stripePix = false,
 }) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = const Size(320, 568);
+  tester.view.physicalSize = Size(320, provedor == 'STRIPE' ? 1000 : 568);
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
   MainNavigationController.irParaHome();
@@ -106,7 +123,8 @@ Future<void> _comPagamentoAberto(
     final dados = switch (request.url.path) {
       '/clientes/me' => {'nmcliente': 'Mariana Compradora'},
       final caminho when caminho.endsWith('/provedor') => {
-        'provedor_pagamento': 'MERCADO_PAGO',
+        'provedor_pagamento': provedor,
+        'stripe_pix': stripePix,
       },
       _ => <String, dynamic>{},
     };
@@ -168,8 +186,10 @@ Future<void> _comPagamentoAberto(
       tester.getTopRight(icone).dx,
       lessThan(tester.getTopLeft(sessao).dx),
     );
-    expect(find.text('Pix'), findsOneWidget);
-    expect(find.text('Cartão de crédito'), findsOneWidget);
+    if (provedor != 'STRIPE') {
+      expect(find.text('Pix'), findsOneWidget);
+      expect(find.text('Cartão de crédito'), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
     await verificar();
     expect(tester.takeException(), isNull);
