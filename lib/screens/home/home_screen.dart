@@ -466,6 +466,19 @@ class _HomeScreenState extends State<HomeScreen>
     });
   }
 
+  String _avisoFechamento(int minutos) {
+    final horas = minutos ~/ 60;
+    final minutosRestantes = minutos % 60;
+    final unidadeMinutos = minutosRestantes == 1 ? 'minuto' : 'minutos';
+    final textoMinutos = '$minutosRestantes $unidadeMinutos';
+    if (horas == 0) return 'Fecha em $textoMinutos';
+
+    final unidadeHoras = horas == 1 ? 'hora' : 'horas';
+    final textoHoras = '$horas $unidadeHoras';
+    if (minutosRestantes == 0) return 'Fecha em $textoHoras';
+    return 'Fecha em $textoHoras e $textoMinutos';
+  }
+
   Widget _statusFuncionamento(Loja loja) {
     return FutureBuilder<List<LojaHorario>>(
       future: loja.aberto24x7
@@ -487,8 +500,7 @@ class _HomeScreenState extends State<HomeScreen>
             : Colors.grey;
         final texto = switch ((loja.aberto24x7, minutos, aberto)) {
           (true, _, _) => 'Aberto 24 horas (seg-dom)',
-          (_, 1, _) => 'Fecha em 1 minuto',
-          (_, final int restante, _) => 'Fecha em $restante minutos',
+          (_, final int restante, _) => _avisoFechamento(restante),
           (_, _, true) => 'Aberto agora',
           (_, _, false) => 'Fechado agora',
           _ => snapshot.connectionState == ConnectionState.waiting

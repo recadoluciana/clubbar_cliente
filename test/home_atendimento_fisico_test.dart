@@ -16,7 +16,7 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, null));
     final agora = DateTime.now();
     final abertura = agora.subtract(const Duration(minutes: 5));
-    final fechamento = agora.add(const Duration(minutes: 90));
+    final fechamento = agora.add(const Duration(minutes: 381));
     String hhmm(DateTime data) =>
         '${data.hour.toString().padLeft(2, '0')}:${data.minute.toString().padLeft(2, '0')}';
 
@@ -57,7 +57,9 @@ void main() {
       expect(find.text('Produtora Binatto'), findsOneWidget);
       expect(find.text('Bar teste'), findsOneWidget);
       expect(find.text('Bar legado'), findsOneWidget);
-      final aviso = find.textContaining(RegExp(r'^Fecha em (89|90) minutos$'));
+      final aviso = find.textContaining(
+        RegExp(r'^Fecha em 6 horas e (20|21) minutos$'),
+      );
       expect(aviso, findsOneWidget);
       expect(tester.widget<Text>(aviso).style?.color, Colors.red.shade700);
       expect(find.text('Aberto 24 horas (seg-dom)'), findsOneWidget);
