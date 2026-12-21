@@ -73,7 +73,7 @@ class ItemCarrinhoAgrupado {
   double get subtotal => precoFinal * quantidade;
 }
 
-class CarrinhoScreen extends StatefulWidget {
+class CarrinhoScreen extends StatelessWidget {
   final Loja loja;
   final bool abertaNaNavegacaoPrincipal;
 
@@ -84,10 +84,30 @@ class CarrinhoScreen extends StatefulWidget {
   });
 
   @override
-  State<CarrinhoScreen> createState() => _CarrinhoScreenState();
+  Widget build(BuildContext context) {
+    return ScaffoldMessenger(
+      child: _CarrinhoDaLoja(
+        loja: loja,
+        abertaNaNavegacaoPrincipal: abertaNaNavegacaoPrincipal,
+      ),
+    );
+  }
 }
 
-class _CarrinhoScreenState extends State<CarrinhoScreen> {
+class _CarrinhoDaLoja extends StatefulWidget {
+  final Loja loja;
+  final bool abertaNaNavegacaoPrincipal;
+
+  const _CarrinhoDaLoja({
+    required this.loja,
+    required this.abertaNaNavegacaoPrincipal,
+  });
+
+  @override
+  State<_CarrinhoDaLoja> createState() => _CarrinhoScreenState();
+}
+
+class _CarrinhoScreenState extends State<_CarrinhoDaLoja> {
   final apiService = ApiService();
   final authStorage = AuthStorage();
 
@@ -107,6 +127,14 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
   void initState() {
     super.initState();
     carregarCarrinho();
+  }
+
+  void _mostrarSucessoDaCompra(String mensagem) {
+    AppSnackBar.sucessoNoMessenger(
+      ScaffoldMessenger.of(context),
+      mensagem,
+      duracao: const Duration(seconds: 2),
+    );
   }
 
   List<ItemCarrinhoAgrupado> get itensAgrupados {
@@ -262,7 +290,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
 
       if (!mounted) return;
 
-      AppSnackBar.sucesso(context, 'Quantidade de "${item.nome}" aumentada.');
+      _mostrarSucessoDaCompra('Quantidade de "${item.nome}" aumentada.');
     } catch (e) {
       if (!mounted) return;
 
@@ -364,8 +392,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
 
       if (!mounted) return;
 
-      AppSnackBar.sucesso(
-        context,
+      _mostrarSucessoDaCompra(
         item.quantidade > 1
             ? 'Quantidade de "${item.nome}" diminuída.'
             : '"${item.nome}" removido da compra.',
@@ -416,7 +443,7 @@ class _CarrinhoScreenState extends State<CarrinhoScreen> {
 
       if (!mounted) return;
 
-      AppSnackBar.sucesso(context, '"${item.nome}" removido da compra.');
+      _mostrarSucessoDaCompra('"${item.nome}" removido da compra.');
     } catch (e) {
       if (!mounted) return;
 

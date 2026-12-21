@@ -57,11 +57,17 @@ void main() {
     }, () => cliente);
   });
 
-  for (final falhaParcial in [false, true]) {
+  for (final (nome, falhaParcial, carrinhoInterno) in [
+    (
+      'um toque remove todas as unidades do produto e seus brindes',
+      false,
+      false,
+    ),
+    ('remoção direta atualiza o carrinho após uma falha parcial', true, false),
+    ('aviso de remoção fica acima dos botões do carrinho interno', false, true),
+  ]) {
     testWidgets(
-      falhaParcial
-          ? 'remoção direta atualiza o carrinho após uma falha parcial'
-          : 'um toque remove todas as unidades do produto e seus brindes',
+      nome,
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(390, 700);
@@ -142,15 +148,22 @@ void main() {
           );
         });
         await http.runWithClient(() async {
+          final carrinho = CarrinhoScreen(
+            loja: Loja.fromJson({
+              'loja_id': 2,
+              'organizacao_id': 1,
+              'nmloja': 'Teste',
+            }),
+            abertaNaNavegacaoPrincipal: carrinhoInterno,
+          );
+          if (carrinhoInterno) {
+            MainNavigationController.irParaHome();
+            addTearDown(MainNavigationController.irParaHome);
+            MainNavigationController.abrirTela(carrinho);
+          }
           await tester.pumpWidget(
             MaterialApp(
-              home: CarrinhoScreen(
-                loja: Loja.fromJson({
-                  'loja_id': 2,
-                  'organizacao_id': 1,
-                  'nmloja': 'Teste',
-                }),
-              ),
+              home: carrinhoInterno ? const MainNavigationScreen() : carrinho,
             ),
           );
           await tester.pumpAndSettle();
@@ -237,6 +250,31 @@ void main() {
           expect(find.text('+ Chaveiro de brinde'), findsNothing);
           expect(find.text('Água'), findsOneWidget);
           expect(find.text('1 produto'), findsOneWidget);
+
+          final aviso = find.byType(SnackBar);
+          final voltarAoCardapio = find.widgetWithText(
+            TextButton,
+            'Continuar escolhendo produtos',
+          );
+          final pagar = find.widgetWithText(
+            ElevatedButton,
+            'Escolher forma de pagamento',
+          );
+          expect(find.text('"Cerveja" removido da compra.'), findsOneWidget);
+          expect(
+            tester.widget<SnackBar>(aviso).duration,
+            const Duration(seconds: 2),
+          );
+          expect(
+            tester.getBottomLeft(aviso).dy,
+            lessThanOrEqualTo(tester.getTopLeft(voltarAoCardapio).dy),
+          );
+          expect(pagar.hitTestable(), findsOneWidget);
+          expect(tester.widget<ElevatedButton>(pagar).onPressed, isNotNull);
+          await tester.pump(const Duration(seconds: 2));
+          await tester.pumpAndSettle();
+          expect(aviso, findsNothing);
+          await tester.pumpWidget(const SizedBox.shrink());
         }, () => client);
       },
     );
