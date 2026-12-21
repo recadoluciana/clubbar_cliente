@@ -21,7 +21,9 @@ void main() {
       ]}
     ]), 200, headers: {'content-type': 'application/json; charset=utf-8'}));
     await http.runWithClient(() async {
-      await tester.pumpWidget(const MaterialApp(home: CortesiasResgatadasScreen()));
+      await tester.pumpWidget(
+        const MaterialApp(home: CortesiasResgatadasScreen(lojaChave: 'nome:Casa')),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Ingresso • Utilizado'), findsOneWidget);
       expect(find.text('Produto • Não entregue'), findsOneWidget);
