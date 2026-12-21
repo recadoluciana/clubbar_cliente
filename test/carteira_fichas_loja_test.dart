@@ -151,6 +151,20 @@ void main() {
     await http.runWithClient(() async {
       await tester.pumpWidget(const MaterialApp(home: CarteiraScreen()));
       await tester.pumpAndSettle();
+      final barra = find.byType(AppBar);
+      final atualizar = find.descendant(
+        of: barra,
+        matching: find.byTooltip('Atualizar carteira'),
+      );
+      final sessao = find.descendant(
+        of: barra,
+        matching: find.widgetWithText(TextButton, 'Ana'),
+      );
+      expect(
+        tester.getRect(atualizar).right,
+        lessThanOrEqualTo(tester.getRect(sessao).left),
+      );
+      expect(find.text('Carteira de Ana'), findsNothing);
       expect(find.text('Loja A'), findsOneWidget);
       expect(find.text('Loja B'), findsOneWidget);
       expect(find.text('Produtos: 1 · Ingressos: 1'), findsOneWidget);
