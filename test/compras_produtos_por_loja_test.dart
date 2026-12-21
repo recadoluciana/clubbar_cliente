@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
 import 'package:clubbar_cliente/screens/pedidos/compras_cortesias_screen.dart';
-import 'package:clubbar_cliente/services/main_navigation_controller.dart';
 import 'package:clubbar_cliente/utils/classificacao_ingresso.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('conta ingressos pagos e gratuitos da loja', () {
@@ -97,26 +98,30 @@ void main() {
   testWidgets('as categorias abrem as compras da loja selecionada', (
     tester,
   ) async {
-    MainNavigationController.limparTelasInternas();
-    addTearDown(MainNavigationController.limparTelasInternas);
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
     await tester.pumpWidget(
       const MaterialApp(
         home: MeusPedidosScreen(lojaChave: 'id:2', lojaNome: 'Copo a Copo'),
       ),
     );
     expect(find.text('Copo a Copo'), findsOneWidget);
-    await tester.tap(find.text('Ingressos'));
-    final destino =
-        MainNavigationController.telaInterna.value as PedidosPorTipoScreen;
-    expect(destino.tipo, 'I');
-    expect(destino.lojaChave, 'id:2');
-    await tester.tap(find.text('Produtos comprados'));
-    final produtos =
-        MainNavigationController.telaInterna.value as PedidosPorTipoScreen;
-    expect(produtos.tipo, 'P');
-    expect(produtos.lojaChave, 'id:2');
+    for (final (opcao, tipo) in [('Ingressos', 'I'), ('Produtos comprados', 'P')]) {
+      await tester.tap(find.text(opcao));
+      await tester.pumpAndSettle();
+      final destino = tester.widget<PedidosPorTipoScreen>(
+        find.byType(PedidosPorTipoScreen),
+      );
+      expect(destino.tipo, tipo);
+      expect(destino.lojaChave, 'id:2');
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('Cortesias resgatadas'));
-    final cortesias = MainNavigationController.telaInterna.value as CortesiasResgatadasScreen;
+    await tester.pumpAndSettle();
+    final cortesias = tester.widget<CortesiasResgatadasScreen>(
+      find.byType(CortesiasResgatadasScreen),
+    );
     expect(cortesias.lojaChave, 'id:2');
   });
   test('separa compras por ID da loja, mesmo com nomes iguais', () {

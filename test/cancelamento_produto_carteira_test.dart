@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clubbar_cliente/screens/pedidos/card_historico_item.dart';
 import 'package:clubbar_cliente/screens/pedidos/meus_pedidos_screen.dart';
 import 'package:clubbar_cliente/services/api_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -15,6 +16,10 @@ void main() {
     expect(ApiService().mensagemErroAmigavel(Exception(mensagem)), mensagem);
   });
   testWidgets('cancela somente o produto selecionado mesmo com outro já utilizado', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({'cliente_id': 3, 'nmcliente': 'Cliente'});
     FlutterSecureStorage.setMockInitialValues({'access_token': 'token'});
     final requests = <http.Request>[];
@@ -53,6 +58,19 @@ void main() {
     await http.runWithClient(() async {
       await tester.pumpWidget(const MaterialApp(home: PedidosPorTipoScreen(tipo: 'P', lojaChave: 'id:4', lojaNome: 'Bar')));
       await tester.pumpAndSettle();
+      final cards = find.byType(CardHistoricoItem);
+      expect(cards, findsNWidgets(2));
+      final primeiroCard = cards.first;
+      final foto = find.descendant(
+        of: primeiroCard,
+        matching: find.byIcon(Icons.shopping_bag_outlined),
+      );
+      expect(
+        tester.getRect(foto).right,
+        lessThan(tester.getRect(find.text('Absinto')).left),
+      );
+      expect(find.text('Compra #9 • 30/11/2026'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
       expect(tester.widget<Text>(find.text('Não utilizado').first).style!.color, Colors.blue);
       final botoes = find.widgetWithText(TextButton, 'Cancelar produto');
       expect(botoes, findsNWidgets(2));

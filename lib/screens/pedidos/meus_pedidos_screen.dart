@@ -10,6 +10,7 @@ import '../../utils/app_snackbar.dart';
 import 'package:clubbar_cliente/config/app_config.dart';
 
 import '../perfil/cancelar_transacao_screen.dart';
+import 'card_historico_item.dart';
 import 'compras_produtos_por_loja.dart';
 import '../../utils/classificacao_ingresso.dart';
 import 'compras_cortesias_screen.dart';
@@ -524,30 +525,6 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     );
   }
 
-  bool _isIngresso(Map<String, dynamic> item) {
-    return (item['idtipoproduto'] ?? '').toString().toUpperCase() == 'I';
-  }
-
-  Widget _badgeTipo(Map<String, dynamic> item) {
-    final ingresso = _isIngresso(item);
-    final cor = ingresso ? Colors.blue : Colors.amber.shade800;
-    final fundo = ingresso
-        ? Colors.blue.withValues(alpha: 0.10)
-        : Colors.amber.withValues(alpha: 0.15);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: fundo,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        ingresso ? 'Ingresso' : 'Produto',
-        style: TextStyle(color: cor, fontSize: 12, fontWeight: FontWeight.w700),
-      ),
-    );
-  }
-
   Widget _badgeEntrega(Map<String, dynamic> item) {
     final entregue =
         (item['identregaitvenda'] ?? '').toString().toUpperCase() == 'SIM';
@@ -605,69 +582,18 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     );
   }
 
-  Widget _chipInfo(String texto) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        texto,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-      ),
-    );
-  }
-
-  Widget _fotoProduto(Map<String, dynamic> item, {double tamanho = 52}) {
+  Widget _fotoProduto(Map<String, dynamic> item) {
     final url = _buildImageUrl((item['urlfotoproduto'] ?? '').toString());
-    final ingresso = _isIngresso(item);
-    if (url.isEmpty) {
-      return Container(
-        width: tamanho,
-        height: tamanho,
-        decoration: BoxDecoration(
-          color: (ingresso ? Colors.blue : Colors.amber).withValues(
-            alpha: 0.15,
-          ),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Icon(
-          ingresso
-              ? Icons.confirmation_number_outlined
-              : Icons.shopping_bag_outlined,
-          color: ingresso ? Colors.blue : Colors.amber.shade800,
-          size: tamanho * 0.48,
-        ),
-      );
-    }
+    final icone = Icon(
+      Icons.shopping_bag_outlined,
+      color: Colors.amber.shade800,
+    );
+    if (url.isEmpty) return icone;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: Image.network(
-        url,
-        width: tamanho,
-        height: tamanho,
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) {
-          return Container(
-            width: tamanho,
-            height: tamanho,
-            decoration: BoxDecoration(
-              color: (ingresso ? Colors.blue : Colors.amber).withValues(
-                alpha: 0.15,
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              ingresso
-                  ? Icons.confirmation_number_outlined
-                  : Icons.shopping_bag_outlined,
-              color: ingresso ? Colors.blue : Colors.amber.shade800,
-            ),
-          );
-        },
-      ),
+    return Image.network(
+      url,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => icone,
     );
   }
 
@@ -754,27 +680,50 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     );
   }
 
-  Widget _itemPedido(
+  Widget? _detalhesCancelamento(
     Map<String, dynamic> item, {
-    bool ocultarEvento = false,
-    Map<String, dynamic>? compraProduto,
+    bool mostrarCodigo = false,
   }) {
+    final data = (item['dtcancelamento'] ?? '').toString().trim();
+    final valor = item['vrreembolso'];
+    final codigo = mostrarCodigo
+        ? (item['idreembolso'] ?? '').toString().trim()
+        : '';
+    if (data.isEmpty && valor == null && codigo.isEmpty) return null;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.red.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.red.withValues(alpha: 0.18)),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 3,
+        children: [
+          if (data.isNotEmpty) Text('Cancelado em: $data'),
+          if (valor != null) Text('Reembolso: ${ValueFormatters.moeda(valor)}'),
+          if (codigo.isNotEmpty) Text('Código: $codigo'),
+        ],
+      ),
+    );
+  }
+
+  Widget _detalhesIngresso(Map<String, dynamic> item) {
     final obs = (item['dsobsitvenda'] ?? '').toString();
     final entreguePor =
         (item['nmuserentregaitvenda'] ?? item['userentregaitvenda'] ?? '')
             .toString();
     final dataEntrega = (item['dtentregaitvenda'] ?? '').toString();
-    final ingresso = _isIngresso(item);
-    final dataEvento = (item['dtinicioevento'] ?? '').toString().trim();
     final tipoIngresso = (item['tipo_ingresso'] ?? '').toString().trim();
     final lote = (item['lote'] ?? '').toString().trim();
     final participante = (item['nmparticipante'] ?? '').toString().trim();
     final cpfParticipante = (item['cpfparticipante'] ?? '').toString().trim();
-    final dataCancelamento = (item['dtcancelamento'] ?? '').toString().trim();
-    final idReembolso = (item['idreembolso'] ?? '').toString().trim();
-    final reembolso = item['vrreembolso'];
     final taxa = item['vrtaxaitvenda'] ?? 0;
     final badgeSituacao = _badgeSituacaoItem(item);
+    final cancelamento = _detalhesCancelamento(item, mostrarCodigo: true);
     final historico = (item['historico_participantes'] as List? ?? [])
         .map((valor) => Map<String, dynamic>.from(valor as Map))
         .toList();
@@ -783,109 +732,51 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: compraProduto == null ? Colors.grey.shade50 : Colors.white,
+        color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.grey.shade200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!(ingresso && ocultarEvento)) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ingresso
-                    ? _fotoEvento(item, tamanho: 46)
-                    : _fotoProduto(item, tamanho: 46),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        (item['nmproduto'] ?? '').toString(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (ingresso && dataEvento.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Evento: $dataEvento',
-                          style: TextStyle(
-                            color: Colors.grey.shade700,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (compraProduto == null) ...[
-                  const SizedBox(width: 6),
-                  _badgeTipo(item),
-                ],
-              ],
-            ),
-            const SizedBox(height: 6),
-          ],
-          if (ingresso) ...[
-            Wrap(
-              spacing: 14,
-              runSpacing: 3,
-              children: [
-                if (lote.isNotEmpty)
-                  Text('Lote: $lote', style: const TextStyle(fontSize: 12)),
-                if (tipoIngresso.isNotEmpty)
-                  Text(
-                    'Tipo: $tipoIngresso',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Row(
-              children: [
+          Wrap(
+            spacing: 14,
+            runSpacing: 3,
+            children: [
+              if (lote.isNotEmpty)
+                Text('Lote: $lote', style: const TextStyle(fontSize: 12)),
+              if (tipoIngresso.isNotEmpty)
                 Text(
-                  'Taxa: ${ValueFormatters.moeda(taxa)}',
+                  'Tipo: $tipoIngresso',
                   style: const TextStyle(fontSize: 12),
                 ),
-                const Spacer(),
-                if (mostrarPrecoCompra(item['vrunititvenda']))
-                  Text(
-                    'Valor: ${ValueFormatters.moeda(item['vrunititvenda'])}',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                _badgeEntrega(item),
-                if (badgeSituacao case final Widget situacao) situacao,
-              ],
-            ),
-          ] else
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                _chipInfo('Quantidade: ${item['qtitvenda'] ?? 0}'),
-                if (compraProduto == null &&
-                    mostrarPrecoCompra(item['vrunititvenda']))
-                  _chipInfo(
-                    'Valor: ${ValueFormatters.moeda(item['vrunititvenda'])}',
-                  ),
-                if (badgeSituacao == null) _badgeEntrega(item),
-                if (badgeSituacao case final Widget situacao) situacao,
-              ],
-            ),
-          if (obs.isNotEmpty && compraProduto == null) ...[
+            ],
+          ),
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              Text(
+                'Taxa: ${ValueFormatters.moeda(taxa)}',
+                style: const TextStyle(fontSize: 12),
+              ),
+              const Spacer(),
+              if (mostrarPrecoCompra(item['vrunititvenda']))
+                Text(
+                  'Valor: ${ValueFormatters.moeda(item['vrunititvenda'])}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _badgeEntrega(item),
+              if (badgeSituacao case final Widget situacao) situacao,
+            ],
+          ),
+          if (obs.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               'Observação: $obs',
@@ -896,7 +787,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               ),
             ),
           ],
-          if (ingresso && participante.isNotEmpty) ...[
+          if (participante.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               'Participante: $participante',
@@ -908,7 +799,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                 style: TextStyle(color: Colors.blue.shade900, fontSize: 12),
               ),
           ],
-          if (ingresso && historico.isNotEmpty) ...[
+          if (historico.isNotEmpty) ...[
             const SizedBox(height: 7),
             Text(
               'Participantes anteriores',
@@ -934,67 +825,16 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               );
             }),
           ],
-          if (dataCancelamento.isNotEmpty ||
-              reembolso != null ||
-              idReembolso.isNotEmpty) ...[
+          if (cancelamento != null) ...[
             const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.red.withValues(alpha: 0.18)),
-              ),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 3,
-                children: [
-                  if (dataCancelamento.isNotEmpty)
-                    Text('Cancelado em: $dataCancelamento'),
-                  if (reembolso != null)
-                    Text('Reembolso: ${ValueFormatters.moeda(reembolso)}'),
-                  if (idReembolso.isNotEmpty && compraProduto == null)
-                    Text('Código: $idReembolso'),
-                ],
-              ),
-            ),
+            cancelamento,
           ],
-          if (compraProduto == null &&
-              (entreguePor.isNotEmpty || dataEntrega.isNotEmpty)) ...[
+          if (entreguePor.isNotEmpty || dataEntrega.isNotEmpty) ...[
             const SizedBox(height: 7),
             Text(
               '${entreguePor.isEmpty ? '' : 'Entregue por: $entreguePor'}${entreguePor.isNotEmpty && dataEntrega.isNotEmpty ? ' • ' : ''}${dataEntrega.isEmpty ? '' : 'Data: $dataEntrega'}',
               style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
             ),
-          ],
-          if (compraProduto != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Compra #${compraProduto['venda_id'] ?? ''} • ${(compraProduto['dtcriacao'] ?? '').toString()}',
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
-            ),
-            if ((compraProduto['sitvenda'] ?? '').toString().toUpperCase() ==
-                'PAGA')
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: !['ATIVO', 'CANCELAMENTO_SOLICITADO'].contains((item['sititvenda'] ?? 'ATIVO').toString().toUpperCase()) ||
-                          (item['identregaitvenda'] ?? 'NAO').toString().toUpperCase() == 'SIM' ||
-                          ['EM_PRODUCAO', 'ENTREGUE'].contains((item['idcontrolebar'] ?? '').toString().toUpperCase())
-                      ? null
-                      : (compraProduto['provedor_pagamento'] ?? '').toString().toUpperCase() == 'MERCADO_PAGO'
-                          ? () => _cancelarProduto(item)
-                          : compraPossuiItemUtilizado(compraProduto) ? null : () => _abrirCancelamento(compraProduto),
-                  icon: const Icon(Icons.cancel_outlined, size: 17),
-                  label: Text((compraProduto['provedor_pagamento'] ?? '').toString().toUpperCase() == 'MERCADO_PAGO'
-                      ? ((item['sititvenda'] ?? '').toString().toUpperCase() == 'CANCELAMENTO_SOLICITADO' ? 'Verificar cancelamento' : 'Cancelar produto')
-                      : 'Cancelar compra #${compraProduto['venda_id']}'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.red.shade700,
-                  ),
-                ),
-              ),
           ],
         ],
       ),
@@ -1076,7 +916,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
               const SizedBox(height: 12),
               if (cortesia || gratuito)
                 Text(cortesia ? 'Cortesia' : 'Ingresso gratuito', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w700)),
-              _itemPedido(item, ocultarEvento: true),
+              _detalhesIngresso(item),
               if (paga && !gratuito && !cortesia) ...[
                 OutlinedButton.icon(
                   onPressed: usada ? null : () => _abrirCancelamento(compra),
@@ -1170,21 +1010,79 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
   }
 
   List<Widget> _produtosDaLoja() => [
-    for (final compra in pedidosFiltrados)
-      for (final item in (compra['itens'] as List? ?? []).whereType<Map>())
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            elevation: 2,
-            child: _itemPedido(
-              Map<String, dynamic>.from(item),
-              compraProduto: compra,
-            ),
-          ),
-        ),
+    for (final registro in itensIndividuais(pedidosFiltrados))
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _cardProdutoCompra(registro.compra, registro.item),
+      ),
   ];
+
+  Widget _cardProdutoCompra(
+    Map<String, dynamic> compra,
+    Map<String, dynamic> item,
+  ) {
+    final numero = '${compra['venda_id'] ?? ''}';
+    final dataCompra = '${compra['dtcriacao'] ?? ''}'.trim();
+    final paga = '${compra['sitvenda'] ?? ''}'.toUpperCase() == 'PAGA';
+    final situacao = '${item['sititvenda'] ?? 'ATIVO'}'.toUpperCase();
+    final entregue = '${item['identregaitvenda'] ?? ''}'.toUpperCase() == 'SIM';
+    final controleBar = '${item['idcontrolebar'] ?? ''}'.toUpperCase();
+    final mercadoPago =
+        '${compra['provedor_pagamento'] ?? ''}'.toUpperCase() == 'MERCADO_PAGO';
+    final podeCancelar =
+        (situacao == 'ATIVO' || situacao == 'CANCELAMENTO_SOLICITADO') &&
+        !entregue &&
+        controleBar != 'EM_PRODUCAO' &&
+        controleBar != 'ENTREGUE' &&
+        (mercadoPago || !compraPossuiItemUtilizado(compra));
+    final rotuloAcao = !mercadoPago
+        ? 'Cancelar compra #$numero'
+        : situacao == 'CANCELAMENTO_SOLICITADO'
+        ? 'Verificar cancelamento'
+        : 'Cancelar produto';
+    final cancelamento = _detalhesCancelamento(item);
+
+    return CardHistoricoItem(
+      imagem: _fotoProduto(item),
+      titulo: '${item['nmproduto'] ?? ''}',
+      resumo: [
+        Text(
+          dataCompra.isEmpty
+              ? 'Compra #$numero'
+              : 'Compra #$numero • $dataCompra',
+        ),
+      ],
+      detalhes: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('Quantidade: ${item['qtitvenda'] ?? 0}'),
+            _badgeSituacaoItem(item) ?? _badgeEntrega(item),
+          ],
+        ),
+        if (cancelamento != null) ...[
+          const SizedBox(height: 8),
+          cancelamento,
+        ],
+      ],
+      acao: paga
+          ? TextButton.icon(
+              onPressed: !podeCancelar
+                  ? null
+                  : mercadoPago
+                  ? () => _cancelarProduto(item)
+                  : () => _abrirCancelamento(compra),
+              icon: const Icon(Icons.cancel_outlined, size: 17),
+              label: Text(rotuloAcao),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red.shade700,
+              ),
+            )
+          : null,
+    );
+  }
 
   Widget _erroWidget() {
     return Center(
@@ -1212,6 +1110,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final produtos = tipoSelecionado == 'P';
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
       appBar: ClubbarAppBar(
@@ -1220,9 +1119,9 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
             : tipoSelecionado == 'L'
             ? 'Minhas compras'
             : 'Minhas compras - Produtos',
-        iconeTitulo: Icons.receipt_long_rounded,
+        iconeTitulo: produtos ? null : Icons.receipt_long_rounded,
         corIconeTitulo: Colors.orange,
-        tituloAlinhadoEsquerda: true,
+        tituloAlinhadoEsquerda: !produtos,
         mostrarVoltar: true,
         mostrarSessao: false,
       ),
@@ -1251,7 +1150,9 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                   child: RefreshIndicator(
                     onRefresh: carregarPedidos,
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                      padding: produtos
+                          ? const EdgeInsets.fromLTRB(16, 10, 16, 24)
+                          : const EdgeInsets.fromLTRB(20, 10, 20, 24),
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
                         if (tipoSelecionado == 'L') ...[
@@ -1272,7 +1173,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
                             _erroWidget()
                           else if (pedidosFiltrados.isEmpty)
                             _estadoVazioPesquisa()
-                          else if (tipoSelecionado == 'P')
+                          else if (produtos)
                             ..._produtosDaLoja()
                           else
                             ..._ingressosDaLoja(),
