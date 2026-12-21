@@ -98,6 +98,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _stripeApplePayPiloto = false;
   bool _stripeApplePay = false;
   bool _stripeApplePayEmbutido = false;
+  int _tentativaApplePayDireto = 0;
   late Future<Map<String, dynamic>> _perfilPagamento;
   final _campoCpfNoPagamento = GlobalKey<FormFieldState<String>>();
   final _cpfNoPagamentoCtrl = TextEditingController();
@@ -2051,16 +2052,26 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   }
 
   Widget _botaoStripeApplePay() {
+    final direto = kIsWeb && widget.loja.id == 2;
     final aoTocar = carregandoPagamento ? null : _abrirStripeApplePay;
-    final alternativo = botaoApplePayStripe(
-      onPressed: aoTocar,
-      alternativo: _botaoApplePayPadrao(onPressed: aoTocar),
-    );
-    if (!kIsWeb || !_stripeApplePayEmbutido) return alternativo;
+    final alternativo = direto
+        ? TextButton(
+            onPressed: carregandoPagamento
+                ? null
+                : () => setState(() => _tentativaApplePayDireto++),
+            child: const Text('Tentar Apple Pay novamente'),
+          )
+        : botaoApplePayStripe(
+            onPressed: aoTocar,
+            alternativo: _botaoApplePayPadrao(onPressed: aoTocar),
+          );
+    if (!direto && (!kIsWeb || !_stripeApplePayEmbutido)) return alternativo;
     const metodo = 'STRIPE_APPLE_PAY_EMBUTIDO';
     return StripeApplePayEmbutido(
       key: ValueKey((widget.loja.id, totalPagar, cashbackAplicado,
-          entregaSelecionada, entregaSelecionada ? _perfilEntrega : null)),
+          entregaSelecionada, entregaSelecionada ? _perfilEntrega : null,
+          _tentativaApplePayDireto)),
+      direto: direto,
       preparar: () => _prepararStripeApplePay(embutido: true),
       preparando: botaoApplePayStripe(
         rotulo: 'Preparando Apple Pay',
