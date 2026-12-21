@@ -16,6 +16,7 @@ class StripeApplePayEmbutido extends StatelessWidget {
     required this.alternativo,
     required bool bloqueado,
     required ValueChanged<bool> aoProcessar,
+    bool direto = false,
   });
 
   final Widget alternativo;

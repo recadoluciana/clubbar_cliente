@@ -7,6 +7,13 @@ import 'package:web/web.dart' as web;
 
 import '../../services/api_service.dart';
 
+@JS('clubbarMontarApplePayStripe')
+external JSFunction _montarApplePayStripe(
+  web.HTMLElement elemento,
+  JSString url,
+  JSFunction aoAlterar,
+);
+
 void retomarApplePayStripe() => _RetornoApplePay.retomar();
 
 Widget botaoApplePayStripe({
@@ -150,12 +157,14 @@ class StripeApplePayEmbutido extends StatefulWidget {
     required this.alternativo,
     required this.bloqueado,
     required this.aoProcessar,
+    this.direto = false,
   });
 
   final Future<({Uri url, String? referencia})?> Function() preparar;
   final Widget preparando;
   final Widget alternativo;
   final bool bloqueado;
+  final bool direto;
   final ValueChanged<bool> aoProcessar;
 
   @override
@@ -165,8 +174,11 @@ class StripeApplePayEmbutido extends StatefulWidget {
 class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
   Uri? _url;
   String? _referencia;
-  web.HTMLIFrameElement? _frame;
-  late final StreamSubscription<web.MessageEvent> _mensagens;
+  web.HTMLElement? _elemento;
+  StreamSubscription<web.MessageEvent>? _mensagens;
+  web.ResizeObserver? _observador;
+  JSFunction? _desmontarDireto;
+  String? _avisoDireto;
   Timer? _prazoBotao;
   bool _indisponivel = false;
   bool _processando = false;
@@ -176,7 +188,9 @@ class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
   @override
   void initState() {
     super.initState();
-    _mensagens = web.window.onMessage.listen(_receberMensagem);
+    if (!widget.direto) {
+      _mensagens = web.window.onMessage.listen(_receberMensagem);
+    }
     unawaited(_carregar());
   }
 
@@ -189,27 +203,43 @@ class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
       final url = checkout?.url;
       if (url == null ||
           url.scheme != 'https' ||
+          (widget.direto && !_urlDiretaValida(url)) ||
           url.queryParameters['embutido'] != 'true') {
         _mostrarAlternativo();
         return;
       }
       _referencia = checkout?.referencia;
-      _RetornoApplePay.registrar(_referencia);
+      if (!widget.direto) _RetornoApplePay.registrar(_referencia);
       setState(() => _url = url);
     } catch (_) {
       if (mounted) _mostrarAlternativo();
     }
   }
 
+  bool _urlDiretaValida(Uri url) {
+    final origem = Uri.parse(ApiService.baseUrl).origin;
+    return (url.origin == origem ||
+            url.origin == 'https://api.clubbar.com.br') &&
+        url.path == '/pagamentos/apple-pay/stripe/checkout' &&
+        url.fragment.isNotEmpty;
+  }
+
   void _mostrarAlternativo() {
     if (_processando) return;
     _prazoBotao?.cancel();
-    _frame = null;
+    _desmontar();
     setState(() => _indisponivel = true);
   }
 
+  void _desmontar() {
+    _observador?.disconnect();
+    _desmontarDireto?.callAsFunction();
+    _desmontarDireto = null;
+    _elemento = null;
+  }
+
   void _receberMensagem(web.MessageEvent evento) {
-    final frame = _frame;
+    final frame = _elemento as web.HTMLIFrameElement?;
     final mensagem = evento.data;
     if (frame == null ||
         evento.origin != _url?.origin ||
@@ -235,13 +265,7 @@ class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
       case 'pronto':
       case 'processando':
       case 'cancelado':
-        _prazoBotao?.cancel();
-        _processando = dados['estado'] == 'processando';
-        if (!_framePronto) {
-          setState(() => _framePronto = true);
-          _atualizarInteracao(frame);
-        }
-        widget.aoProcessar(_processando);
+        _atualizarEstado(dados['estado'] == 'processando');
       case 'indisponivel':
         _mostrarAlternativo();
       case 'pago':
@@ -252,22 +276,106 @@ class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
     }
   }
 
+  void _receberEstadoDireto(JSString estado, JSString url) {
+    if (!mounted || _indisponivel) return;
+    switch (estado.toDart) {
+      case 'pronto':
+        _atualizarEstado(false);
+      case 'processando':
+        _RetornoApplePay.registrar(_referencia);
+        _atualizarEstado(true, aviso: 'Confirmando pagamento…');
+      case 'aguardando':
+        _atualizarEstado(
+          true,
+          aviso: 'Aguardando confirmação. Confira a Carteira.',
+        );
+      case 'erro':
+        _atualizarEstado(
+          false,
+          aviso: 'O Apple Pay não confirmou o pagamento. Confira a Carteira antes de tentar novamente.',
+        );
+      case 'cancelado':
+        _atualizarEstado(false);
+        _mostrarAlternativo();
+      case 'indisponivel':
+        _mostrarAlternativo();
+      case 'pago':
+        _RetornoApplePay.abrir(url.toDart, referencia: _referencia);
+    }
+  }
+
+  void _atualizarEstado(bool processando, {String? aviso}) {
+    _prazoBotao?.cancel();
+    setState(() {
+      _framePronto = true;
+      _processando = processando;
+      _avisoDireto = aviso;
+    });
+    final elemento = _elemento;
+    if (elemento != null) _atualizarInteracao(elemento);
+    widget.aoProcessar(processando);
+  }
+
   @override
   void didUpdateWidget(covariant StripeApplePayEmbutido oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final frame = _frame;
-    if (frame != null) _atualizarInteracao(frame);
+    final elemento = _elemento;
+    if (elemento != null) _atualizarInteracao(elemento);
   }
 
-  void _atualizarInteracao(web.HTMLIFrameElement frame) {
-    final bloqueado = !_framePronto || widget.bloqueado;
-    frame.style
+  void _atualizarInteracao(web.HTMLElement elemento) {
+    final bloqueado =
+        !_framePronto || widget.bloqueado || (widget.direto && _processando);
+    elemento.style
       ..opacity = _framePronto ? '1' : '0'
       ..pointerEvents = bloqueado ? 'none' : 'auto';
     if (bloqueado) {
-      frame.setAttribute('inert', '');
+      elemento.setAttribute('inert', '');
     } else {
-      frame.removeAttribute('inert');
+      elemento.removeAttribute('inert');
+    }
+  }
+
+  void _criarElemento(Object objeto, Uri url) {
+    final elemento = objeto as web.HTMLElement;
+    _elemento = elemento;
+    elemento.style
+      ..border = '0'
+      ..width = '100%'
+      ..height = '100%';
+    _atualizarInteracao(elemento);
+    _prazoBotao = Timer(const Duration(seconds: 20), _mostrarAlternativo);
+    if (!widget.direto) {
+      final frame = elemento as web.HTMLIFrameElement;
+      frame
+        ..title = 'Apple Pay'
+        ..allow = 'payment'
+        ..referrerPolicy = 'no-referrer'
+        ..src = url.toString();
+      return;
+    }
+    void montarDireto() {
+      if (!mounted || _indisponivel || !elemento.isConnected) return;
+      _observador?.disconnect();
+      try {
+        _desmontarDireto = _montarApplePayStripe(
+          elemento,
+          url.toString().toJS,
+          _receberEstadoDireto.toJS,
+        );
+      } catch (_) {
+        _mostrarAlternativo();
+      }
+    }
+
+    if (elemento.isConnected) {
+      montarDireto();
+    } else {
+      _observador = web.ResizeObserver(
+        ((JSArray<web.ResizeObserverEntry> _, web.ResizeObserver _) {
+          montarDireto();
+        }).toJS,
+      )..observe(elemento);
     }
   }
 
@@ -276,41 +384,40 @@ class _StripeApplePayEmbutidoState extends State<StripeApplePayEmbutido> {
     if (_indisponivel) return widget.alternativo;
     final url = _url;
     if (url == null) return widget.preparando;
-    return SizedBox(
+    final botao = SizedBox(
       height: _framePronto ? _altura : 56,
       child: Stack(
         fit: StackFit.expand,
         children: [
           HtmlElementView.fromTagName(
-            tagName: 'iframe',
-            onElementCreated: (elemento) {
-              final frame = elemento as web.HTMLIFrameElement;
-              _frame = frame;
-              frame
-                ..title = 'Apple Pay'
-                ..allow = 'payment'
-                ..referrerPolicy = 'no-referrer'
-                ..style.border = '0'
-                ..style.width = '100%'
-                ..style.height = '100%';
-              _atualizarInteracao(frame);
-              _prazoBotao = Timer(
-                const Duration(seconds: 20),
-                _mostrarAlternativo,
-              );
-              frame.src = url.toString();
-            },
+            tagName: widget.direto ? 'div' : 'iframe',
+            onElementCreated: (elemento) => _criarElemento(elemento, url),
           ),
           if (!_framePronto) widget.preparando,
         ],
       ),
+    );
+    if (!widget.direto) return botao;
+    final aviso = _avisoDireto;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        botao,
+        if (aviso != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(aviso, textAlign: TextAlign.center),
+          ),
+      ],
     );
   }
 
   @override
   void dispose() {
     _prazoBotao?.cancel();
-    unawaited(_mensagens.cancel());
+    _desmontar();
+    unawaited(_mensagens?.cancel());
     super.dispose();
   }
 }
