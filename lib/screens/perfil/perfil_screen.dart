@@ -28,6 +28,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
   String _nomeCabecalho = 'Cliente Clubbar';
   String _emailCabecalho = '';
   bool _cabecalhoPronto = false;
+  bool _encerrandoSessao = false;
 
   @override
   void initState() {
@@ -60,34 +61,20 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   Future<void> fazerLogout() async {
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (contextoDialogo) => AlertDialog(
-        title: const Text('Sair da conta?'),
-        content: const Text(
-          'Você precisará informar seus dados para entrar novamente.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(contextoDialogo, false),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(contextoDialogo, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Sair'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmar != true || !mounted) return;
-
-    await authStorage.limparToken();
+    if (_encerrandoSessao) return;
+    _encerrandoSessao = true;
+    try {
+      await authStorage.limparToken();
+    } catch (_) {
+      _encerrandoSessao = false;
+      if (mounted) {
+        AppSnackBar.erro(
+          context,
+          'Não foi possível sair da conta. Tente novamente.',
+        );
+      }
+      return;
+    }
 
     if (!mounted) return;
 
