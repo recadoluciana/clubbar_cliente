@@ -2016,7 +2016,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppBrowserView,
         webOnlyWindowName: '_self',
       )) {
-        throw Exception('Não foi possível abrir o Apple Pay via Stripe.');
+        throw Exception('Não foi possível abrir o Apple Pay.');
       }
     } catch (erro) {
       if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
@@ -2051,16 +2051,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   }
 
   Widget _botaoStripeApplePay() {
-    final alternativo = SizedBox(
-      height: 56,
-      child: OutlinedButton(
-        onPressed: carregandoPagamento ? null : _abrirStripeApplePay,
-        child: Text(
-          _metodoPagamentoProcessando == 'STRIPE_APPLE_PAY'
-              ? 'Abrindo Apple Pay…'
-              : 'Apple Pay via Stripe',
-        ),
-      ),
+    final aoTocar = carregandoPagamento ? null : _abrirStripeApplePay;
+    final alternativo = botaoApplePayStripe(
+      onPressed: aoTocar,
+      alternativo: _botaoApplePayPadrao(onPressed: aoTocar),
     );
     if (!kIsWeb || !_stripeApplePayEmbutido) return alternativo;
     const metodo = 'STRIPE_APPLE_PAY_EMBUTIDO';
@@ -2068,6 +2062,10 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       key: ValueKey((widget.loja.id, totalPagar, cashbackAplicado,
           entregaSelecionada, entregaSelecionada ? _perfilEntrega : null)),
       preparar: () => _prepararStripeApplePay(embutido: true),
+      preparando: botaoApplePayStripe(
+        rotulo: 'Preparando Apple Pay',
+        alternativo: _botaoApplePayPadrao(),
+      ),
       alternativo: alternativo,
       bloqueado: carregandoPagamento && _metodoPagamentoProcessando != metodo,
       aoProcessar: (processando) {
