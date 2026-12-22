@@ -836,6 +836,48 @@ void main() {
     }, provedor: 'ASAAS');
   });
 
+  testWidgets('confere ingressos com os campos visíveis em uma janela curta', (
+    tester,
+  ) async {
+    await executar(tester, (_) async {
+      await selecionarEComprar(tester);
+      final subtotal = find.text('Subtotal');
+      final nome = find.widgetWithText(TextField, 'Nome completo');
+      final cpf = find.widgetWithText(TextField, 'CPF');
+      final continuar = find.text('Continuar para pagamento');
+      final alturaInicialDoSubtotal = tester.getTopLeft(subtotal).dy;
+      expect(continuar.hitTestable(), findsOneWidget);
+
+      await tester.enterText(nome, 'Participante Teste');
+      tester.view.physicalSize = const Size(390, 320);
+      await tester.pumpAndSettle();
+
+      await Scrollable.ensureVisible(
+        tester.element(cpf),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      await tester.pumpAndSettle();
+      expect(nome.hitTestable(), findsOneWidget);
+      expect(cpf.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(subtotal).dy, lessThan(alturaInicialDoSubtotal));
+
+      await tester.enterText(cpf, '12345678909');
+      addTearDown(tester.view.resetViewInsets);
+      tester.view.physicalSize = const Size(390, 1000);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 680);
+      await tester.pumpAndSettle();
+
+      expect(cpf.hitTestable(), findsOneWidget);
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Participante Teste'), findsOneWidget);
+      expect(find.text('12345678909'), findsOneWidget);
+      expect(continuar.hitTestable(), findsOneWidget);
+    }, larguraTela: 390);
+  });
+
   testWidgets('preserva participante ao voltar e salva ao continuar', (tester) async {
     await executar(tester, (requests) async {
       tester.view.physicalSize = const Size(800, 1000);
