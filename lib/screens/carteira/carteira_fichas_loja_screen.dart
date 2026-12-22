@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../config/app_config.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../utils/classificacao_ingresso.dart';
+import '../../utils/compartilhar_evento.dart';
 import '../../utils/consumo_promocao.dart';
+import '../../utils/cpf_utils.dart';
 import '../../utils/horario_brasil.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
@@ -60,22 +62,35 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
 
   void _agendarValidade() {
     _timerValidade?.cancel();
-    final limites = _itens.map((item) => (item['dtexpiraevento_restante_segundos'] as num?)?.toDouble()).whereType<double>().toList();
+    final limites = _itens
+        .map(
+          (item) =>
+              (item['dtexpiraevento_restante_segundos'] as num?)?.toDouble(),
+        )
+        .whereType<double>()
+        .toList();
     if (limites.isEmpty) return;
     limites.sort();
     final limite = limites.first;
     final intervalo = limite.clamp(0, 86400).toDouble();
-    _timerValidade = Timer(Duration(milliseconds: (intervalo * 1000).ceil()), () {
-      if (!mounted) return;
-      if (limite <= intervalo) {
-        setState(() => _itens.removeWhere((item) {
-          final restante = (item['dtexpiraevento_restante_segundos'] as num?)?.toDouble();
-          return restante != null && restante <= limite;
-        }));
-        CarteiraBadgeNotifier.atualizar();
-      }
-      _atualizar();
-    });
+    _timerValidade = Timer(
+      Duration(milliseconds: (intervalo * 1000).ceil()),
+      () {
+        if (!mounted) return;
+        if (limite <= intervalo) {
+          setState(
+            () => _itens.removeWhere((item) {
+              final restante =
+                  (item['dtexpiraevento_restante_segundos'] as num?)
+                      ?.toDouble();
+              return restante != null && restante <= limite;
+            }),
+          );
+          CarteiraBadgeNotifier.atualizar();
+        }
+        _atualizar();
+      },
+    );
   }
 
   Future<void> _atualizar() async {
@@ -104,16 +119,25 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
 
   bool? _cortesia(Map<String, dynamic> item) {
     if (_ingresso(item)) {
-      final tipo = '${item['tipopreco'] ?? item['tipoprecoingresso'] ?? ''}'.trim().toUpperCase();
-      final nome = '${item['nmpreco'] ?? item['nmprecoingresso'] ?? ''}'.trim().toUpperCase();
-      final partes = '${item['tipo_ingresso'] ?? ''}'.split(RegExp(r'\s*[•·]\s*'));
-      if (tipo == 'CORTESIA' || nome == 'CORTESIA' ||
+      final tipo = '${item['tipopreco'] ?? item['tipoprecoingresso'] ?? ''}'
+          .trim()
+          .toUpperCase();
+      final nome = '${item['nmpreco'] ?? item['nmprecoingresso'] ?? ''}'
+          .trim()
+          .toUpperCase();
+      final partes = '${item['tipo_ingresso'] ?? ''}'.split(
+        RegExp(r'\s*[•·]\s*'),
+      );
+      if (tipo == 'CORTESIA' ||
+          nome == 'CORTESIA' ||
           partes.any((parte) => parte.trim().toUpperCase() == 'CORTESIA')) {
         return true;
       }
       if (tipo.isNotEmpty || nome.isNotEmpty) return false;
     }
-    final valor = double.tryParse('${item['vrunititvenda'] ?? ''}'.trim().replaceAll(',', '.'));
+    final valor = double.tryParse(
+      '${item['vrunititvenda'] ?? ''}'.trim().replaceAll(',', '.'),
+    );
     return valor == null ? null : valor == 0;
   }
 
@@ -148,9 +172,23 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     final url = imagem.isEmpty || imagem.startsWith('http')
         ? imagem
         : '${AppConfig.apiBaseUrl}${imagem.startsWith('/') ? '' : '/'}$imagem';
-    final detalhe = ingresso
-        ? (item['dtinicioevento_fmt'] ?? '').toString()
-        : (item['dtexpiraitvenda_fmt'] ?? '').toString();
+    final dataEventoFormatada = '${item['dtinicioevento_fmt'] ?? ''}'.trim();
+    final inicioEvento = HorarioBrasil.deTextoBrasil(item['dtinicioevento']);
+    final dataEvento = dataEventoFormatada.isNotEmpty || inicioEvento == null
+        ? dataEventoFormatada
+        : DateFormat('dd/MM/yyyy HH:mm').format(inicioEvento);
+    final localEvento = '${item['nmlocalevento'] ?? ''}'.trim();
+    final local = localEvento.isEmpty ? widget.nomeLoja : localEvento;
+    final endereco =
+        [
+              item['endereco_evento_completo'],
+              item['dsendlocevento'],
+              item['endereco_estabelecimento'],
+            ]
+            .map((valor) => '${valor ?? ''}'.trim())
+            .firstWhere((valor) => valor.isNotEmpty, orElse: () => '');
+    final eventoId = int.tryParse('${item['evento_id'] ?? ''}') ?? 0;
+    final validadeProduto = '${item['dtexpiraitvenda_fmt'] ?? ''}'.trim();
     final dataFormatada = (item['dtcriacao_fmt'] ?? '').toString().trim();
     final dataOriginal = (item['dtcriacao'] ?? '').toString().trim();
     final dataBrasil = HorarioBrasil.deTextoBrasil(dataOriginal);
@@ -165,7 +203,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         ? 'Comprei em'
         : 'Data:';
     final textoData = data.isEmpty ? 'Data não informada' : '$rotuloData $data';
-    final participante = (item['nmparticipante'] ?? '').toString().trim();
+    final participante = '${item['nmparticipante'] ?? ''}'.trim();
+    final cpfParticipante = CpfUtils.formatar(
+      item['cpfparticipante']?.toString(),
+    );
     final historico = item['historico_participantes'];
     final alterado = historico is List && historico.whereType<Map>().isNotEmpty;
     final entrega =
@@ -182,6 +223,11 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       alignment: Alignment.centerLeft,
       textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+    );
+    final estiloIconeIngresso = IconButton.styleFrom(
+      foregroundColor: cor,
+      minimumSize: const Size(44, 44),
+      iconSize: 20,
     );
     final placeholder = ColoredBox(
       color: cor.withValues(alpha: .08),
@@ -217,34 +263,81 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     Icon(iconeTipo, size: 16, color: Colors.grey.shade800),
                     const SizedBox(width: 5),
                     Expanded(
-                      child: Text(
-                        ingresso ? 'INGRESSO' : 'PRODUTO',
-                        style: TextStyle(
-                          color: Colors.grey.shade800,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 3,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            ingresso ? 'INGRESSO' : 'PRODUTO',
+                            style: TextStyle(
+                              color: Colors.grey.shade800,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (cortesia == true)
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                child: Text(
+                                  'Cortesia',
+                                  style: TextStyle(
+                                    color: cor,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (!entrega)
+                    if (ingresso)
+                      Builder(
+                        builder: (botaoContext) => IconButton(
+                          tooltip: eventoId > 0
+                              ? 'Compartilhar evento'
+                              : 'Link do evento indisponível',
+                          onPressed: eventoId > 0
+                              ? () => compartilharConviteEvento(
+                                  context: context,
+                                  botaoContext: botaoContext,
+                                  eventoId: eventoId,
+                                  titulo: nome,
+                                  data: dataEvento,
+                                  local: local,
+                                  endereco: endereco == local ? '' : endereco,
+                                )
+                              : null,
+                          style: estiloIconeIngresso,
+                          icon: const Icon(Icons.ios_share_rounded),
+                        ),
+                      )
+                    else if (!entrega)
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: Tooltip(
-                            message: ingresso
-                                ? 'Compartilhar ingresso'
-                                : 'Presentear produto',
+                            message: 'Presentear produto',
                             child: TextButton.icon(
                               onPressed: () => _executar(
-                                () => ingresso
-                                    ? _acoesIngresso.currentState!.compartilhar(
-                                        item,
-                                        contextoOrigem: context,
-                                      )
-                                    : _acoesProduto.currentState!.compartilhar(item),
+                                () => _acoesProduto.currentState!.compartilhar(
+                                  item,
+                                ),
                               ),
                               style: estiloAcao,
-                              icon: const Icon(Icons.ios_share_rounded, size: 16),
+                              icon: const Icon(
+                                Icons.ios_share_rounded,
+                                size: 16,
+                              ),
                               label: const Text('Compartilhar'),
                             ),
                           ),
@@ -278,31 +371,51 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                       children: [
                         Text(
                           nome,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
+                          style: TextStyle(
+                            fontWeight: ingresso
+                                ? FontWeight.w800
+                                : FontWeight.bold,
+                            fontSize: ingresso ? 18 : 16,
                           ),
                         ),
-                        if (gratuito) Text('Ingresso gratuito', style: textoDetalhe),
-                        Text(textoData, style: textoDetalhe),
-                        if (ingresso && participante.isNotEmpty)
-                          Text(participante, style: textoDetalhe),
-                        if (detalhe.isNotEmpty)
-                          Text(
-                            ingresso ? detalhe : 'Consumir até $detalhe',
-                            style: textoDetalhe,
-                          ),
-                        if (condicao.isNotEmpty)
-                          Text(
-                            condicao,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.red.shade800,
-                              fontWeight: FontWeight.w700,
+                        if (ingresso) ...[
+                          if (dataEvento.isNotEmpty)
+                            Text(
+                              dataEvento,
+                              style: textoDetalhe.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                        if (!ingresso && quantidade > 1)
-                          Text('$quantidade unidades', style: textoDetalhe),
+                          if (local.isNotEmpty)
+                            Text(
+                              local,
+                              style: textoDetalhe.copyWith(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          if (endereco.isNotEmpty && endereco != local)
+                            Text(endereco, style: textoDetalhe),
+                        ] else ...[
+                          Text(textoData, style: textoDetalhe),
+                          if (validadeProduto.isNotEmpty)
+                            Text(
+                              'Consumir até $validadeProduto',
+                              style: textoDetalhe,
+                            ),
+                          if (condicao.isNotEmpty)
+                            Text(
+                              condicao,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.red.shade800,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          if (quantidade > 1)
+                            Text('$quantidade unidades', style: textoDetalhe),
+                        ],
                       ],
                     ),
                   ),
@@ -311,20 +424,53 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
               if (ingresso) ...[
                 const SizedBox(height: 10),
                 Divider(height: 1, color: Colors.grey.shade200),
-                TextButton(
-                  onPressed: alterado
-                      ? null
-                      : () => _executar(
-                          () => _acoesIngresso.currentState!
-                              .alterarParticipante(item),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 3,
+                          children: [
+                            Text(
+                              participante.isEmpty
+                                  ? 'Participante não informado'
+                                  : participante,
+                              style: textoDetalhe.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (cpfParticipante.isNotEmpty)
+                              Text('CPF $cpfParticipante', style: textoDetalhe),
+                          ],
                         ),
-                  style: estiloAcao,
-                  child: Text(
-                    alterado
-                        ? 'Participante já alterado'
-                        : 'Alterar participante',
-                  ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: alterado
+                          ? null
+                          : () => _executar(
+                              () => _acoesIngresso.currentState!
+                                  .alterarParticipante(item),
+                            ),
+                      tooltip: alterado
+                          ? 'Participante já alterado'
+                          : 'Alterar participante',
+                      style: estiloIconeIngresso,
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                  ],
                 ),
+                if (data.isNotEmpty || gratuito)
+                  Text(
+                    [
+                      if (gratuito) 'Ingresso gratuito',
+                      if (data.isNotEmpty) textoData,
+                    ].join(' · '),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                  ),
               ],
             ],
           ),

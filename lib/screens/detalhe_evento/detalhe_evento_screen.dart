@@ -3,8 +3,6 @@ import 'dart:async';
 import '../../widgets/explicacao_taxas_ingresso.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/evento_detalhe.dart';
@@ -15,12 +13,11 @@ import '../../services/auth_storage.dart';
 import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../services/main_navigation_controller.dart';
+import '../../utils/compartilhar_evento.dart';
 import '../../utils/date_formatters.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import '../../widgets/prazo_expirado_dialog.dart';
-
-import 'package:share_plus/share_plus.dart';
 
 import '../../config/app_config.dart';
 import '../../utils/value_formatters.dart';
@@ -1298,113 +1295,15 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
     final ev = evento;
     if (ev == null) return;
 
-    final texto =
-        '''
-  🎟️ ${ev.titulo}
-
-  📅 ${DateFormatters.dataHoraSimples(ev.dataInicio)}
-
-  📍 ${ev.local}
-  🏙️ ${ev.nomeCidade}${ev.sgEstado.trim().isEmpty ? '' : ' - ${ev.sgEstado}'}
-
-  Garanta seu ingresso e o que vai consumir acessando o app Clubbar.
-
-  👉 Acesse:
-  ${AppConfig.appWebUrl}/compartilhar/evento/${widget.eventoId}${kIsWeb ? '?v=2' : ''}
-  ''';
-
-    final convite = texto.trim();
-    if (kIsWeb) {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Row(
-            children: [
-              const Expanded(child: Text('Compartilhar evento')),
-              IconButton(
-                tooltip: 'Fechar',
-                onPressed: () => Navigator.pop(dialogContext),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
-          content: const Text('Escolha como deseja enviar o convite.'),
-          actions: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                  TextButton.icon(
-                    onPressed: () async {
-                      try {
-                        await Clipboard.setData(ClipboardData(text: convite));
-                        if (!dialogContext.mounted || !mounted) return;
-                        Navigator.pop(dialogContext);
-                        AppSnackBar.sucesso(
-                          context,
-                          'Convite copiado. Agora é só colar onde desejar.',
-                        );
-                      } catch (_) {
-                        if (mounted) {
-                          AppSnackBar.erro(
-                            context,
-                            'Não foi possível copiar o convite.',
-                          );
-                        }
-                      }
-                    },
-                    icon: const Icon(Icons.copy),
-                    label: const Text(
-                      'Copiar convite',
-                      style: TextStyle(fontSize: 14),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                FilledButton.icon(
-                    onPressed: () async {
-                      try {
-                        await Share.share(convite, subject: ev.titulo);
-                        if (!dialogContext.mounted || !mounted) return;
-                        Navigator.pop(dialogContext);
-                      } catch (_) {
-                        if (mounted) {
-                          AppSnackBar.erro(
-                            context,
-                            'Não foi possível compartilhar. Você pode copiar o convite.',
-                          );
-                        }
-                      }
-                    },
-                    icon: const Icon(Icons.ios_share_rounded),
-                    label: const Text(
-                      'Compartilhar',
-                      style: TextStyle(fontSize: 14),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-    try {
-      final caixa = botaoContext.findRenderObject();
-      final origem = caixa is RenderBox && caixa.hasSize
-          ? caixa.localToGlobal(Offset.zero) & caixa.size
-          : null;
-      await Share.share(
-        convite,
-        subject: ev.titulo,
-        sharePositionOrigin: origem,
-      );
-    } catch (_) {
-      if (mounted) {
-        AppSnackBar.erro(
-          context,
-          'Não foi possível compartilhar o evento. Tente novamente.',
-        );
-      }
-    }
+    await compartilharConviteEvento(
+      context: context,
+      botaoContext: botaoContext,
+      eventoId: widget.eventoId,
+      titulo: ev.titulo,
+      data: DateFormatters.dataHoraSimples(ev.dataInicio),
+      local: ev.local,
+      endereco: '🏙️ ${ev.nomeCidade}${ev.sgEstado.trim().isEmpty ? '' : ' - ${ev.sgEstado}'}',
+    );
   }
 
   Future<void> carregarDados() async {

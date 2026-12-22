@@ -78,10 +78,6 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
 
   Future<void> abrirQr(Map<String, dynamic> item) =>
       _abrirQrOuRetirada(context, item);
-  Future<void> compartilhar(
-    Map<String, dynamic> item, {
-    BuildContext? contextoOrigem,
-  }) => _compartilharIngresso(item, contextoOrigem: contextoOrigem);
   Future<void> alterarParticipante(Map<String, dynamic> item) =>
       _abrirDialogAlterarParticipante(item);
 
@@ -626,6 +622,17 @@ class CarteiraIngressosScreenState extends State<CarteiraIngressosScreen> {
                             data: qrData,
                             size: 200,
                             backgroundColor: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Builder(
+                          builder: (botaoContext) => TextButton.icon(
+                            onPressed: () => _compartilharIngresso(
+                              item,
+                              contextoOrigem: botaoContext,
+                            ),
+                            icon: const Icon(Icons.ios_share_rounded),
+                            label: const Text('Compartilhar ingresso'),
                           ),
                         ),
                       ],

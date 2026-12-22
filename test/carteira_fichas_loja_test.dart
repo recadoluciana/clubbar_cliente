@@ -76,14 +76,17 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
-    testWidgets('ações de ingresso têm espaço para toque em $largura', (tester) async {
+    testWidgets('prioriza evento e participante com ações acessíveis em $largura', (tester) async {
       tester.view.physicalSize = Size(largura, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final itens = <Map<String, dynamic>>[{
-        'idtipoproduto': 'I', 'nmevento': 'Ano Novo Hangout',
+        'idtipoproduto': 'I', 'evento_id': 7, 'nmevento': 'Ano Novo Hangout',
         'nmparticipante': 'Luciana Correa', 'dtinicioevento_fmt': '31/12/2026 20:00',
+        'cpfparticipante': '12345678909', 'nmlocalevento': 'Motor Rock',
+        'dsendlocevento': 'Rua Sete de Setembro, 353',
+        'dtcriacao_fmt': '30/11/2026 19:29',
         'tipopreco': 'CORTESIA', 'qtitvenda': 1,
       }];
       await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
@@ -91,12 +94,30 @@ void main() {
         onAtualizar: () async => itens, onVoltar: () {},
       )));
       await tester.pumpAndSettle();
-      final alterar = find.widgetWithText(TextButton, 'Alterar participante');
-      final compartilhar = find.widgetWithText(TextButton, 'Compartilhar');
+      final alterar = find.byTooltip('Alterar participante');
+      final compartilhar = find.byTooltip('Compartilhar evento');
       expect(tester.getSize(alterar).height, greaterThanOrEqualTo(44));
       expect(tester.getSize(compartilhar).height, greaterThanOrEqualTo(44));
       expect(tester.getRect(alterar).overlaps(tester.getRect(compartilhar)), isFalse);
       expect(tester.getRect(compartilhar).bottom, lessThan(tester.getRect(alterar).top));
+      final textos = [
+        'Ano Novo Hangout',
+        '31/12/2026 20:00',
+        'Motor Rock',
+        'Rua Sete de Setembro, 353',
+        'Luciana Correa',
+        'CPF 123.456.789-09',
+        'Resgate em 30/11/2026 19:29',
+      ];
+      var ultimaPosicao = 0.0;
+      for (final texto in textos) {
+        final posicao = tester.getTopLeft(find.text(texto)).dy;
+        expect(posicao, greaterThan(ultimaPosicao));
+        ultimaPosicao = posicao;
+      }
+      final fonteDataEvento = tester.widget<Text>(find.text(textos[1])).style!.fontSize!;
+      final fonteResgate = tester.widget<Text>(find.text(textos.last)).style!.fontSize!;
+      expect(fonteResgate, lessThan(fonteDataEvento));
       expect(tester.takeException(), isNull);
     });
   }
@@ -124,7 +145,18 @@ void main() {
       onAtualizar: () async => itens, onVoltar: () {},
     )));
     await tester.pumpAndSettle();
-    expect(find.text('Cortesia'), findsNothing);
+    final selosCortesia = find.text('Cortesia');
+    expect(selosCortesia, findsNWidgets(2));
+    for (final nome in ['Ingresso cortesia', 'Produto cortesia']) {
+      final card = find.ancestor(
+        of: find.text(nome),
+        matching: find.byType(InkWell),
+      );
+      final selo = find.descendant(of: card, matching: selosCortesia);
+      expect(selo, findsOneWidget);
+      expect(tester.widget<Text>(selo).style?.color, Colors.green.shade700);
+      expect(tester.getRect(selo).bottom, lessThan(tester.getRect(find.text(nome)).top));
+    }
     expect(find.text('Compra'), findsNothing);
     expect(find.text('Ingresso gratuito'), findsOneWidget);
     expect(find.text('Resgate em 12/12/2026 14:30'), findsOneWidget);
@@ -136,7 +168,7 @@ void main() {
   });
   testWidgets('ingresso já alterado mantém compartilhamento e bloqueia outra alteração', (tester) async {
     final itens = <Map<String, dynamic>>[{
-      'itvenda_id': 11, 'idtipoproduto': 'I', 'nmevento': 'Festival',
+      'itvenda_id': 11, 'evento_id': 7, 'idtipoproduto': 'I', 'nmevento': 'Festival',
       'qtitvenda': 1, 'historico_participantes': [{'nmparticipantenovo': 'Ana'}],
     }];
     await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
@@ -144,9 +176,9 @@ void main() {
       onAtualizar: () async => itens, onVoltar: () {},
     )));
     await tester.pumpAndSettle();
-    final botao = find.widgetWithText(TextButton, 'Participante já alterado');
-    expect(tester.widget<TextButton>(botao).onPressed, isNull);
-    expect(find.byTooltip('Compartilhar ingresso'), findsOneWidget);
+    final botao = find.widgetWithIcon(IconButton, Icons.edit_outlined);
+    expect(tester.widget<IconButton>(botao).onPressed, isNull);
+    expect(find.byTooltip('Compartilhar evento'), findsOneWidget);
   });
   testWidgets('seleciona loja e distingue fichas de produto e ingresso', (tester) async {
     tester.view.physicalSize = const Size(400, 900);
@@ -158,11 +190,19 @@ void main() {
     const canal = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (_) async => 'token');
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, null));
+    const canalCompartilhar = MethodChannel('dev.fluttercommunity.plus/share');
+    MethodCall? compartilhamento;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canalCompartilhar, (chamada) async {
+      compartilhamento = chamada;
+      return 'compartilhado';
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(canalCompartilhar, null));
     final itens = [
       {'loja_id': 1, 'nmloja': 'Loja A', 'itvenda_id': 10, 'produto_id': 3,
         'idtipoproduto': 'P', 'nmproduto': 'Água', 'qtitvenda': 1, 'qrtokenitvenda': 'produto'},
       {'loja_id': 1, 'nmloja': 'Loja A', 'itvenda_id': 11, 'evento_id': 7,
         'idtipoproduto': 'I', 'nmevento': 'Festival', 'nmparticipante': 'Ana',
+        'cpfparticipante': '12345678909', 'dtinicioevento': '2026-12-31T20:00:00',
         'qtitvenda': 1, 'qrtokenitvenda': 'ingresso'},
       {'loja_id': 2, 'nmloja': 'Loja B', 'itvenda_id': 12, 'produto_id': 4,
         'idtipoproduto': 'P', 'nmproduto': 'Suco', 'qtitvenda': 1},
@@ -200,7 +240,8 @@ void main() {
       expect(find.text('Água'), findsOneWidget);
       expect(find.text('Festival'), findsOneWidget);
       expect(find.text('Suco'), findsNothing);
-      expect(find.text('Compartilhar'), findsNWidgets(2));
+      expect(find.text('Compartilhar'), findsOneWidget);
+      expect(find.text('31/12/2026 20:00'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Festival')).dy,
         greaterThan(tester.getTopLeft(find.text('Água')).dy),
@@ -220,10 +261,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.descendant(of: find.byType(Dialog), matching: find.text('Ana')), findsOneWidget);
+      expect(find.text('Compartilhar ingresso'), findsOneWidget);
       await tester.tap(find.byTooltip('Fechar QR Code'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Compartilhar ingresso'), findsOneWidget);
-      await tester.tap(find.text('Alterar participante'));
+      await tester.tap(find.byTooltip('Compartilhar evento'));
+      await tester.pumpAndSettle();
+      expect(compartilhamento?.method, 'share');
+      final convite = compartilhamento!.arguments['text'] as String;
+      expect(convite, contains('/compartilhar/evento/7'));
+      expect(convite, contains('31/12/2026 20:00'));
+      expect(convite, isNot(contains('CLUBBAR-INGRESSO')));
+      expect(convite, isNot(contains('123.456.789-09')));
+      expect(convite, isNot(contains('Ana')));
+      await tester.tap(find.byTooltip('Alterar participante'));
       await tester.pumpAndSettle();
       expect(find.text('Nome do novo participante'), findsOneWidget);
       await tester.tap(find.text('Cancelar'));
