@@ -4,6 +4,7 @@ class Loja {
   final int id;
   final int organizacaoId;
   final String nome;
+  final String descricao;
   final String endereco;
   final String bairro;
   final String cidade;
@@ -30,6 +31,7 @@ class Loja {
     required this.id,
     required this.organizacaoId,
     required this.nome,
+    this.descricao = '',
     required this.endereco,
     required this.bairro,
     required this.cidade,
@@ -76,6 +78,7 @@ class Loja {
       id: _toInt(json['loja_id'] ?? 0),
       organizacaoId: _toInt(json['organizacao_id'] ?? 0),
       nome: (json['nmloja'] ?? '').toString(),
+      descricao: (json['dsdetalhadaloja'] ?? '').toString(),
       endereco: (json['endloja'] ?? '').toString(),
       bairro: (json['dsbairroloja'] ?? '').toString(),
       cidade: (json['nmcidade'] ?? '').toString(),

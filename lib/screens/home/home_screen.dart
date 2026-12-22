@@ -314,6 +314,7 @@ class _HomeScreenState extends State<HomeScreen>
 
     return lojasFisicas.where((loja) {
       final nome = _normalizar(loja.nome);
+      final descricao = _normalizar(loja.descricao);
       final endereco = _normalizar(loja.endereco);
       final bairro = _normalizar(loja.bairro);
       final cidade = _normalizar(loja.cidade);
@@ -325,6 +326,7 @@ class _HomeScreenState extends State<HomeScreen>
       );
 
       return nome.contains(q) ||
+          descricao.contains(q) ||
           endereco.contains(q) ||
           bairro.contains(q) ||
           cidade.contains(q) ||
