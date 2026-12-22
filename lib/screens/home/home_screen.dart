@@ -7,7 +7,6 @@ import 'package:audioplayers/audioplayers.dart';
 import '../../models/evento.dart';
 import '../../models/loja.dart';
 import '../../models/loja_horario.dart';
-import '../../models/produto.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../widgets/clubbar_app_bar.dart';
@@ -15,11 +14,12 @@ import '../cortesias/cortesias_disponiveis_screen.dart';
 import '../detalhe_evento/detalhe_evento_screen.dart';
 import '../detalhe_loja/detalhe_loja_screen.dart';
 import '../login/login_screen.dart';
-import '../produtos_loja/produto_compartilhado_screen.dart';
+import '../produtos_loja/produtos_loja_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
 import 'controle_audio_carrossel.dart';
+import 'promocoes_home.dart';
 import 'reprodutor_web.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -101,7 +101,6 @@ class _HomeScreenState extends State<HomeScreen>
   String? erro;
   String? erroEventos;
   String? erroLojas;
-  String? erroProdutos;
   String nomeCliente = '';
   String termoBusca = '';
 
@@ -110,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen>
   List<Evento> eventosComCortesias = [];
   List<Loja> lojasComCortesias = [];
   List<Loja> lojas = [];
-  List<Produto> produtosMaisVendidos = [];
+  List<PromocaoHome> promocoesHome = [];
   List<Map<String, dynamic>> campanhasParticipantes = [];
 
   @override
@@ -137,7 +136,6 @@ class _HomeScreenState extends State<HomeScreen>
       erro = null;
       erroEventos = null;
       erroLojas = null;
-      erroProdutos = null;
     });
 
     try {
@@ -146,12 +144,10 @@ class _HomeScreenState extends State<HomeScreen>
       logado = token != null && token.isNotEmpty;
       nomeCliente = nome ?? '';
 
-      final (lojasHome, eventosHome, cortesias, produtos, campanhas) = await (
+      final (lojasHome, eventosHome, cortesias, campanhas) = await (
         _carregarSecao(apiService.buscarLojas(), <Loja>[], (e) => erroLojas = e),
         _carregarSecao(apiService.buscarEventos(), <Evento>[], (e) => erroEventos = e),
         _carregarSecao(apiService.buscarEventosComCortesiasDisponiveis(), <Evento>[]),
-        _carregarSecao(apiService.buscarProdutosMaisVendidos(limite: 10), <Produto>[],
-            (e) => erroProdutos = e),
         _carregarSecao(apiService.buscarCampanhasParticipantes(), <Map<String, dynamic>>[]),
       ).wait;
       if (!mounted) return;
@@ -159,7 +155,8 @@ class _HomeScreenState extends State<HomeScreen>
       eventos = eventosHome;
       eventosCarrossel = List.unmodifiable(eventosHome);
       eventosComCortesias = cortesias;
-      produtosMaisVendidos = produtos;
+      promocoesHome = [];
+      unawaited(_carregarPromocoes(lojasHome));
       campanhasParticipantes = campanhas;
       lojasComCortesias = [];
       unawaited(_carregarCortesiasDasLojas(lojasHome));
@@ -194,6 +191,23 @@ class _HomeScreenState extends State<HomeScreen>
     } catch (erro) {
       aoFalhar?.call(apiService.mensagemErroAmigavel(erro));
       return padrao;
+    }
+  }
+
+  Future<void> _carregarPromocoes(List<Loja> lojasHome) async {
+    const limite = 10;
+    final promocoes = <PromocaoHome>[];
+    for (var inicio = 0;
+        inicio < lojasHome.length && promocoes.length < limite;
+        inicio += 4) {
+      final lote = lojasHome.skip(inicio).take(4);
+      final resultados = await Future.wait(lote.map((loja) => _carregarSecao(
+        buscarPromocoesDaLoja(apiService, loja),
+        <PromocaoHome>[],
+      )));
+      if (!mounted || !identical(lojas, lojasHome)) return;
+      promocoes.addAll(resultados.expand((resultado) => resultado));
+      setState(() => promocoesHome = promocoes.take(limite).toList());
     }
   }
 
@@ -906,25 +920,19 @@ class _HomeScreenState extends State<HomeScreen>
     return !data.isAfter(agora) && !data.isBefore(limite);
   }
 
-  Widget _listaProdutosMaisVendidos() {
-    if (erroProdutos != null) {
-      return _cardErro(erroProdutos!, carregarHome);
-    }
-    if (produtosMaisVendidos.isEmpty) {
-      return _cardVazio('Ainda não há produtos vendidos para destacar.');
-    }
-
+  Widget _listaPromocoes() {
     return SizedBox(
-      height: 132,
+      height: 148,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-        itemCount: produtosMaisVendidos.length,
+        itemCount: promocoesHome.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
-          final produto = produtosMaisVendidos[index];
+          final promocao = promocoesHome[index];
+          final produto = promocao.produto;
           return SizedBox(
-            width: 96,
+            width: 132,
             child: Material(
               color: Colors.white,
               borderRadius: BorderRadius.circular(15),
@@ -932,9 +940,9 @@ class _HomeScreenState extends State<HomeScreen>
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => MainNavigationController.abrirTela(
-                  ProdutoCompartilhadoScreen(
-                    produtoId: produto.produtoId,
-                    lojaId: produto.lojaId,
+                  ProdutosLojaScreen(
+                    loja: promocao.loja,
+                    promocaoInicial: promocao.selecao,
                   ),
                 ),
                 child: Column(
@@ -944,8 +952,8 @@ class _HomeScreenState extends State<HomeScreen>
                       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                       child: _imagemSegura(
                         url: produto.urlfotoproduto ?? '',
-                        width: 80,
-                        height: 48,
+                        width: 116,
+                        height: 52,
                         fit: BoxFit.contain,
                         borderRadius: 11,
                         fallbackIcon: Icons.local_bar_outlined,
@@ -966,7 +974,18 @@ class _HomeScreenState extends State<HomeScreen>
                                 fontSize: 12,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
+                            Text(
+                              promocao.destaque,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.green.shade800,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
                             Row(
                               children: [
                                 Icon(
@@ -977,7 +996,7 @@ class _HomeScreenState extends State<HomeScreen>
                                 const SizedBox(width: 3),
                                 Expanded(
                                   child: Text(
-                                    produto.nmloja,
+                                    promocao.loja.nome,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -1424,19 +1443,19 @@ class _HomeScreenState extends State<HomeScreen>
                     const SizedBox(height: 20),
                   ],
                   if (termoBusca.trim().isEmpty &&
-                      produtosMaisVendidos.isNotEmpty) ...[
+                      promocoesHome.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     _secaoTitulo(
-                      'Produtos mais vendidos',
-                      Icons.local_fire_department_outlined,
+                      'Produtos em promoção',
+                      Icons.local_offer_outlined,
                       corIcone: Colors.red,
                     ),
                     const SizedBox(height: 10),
-                    _listaProdutosMaisVendidos(),
+                    _listaPromocoes(),
                     const SizedBox(height: 20),
                   ],
 
-                  if (termoBusca.trim().isEmpty && produtosMaisVendidos.isEmpty)
+                  if (termoBusca.trim().isEmpty && promocoesHome.isEmpty)
                     const SizedBox(height: 20),
 
                   _secaoTitulo(
