@@ -66,6 +66,13 @@ void main() {
       expect(tipo.right, lessThanOrEqualTo(compartilhar.left));
       expect(tipo.bottom, lessThan(segundo.dy));
       expect(compartilhar.bottom, lessThan(segundo.dy));
+      final qrIngresso = find.byTooltip('Exibir QR Code do ingresso');
+      final qrProduto = find.byTooltip('Exibir QR Code do produto').first;
+      expect(tester.getSize(qrIngresso), const Size.square(44));
+      expect(tester.getSize(qrProduto), const Size.square(44));
+      expect(tester.getRect(qrIngresso).right, tester.getRect(qrProduto).right);
+      final resgate = find.text('Resgate em 12/12/2026 às 14:30');
+      expect(tester.getRect(resgate).right, lessThan(tester.getRect(qrProduto).left));
       final foto = find.byType(Image);
       expect(tester.getSize(foto), const Size(80, 80));
       expect(tester.widget<Image>(foto).fit, BoxFit.cover);
@@ -107,7 +114,7 @@ void main() {
         'Rua Sete de Setembro, 353',
         'Luciana Correa',
         'CPF 123.456.789-09',
-        'Resgate em 30/11/2026 19:29',
+        'Resgate em 30/11/2026 às 19:29',
       ];
       var ultimaPosicao = 0.0;
       for (final texto in textos) {
@@ -130,7 +137,11 @@ void main() {
       {'idtipoproduto': 'I', 'nmevento': 'Ingresso cortesia', 'tipopreco': 'CORTESIA', 'qtitvenda': 1},
       {'idtipoproduto': 'I', 'nmevento': 'Ingresso comprado', 'tipopreco': 'INTEIRA', 'vrunititvenda': 10, 'qtitvenda': 1},
       {'idtipoproduto': 'I', 'nmevento': 'Quinta Black', 'tipopreco': 'INTEIRA', 'vrunititvenda': 0, 'vrtaxaitvenda': 0, 'qtitvenda': 1},
-      {'idtipoproduto': 'P', 'nmproduto': 'Produto cortesia', 'vrunititvenda': 0, 'qtitvenda': 1, 'dtcriacao_fmt': '12/12/2026 14:30'},
+      {
+        'idtipoproduto': 'P', 'nmproduto': 'Produto cortesia',
+        'vrunititvenda': 0, 'qtitvenda': 1,
+        'dtcriacao_fmt': '07/12/2026 23:28', 'dtexpiraitvenda_fmt': '06/01/2027',
+      },
       {
         'idtipoproduto': 'P', 'nmproduto': 'Produto comprado',
         'vrunititvenda': 5, 'qtitvenda': 1,
@@ -159,11 +170,16 @@ void main() {
     }
     expect(find.text('Compra'), findsNothing);
     expect(find.text('Ingresso gratuito'), findsOneWidget);
-    expect(find.text('Resgate em 12/12/2026 14:30'), findsOneWidget);
+    final resgate = find.text('Resgate em 07/12/2026 às 23:28');
+    final validadeCortesia = find.text('Consumir até 06/01/2027');
+    expect(resgate, findsOneWidget);
+    expect(tester.getTopLeft(resgate).dy, greaterThan(tester.getBottomLeft(validadeCortesia).dy));
+    expect(tester.widget<Text>(resgate).style!.fontSize, lessThan(tester.widget<Text>(validadeCortesia).style!.fontSize!));
     expect(find.text('Comprei em 13/12/2026 15:30'), findsOneWidget);
     expect(find.text('Consumir até 13/03/2027'), findsOneWidget);
     expect(find.text('Retirar na quinta-feira, de 17:00 às 20:00'), findsOneWidget);
-    expect(find.text('Data não informada'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Produto sem valor'), 180);
+    expect(find.text('Data não informada'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('ingresso já alterado mantém compartilhamento e bloqueia outra alteração', (tester) async {
@@ -246,7 +262,7 @@ void main() {
         tester.getTopLeft(find.text('Festival')).dy,
         greaterThan(tester.getTopLeft(find.text('Água')).dy),
       );
-      await tester.tap(find.text('Água'));
+      await tester.tap(find.byTooltip('Exibir QR Code do produto'));
       await tester.pumpAndSettle();
       expect(tester.widget<QrImageView>(find.byType(QrImageView)).key, const ValueKey('CLUBBAR-PRODUTO:produto'));
       expect(find.byKey(const ValueKey('foto-produto-qr')), findsOneWidget);
@@ -257,7 +273,7 @@ void main() {
       expect(find.text('Enviar como presente'), findsOneWidget);
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Festival'));
+      await tester.tap(find.byTooltip('Exibir QR Code do ingresso'));
       await tester.pumpAndSettle();
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.descendant(of: find.byType(Dialog), matching: find.text('Ana')), findsOneWidget);
