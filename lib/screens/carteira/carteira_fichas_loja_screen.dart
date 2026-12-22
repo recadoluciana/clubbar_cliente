@@ -197,12 +197,25 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         : DateFormat(
             dataOriginal.contains(':') ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy',
           ).format(dataBrasil);
-    final rotuloData = cortesia == true || gratuito
+    final resgate = cortesia == true || gratuito;
+    final rotuloData = resgate
         ? 'Resgate em'
         : cortesia == false
         ? 'Comprei em'
         : 'Data:';
-    final textoData = data.isEmpty ? 'Data não informada' : '$rotuloData $data';
+    final dataExibida = resgate
+        ? data.replaceFirstMapped(
+            RegExp(r'^(\d{2}/\d{2}/\d{4})\s+(\d{1,2}:\d{2})$'),
+            (partes) => '${partes[1]} às ${partes[2]}',
+          )
+        : data;
+    final textoData = data.isEmpty
+        ? 'Data não informada'
+        : '$rotuloData $dataExibida';
+    final textoRodape = [
+      if (gratuito) 'Ingresso gratuito',
+      if ((ingresso || resgate) && data.isNotEmpty) textoData,
+    ].join(' · ');
     final participante = '${item['nmparticipante'] ?? ''}'.trim();
     final cpfParticipante = CpfUtils.formatar(
       item['cpfparticipante']?.toString(),
@@ -240,17 +253,19 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
       ),
     );
 
+    Future<void> abrirQr() => _executar(
+      () => ingresso
+          ? _acoesIngresso.currentState!.abrirQr(item)
+          : _acoesProduto.currentState!.abrirQr(item),
+    );
+
     return Material(
       color: Colors.white,
       elevation: 2,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _executar(
-          () => ingresso
-              ? _acoesIngresso.currentState!.abrirQr(item)
-              : _acoesProduto.currentState!.abrirQr(item),
-        ),
+        onTap: abrirQr,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
           child: Column(
@@ -398,7 +413,8 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                           if (endereco.isNotEmpty && endereco != local)
                             Text(endereco, style: textoDetalhe),
                         ] else ...[
-                          Text(textoData, style: textoDetalhe),
+                          if (!resgate || data.isEmpty)
+                            Text(textoData, style: textoDetalhe),
                           if (validadeProduto.isNotEmpty)
                             Text(
                               'Consumir até $validadeProduto',
@@ -463,15 +479,42 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     ),
                   ],
                 ),
-                if (data.isNotEmpty || gratuito)
-                  Text(
-                    [
-                      if (gratuito) 'Ingresso gratuito',
-                      if (data.isNotEmpty) textoData,
-                    ].join(' · '),
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
-                  ),
               ],
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  if (textoRodape.isNotEmpty)
+                    Expanded(
+                      child: Text(
+                        textoRodape,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  const SizedBox(width: 8),
+                  SizedBox.square(
+                    dimension: 44,
+                    child: IconButton(
+                      onPressed: abrirQr,
+                      tooltip: ingresso
+                          ? 'Exibir QR Code do ingresso'
+                          : 'Exibir QR Code do produto',
+                      style: IconButton.styleFrom(
+                        foregroundColor: cor,
+                        backgroundColor: cor.withValues(alpha: .08),
+                        shape: const RoundedRectangleBorder(),
+                        padding: EdgeInsets.zero,
+                        iconSize: 24,
+                      ),
+                      icon: const Icon(Icons.qr_code),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

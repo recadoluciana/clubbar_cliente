@@ -254,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
 
-    AppSnackBar.sucesso(context, 'Login realizado com sucesso!');
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     _voltarAposLogin();
   }
 

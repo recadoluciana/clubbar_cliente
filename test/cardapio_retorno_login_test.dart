@@ -68,6 +68,7 @@ void main() {
         expect(find.text('Cortesia do Niver'), findsOneWidget);
         expect(resgates, 0);
         if (!cancelar) {
+          expect(find.byType(SnackBar), findsNothing);
           expect(consultas, contains('2'));
           await tester.tap(find.text('Resgatar cortesia').first);
           await tester.pumpAndSettle();
