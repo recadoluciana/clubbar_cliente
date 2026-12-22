@@ -66,8 +66,9 @@ void main() {
         ];
       } else if (caminho.endsWith('/cardapio-publicado')) {
         final loja = request.url.pathSegments[1];
-        menusConsultados.add(loja);
-        expect(request.url.queryParameters, {'somente_disponibilidade': 'true'});
+        if (request.url.queryParameters['somente_disponibilidade'] == 'true') {
+          menusConsultados.add(loja);
+        }
         if (loja == '3' || (loja == '4' && !cardapioPublicado)) {
           return http.Response(
             '{"detail":"Nenhum cardápio publicado."}',

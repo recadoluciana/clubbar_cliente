@@ -32,7 +32,15 @@ class ProdutosLojaScreen extends StatefulWidget {
   final int? eventoId;
   final VoidCallback? onVoltar;
 
-  const ProdutosLojaScreen({super.key, required this.loja, this.eventoId, this.onVoltar});
+  final ({String tipo, int id})? promocaoInicial;
+
+  const ProdutosLojaScreen({
+    super.key,
+    required this.loja,
+    this.eventoId,
+    this.onVoltar,
+    this.promocaoInicial,
+  });
 
   @override
   State<ProdutosLojaScreen> createState() => _ProdutosLojaScreenState();
@@ -441,6 +449,17 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       final possuiOfertas = produtos.any(_temOfertaDisponivel);
       if (!_selecaoInicialDefinida) {
         _categoriaOfertasSelecionada = possuiOfertas;
+        final promocao = widget.promocaoInicial;
+        if (possuiOfertas && promocao != null) {
+          _campanhaSelecionada = _campanhasVisiveis.where((oferta) {
+            final (campo, tipoEsperado) = switch (promocao.tipo) {
+              'grupo' => ('grupo_id', oferta['_grupo'] == true),
+              'produto' => ('produto_id', oferta['_legado'] == true),
+              _ => ('campanha_id', oferta['_grupo'] != true),
+            };
+            return tipoEsperado && int.tryParse('${oferta[campo]}') == promocao.id;
+          }).firstOrNull;
+        }
         _selecaoInicialDefinida = true;
       } else if (!possuiOfertas) {
         _categoriaOfertasSelecionada = false;
