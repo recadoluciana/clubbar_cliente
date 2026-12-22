@@ -24,8 +24,8 @@ void main() {
       Object body = [];
       if (request.url.path == '/lojas/listar_todas_ativas') {
         body = [
-          {'loja_id': 3, 'nmloja': 'Produtora Binatto', 'atendimentofisico': 'N'},
-          {'loja_id': 4, 'nmloja': 'Bar teste', 'atendimentofisico': 'S'},
+          {'loja_id': 3, 'nmloja': 'Produtora Binatto', 'atendimentofisico': 'N', 'dsdetalhadaloja': 'Samba e música instrumental'},
+          {'loja_id': 4, 'nmloja': 'Bar teste', 'atendimentofisico': 'S', 'dsdetalhadaloja': 'Rodas de samba e música brasileira'},
           {'loja_id': 5, 'nmloja': 'Bar legado', 'aberto24x7': 'S'},
         ];
       } else if (request.url.path == '/lojas/4/horarios') {
@@ -66,6 +66,12 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Binatto');
       await tester.pump();
       expect(find.text('Nenhum bar ou casa noturna encontrado.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'SAMBA E MUSICA');
+      await tester.pump();
+      expect(find.text('Bar teste'), findsOneWidget);
+      expect(find.text('Bar legado'), findsNothing);
+      expect(find.text('Produtora Binatto'), findsNothing);
+      expect(find.text('Nenhum bar ou casa noturna encontrado.'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     }, () => client);
   });
