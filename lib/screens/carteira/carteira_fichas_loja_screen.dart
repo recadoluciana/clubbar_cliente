@@ -467,9 +467,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: 3,
                           children: [
+                            Text('Participante', style: textoDetalhe),
                             Text(
                               participante.isEmpty
-                                  ? 'Participante não informado'
+                                  ? 'Nome não informado'
                                   : participante,
                               style: textoDetalhe.copyWith(
                                 fontSize: 14,
