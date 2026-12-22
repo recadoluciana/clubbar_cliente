@@ -48,4 +48,22 @@ void main() {
     expect(condicaoPromocao({'consumo_inicio': '17:00', 'consumo_fim': '20:00'}, emIngles: true),
         'Pickup only every day, from 17:00 to 20:00');
   });
+
+  test('descreve horários de retirada na ficha', () {
+    expect(
+      condicaoConsumo({
+        'consumo_dias': [4, 6], 'consumo_inicio': '22:00', 'consumo_fim': '02:00',
+      }, paraRetirada: true),
+      'Retirar na quinta-feira e no sábado, de 22:00 às 02:00 do dia seguinte',
+    );
+    expect(
+      condicaoConsumo({'consumo_dias': [4]}, paraRetirada: true),
+      'Retirar na quinta-feira',
+    );
+    expect(
+      condicaoConsumo({'consumo_inicio': '17:00', 'consumo_fim': '20:00'}, paraRetirada: true),
+      'Retirar todos os dias, de 17:00 às 20:00',
+    );
+    expect(condicaoConsumo({}, paraRetirada: true), isEmpty);
+  });
 }

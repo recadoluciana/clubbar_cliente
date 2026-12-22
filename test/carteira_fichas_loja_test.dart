@@ -42,7 +42,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final itens = <Map<String, dynamic>>[
         {'idtipoproduto': 'I', 'nmevento': 'Primeiro', 'tipopreco': 'INTEIRA', 'vrunititvenda': 5, 'dtcriacao_fmt': '13/12/2026 15:30'},
-        {'idtipoproduto': 'P', 'nmproduto': 'Segundo', 'vrunititvenda': 0, 'dtcriacao_fmt': '12/12/2026 14:30'},
+        {'idtipoproduto': 'P', 'nmproduto': 'Segundo', 'vrunititvenda': 0, 'dtcriacao_fmt': '12/12/2026 14:30', 'urlfotoproduto': 'https://example.test/produto.jpg'},
         {'idtipoproduto': 'P', 'nmproduto': 'Terceiro', 'vrunititvenda': 5},
       ];
       await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
@@ -61,10 +61,18 @@ void main() {
         (w) => w is Icon && w.icon == Icons.confirmation_number_outlined && w.size == 36,
       );
       expect(tester.getRect(imagemIngresso).right, lessThan(primeiro.dx));
-      final origem = tester.getRect(find.text('Compra').first);
-      final tipo = tester.getRect(find.text('INGRESSO'));
-      expect(origem.right, lessThan(tipo.left));
-      expect(origem.bottom, lessThan(primeiro.dy));
+      final tipo = tester.getRect(find.text('PRODUTO').first);
+      final compartilhar = tester.getRect(find.byTooltip('Presentear produto').first);
+      expect(tipo.right, lessThanOrEqualTo(compartilhar.left));
+      expect(tipo.bottom, lessThan(segundo.dy));
+      expect(compartilhar.bottom, lessThan(segundo.dy));
+      final foto = find.byType(Image);
+      expect(tester.getSize(foto), const Size(80, 80));
+      expect(tester.widget<Image>(foto).fit, BoxFit.cover);
+      expect(
+        tester.widget<ClipRRect>(find.ancestor(of: foto, matching: find.byType(ClipRRect))).borderRadius,
+        BorderRadius.circular(10),
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -88,10 +96,11 @@ void main() {
       expect(tester.getSize(alterar).height, greaterThanOrEqualTo(44));
       expect(tester.getSize(compartilhar).height, greaterThanOrEqualTo(44));
       expect(tester.getRect(alterar).overlaps(tester.getRect(compartilhar)), isFalse);
+      expect(tester.getRect(compartilhar).bottom, lessThan(tester.getRect(alterar).top));
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('identifica cortesias e compras em produtos e ingressos', (tester) async {
+  testWidgets('mostra compra, resgate e retirada junto aos dados da ficha', (tester) async {
     tester.view.physicalSize = const Size(320, 1450);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -101,7 +110,13 @@ void main() {
       {'idtipoproduto': 'I', 'nmevento': 'Ingresso comprado', 'tipopreco': 'INTEIRA', 'vrunititvenda': 10, 'qtitvenda': 1},
       {'idtipoproduto': 'I', 'nmevento': 'Quinta Black', 'tipopreco': 'INTEIRA', 'vrunititvenda': 0, 'vrtaxaitvenda': 0, 'qtitvenda': 1},
       {'idtipoproduto': 'P', 'nmproduto': 'Produto cortesia', 'vrunititvenda': 0, 'qtitvenda': 1, 'dtcriacao_fmt': '12/12/2026 14:30'},
-      {'idtipoproduto': 'P', 'nmproduto': 'Produto comprado', 'vrunititvenda': 5, 'qtitvenda': 1, 'dtcriacao_fmt': '13/12/2026 15:30'},
+      {
+        'idtipoproduto': 'P', 'nmproduto': 'Produto comprado',
+        'vrunititvenda': 5, 'qtitvenda': 1,
+        'dtcriacao_fmt': '13/12/2026', 'dtcriacao': '2026-12-13T18:30:00Z',
+        'dtexpiraitvenda_fmt': '13/03/2027', 'consumo_dias': [4],
+        'consumo_inicio': '17:00', 'consumo_fim': '20:00',
+      },
       {'idtipoproduto': 'P', 'nmproduto': 'Produto sem valor', 'qtitvenda': 1},
     ];
     await tester.pumpWidget(MaterialApp(home: CarteiraFichasLojaScreen(
@@ -109,19 +124,14 @@ void main() {
       onAtualizar: () async => itens, onVoltar: () {},
     )));
     await tester.pumpAndSettle();
-    expect(find.text('Cortesia'), findsNWidgets(2));
-    expect(find.text('Compra'), findsNWidgets(2));
-    expect(find.text('Gratuito'), findsOneWidget);
-    expect(find.text('Tipo não informado'), findsOneWidget);
-    expect(find.text('Resgate em 12/12/2026'), findsOneWidget);
-    expect(find.text('Compra em 13/12/2026'), findsOneWidget);
-    expect(find.text('Data não informada'), findsOneWidget);
-    for (final texto in tester.widgetList<Text>(find.text('Cortesia'))) {
-      expect(texto.style?.color, Colors.green.shade700);
-    }
-    for (final texto in tester.widgetList<Text>(find.text('Compra'))) {
-      expect(texto.style?.color, Colors.blue.shade700);
-    }
+    expect(find.text('Cortesia'), findsNothing);
+    expect(find.text('Compra'), findsNothing);
+    expect(find.text('Ingresso gratuito'), findsOneWidget);
+    expect(find.text('Resgate em 12/12/2026 14:30'), findsOneWidget);
+    expect(find.text('Comprei em 13/12/2026 15:30'), findsOneWidget);
+    expect(find.text('Consumir até 13/03/2027'), findsOneWidget);
+    expect(find.text('Retirar na quinta-feira, de 17:00 às 20:00'), findsOneWidget);
+    expect(find.text('Data não informada'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
   testWidgets('ingresso já alterado mantém compartilhamento e bloqueia outra alteração', (tester) async {

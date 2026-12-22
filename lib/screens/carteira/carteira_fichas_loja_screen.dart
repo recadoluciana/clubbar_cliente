@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_config.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../utils/classificacao_ingresso.dart';
 import '../../utils/consumo_promocao.dart';
-import '../../utils/date_formatters.dart';
+import '../../utils/horario_brasil.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import 'carteira_ingressos_screen.dart';
@@ -131,11 +132,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     final ingresso = _ingresso(item);
     final cortesia = _cortesia(item);
     final gratuito = ingressoGratuito(item) && cortesia != true;
-    final (origem, cor) = switch ((cortesia, gratuito)) {
-      (true, _) => ('Cortesia', Colors.green.shade700),
-      (_, true) => ('Gratuito', Colors.green.shade700),
-      (false, _) => ('Compra', Colors.blue.shade700),
-      _ => ('Tipo não informado', Colors.grey.shade700),
+    final cor = switch ((cortesia, gratuito)) {
+      (true, _) || (_, true) => Colors.green.shade700,
+      (false, _) => Colors.blue.shade700,
+      _ => Colors.grey.shade700,
     };
     final iconeTipo = ingresso
         ? Icons.confirmation_number_outlined
@@ -153,31 +153,27 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         : (item['dtexpiraitvenda_fmt'] ?? '').toString();
     final dataFormatada = (item['dtcriacao_fmt'] ?? '').toString().trim();
     final dataOriginal = (item['dtcriacao'] ?? '').toString().trim();
-    final data = dataFormatada.isNotEmpty
+    final dataBrasil = HorarioBrasil.deTextoBrasil(dataOriginal);
+    final data = dataFormatada.contains(':') || dataBrasil == null
         ? dataFormatada
-        : dataOriginal.isNotEmpty
-        ? DateFormatters.dataHoraSimples(dataOriginal)
-        : '';
-    final dataCurta = RegExp(r'\d{2}/\d{2}/\d{4}').firstMatch(data)?.group(0);
+        : DateFormat(
+            dataOriginal.contains(':') ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy',
+          ).format(dataBrasil);
     final rotuloData = cortesia == true || gratuito
-        ? 'Resgate'
+        ? 'Resgate em'
         : cortesia == false
-        ? 'Compra'
-        : 'Data';
-    final textoData = dataCurta == null
-        ? rotuloData == 'Data'
-              ? 'Data não informada'
-              : '$rotuloData: data não informada'
-        : rotuloData == 'Data'
-        ? 'Data: $dataCurta'
-        : '$rotuloData em $dataCurta';
+        ? 'Comprei em'
+        : 'Data:';
+    final textoData = data.isEmpty ? 'Data não informada' : '$rotuloData $data';
     final participante = (item['nmparticipante'] ?? '').toString().trim();
     final historico = item['historico_participantes'];
     final alterado = historico is List && historico.whereType<Map>().isNotEmpty;
     final entrega =
         '${item['tipo_operacao'] ?? ''}'.toUpperCase() == 'DELIVERY';
     final quantidade = int.tryParse('${item['qtitvenda'] ?? 1}') ?? 1;
-    final condicao = ingresso ? '' : condicaoConsumo(item);
+    final condicao = ingresso
+        ? ''
+        : condicaoConsumo(item, paraRetirada: !entrega);
     final textoDetalhe = TextStyle(fontSize: 12, color: Colors.grey.shade800);
     final estiloAcao = TextButton.styleFrom(
       foregroundColor: cor,
@@ -210,41 +206,18 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
               : _acoesProduto.currentState!.abrirQr(item),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 10,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: cor.withValues(alpha: .09),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    Icon(iconeTipo, size: 16, color: Colors.grey.shade800),
+                    const SizedBox(width: 5),
+                    Expanded(
                       child: Text(
-                        origem,
-                        style: TextStyle(
-                          color: cor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(iconeTipo, size: 16, color: Colors.grey.shade800),
-                      const SizedBox(width: 5),
-                      Text(
                         ingresso ? 'INGRESSO' : 'PRODUTO',
                         style: TextStyle(
                           color: Colors.grey.shade800,
@@ -252,11 +225,35 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    if (!entrega)
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Tooltip(
+                            message: ingresso
+                                ? 'Compartilhar ingresso'
+                                : 'Presentear produto',
+                            child: TextButton.icon(
+                              onPressed: () => _executar(
+                                () => ingresso
+                                    ? _acoesIngresso.currentState!.compartilhar(
+                                        item,
+                                        contextoOrigem: context,
+                                      )
+                                    : _acoesProduto.currentState!.compartilhar(item),
+                              ),
+                              style: estiloAcao,
+                              icon: const Icon(Icons.ios_share_rounded, size: 16),
+                              label: const Text('Compartilhar'),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -268,7 +265,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                           ? placeholder
                           : Image.network(
                               url,
-                              fit: BoxFit.contain,
+                              fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => placeholder,
                             ),
                     ),
@@ -286,12 +283,13 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                             fontSize: 16,
                           ),
                         ),
+                        if (gratuito) Text('Ingresso gratuito', style: textoDetalhe),
                         Text(textoData, style: textoDetalhe),
                         if (ingresso && participante.isNotEmpty)
                           Text(participante, style: textoDetalhe),
                         if (detalhe.isNotEmpty)
                           Text(
-                            ingresso ? detalhe : 'Válida até $detalhe',
+                            ingresso ? detalhe : 'Consumir até $detalhe',
                             style: textoDetalhe,
                           ),
                         if (condicao.isNotEmpty)
@@ -310,48 +308,22 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                   ),
                 ],
               ),
-              if (ingresso || !entrega) ...[
+              if (ingresso) ...[
                 const SizedBox(height: 10),
                 Divider(height: 1, color: Colors.grey.shade200),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 4,
-                  children: [
-                    if (ingresso)
-                      TextButton(
-                        onPressed: alterado
-                            ? null
-                            : () => _executar(
-                                () => _acoesIngresso.currentState!
-                                    .alterarParticipante(item),
-                              ),
-                        style: estiloAcao,
-                        child: Text(
-                          alterado
-                              ? 'Participante já alterado'
-                              : 'Alterar participante',
+                TextButton(
+                  onPressed: alterado
+                      ? null
+                      : () => _executar(
+                          () => _acoesIngresso.currentState!
+                              .alterarParticipante(item),
                         ),
-                      ),
-                    if (!entrega)
-                      Tooltip(
-                        message: ingresso
-                            ? 'Compartilhar ingresso'
-                            : 'Presentear produto',
-                        child: TextButton.icon(
-                          onPressed: () => _executar(
-                            () => ingresso
-                                ? _acoesIngresso.currentState!.compartilhar(
-                                    item,
-                                    contextoOrigem: context,
-                                  )
-                                : _acoesProduto.currentState!.compartilhar(item),
-                          ),
-                          style: estiloAcao,
-                          icon: const Icon(Icons.ios_share_rounded, size: 16),
-                          label: const Text('Compartilhar'),
-                        ),
-                      ),
-                  ],
+                  style: estiloAcao,
+                  child: Text(
+                    alterado
+                        ? 'Participante já alterado'
+                        : 'Alterar participante',
+                  ),
                 ),
               ],
             ],
