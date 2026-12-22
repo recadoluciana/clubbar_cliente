@@ -1218,7 +1218,7 @@ void main() {
       expect(corpo['quantidade'], 1);
       expect(corpo['participante']['cpf'], '12345678909');
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-      expect(find.text('Ir para carteira'), findsOneWidget);
+      expect(find.text('Ver carteira'), findsOneWidget);
       expect(find.byType(ConfetesCelebracao), findsOneWidget);
       expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
       expect(requests.where((r) => r.url.path == '/eventos/10/lotes'), hasLength(consultasLotes));
@@ -1270,7 +1270,7 @@ void main() {
       await tester.pump();
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/resgate-cortesia'), hasLength(1));
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-      expect(find.text('Ir para carteira'), findsOneWidget);
+      expect(find.text('Ver carteira'), findsOneWidget);
     }, cortesia: true, cortesiaComPrecoIncorreto: true);
   });
 
@@ -1473,7 +1473,7 @@ void main() {
               expect(find.text(item), findsOneWidget);
             }
             expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
-            expect(find.text('Ir para carteira'), findsOneWidget);
+            expect(find.text('Ver carteira'), findsOneWidget);
             expect(find.text('Festival'), findsOneWidget);
             expect(find.text('🎉'), findsOneWidget);
             expect(
@@ -1571,7 +1571,7 @@ void main() {
               await tester.pumpAndSettle();
               expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
               expect(
-                find.text('Ir para carteira'),
+                find.text('Ver carteira'),
                 findsOneWidget,
               );
               expect(

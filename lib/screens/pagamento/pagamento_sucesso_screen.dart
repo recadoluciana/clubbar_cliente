@@ -9,6 +9,7 @@ import '../../services/main_navigation_controller.dart';
 import '../../utils/value_formatters.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/confetes_celebracao.dart';
+import '../carteira/carteira_screen.dart';
 import '../detalhe_loja/detalhe_loja_screen.dart';
 import '../main/main_navigation_screen.dart';
 import '../produtos_loja/produtos_loja_screen.dart';
@@ -19,6 +20,7 @@ class PagamentoSucessoScreen extends StatefulWidget {
   final String? produtoResgatado;
   final String tituloAppBar;
   final Loja? lojaDestino;
+  final int? lojaIdCarteira;
   final bool ingresso;
   final bool resgateCortesia;
 
@@ -29,6 +31,7 @@ class PagamentoSucessoScreen extends StatefulWidget {
     this.produtoResgatado,
     this.tituloAppBar = 'Pagamento',
     this.lojaDestino,
+    this.lojaIdCarteira,
     this.ingresso = false,
     this.resgateCortesia = false,
   });
@@ -127,6 +130,23 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     );
   }
 
+  void _abrirCarteira() {
+    final loja = widget.lojaDestino;
+    final lojaId = widget.lojaIdCarteira ?? loja?.id;
+    _irParaDestino(() {
+      MainNavigationController.irParaCarteira();
+      if (lojaId == null || lojaId <= 0) return;
+      MainNavigationController.abrirTela(
+        CarteiraScreen(
+          lojaSelecionadaId: lojaId,
+          nomeLojaSelecionada: loja?.nome,
+          abrirItensDaLojaDiretamente: true,
+          onVoltarDaLoja: MainNavigationController.irParaCarteira,
+        ),
+      );
+    });
+  }
+
   void _voltarAoApp() {
     final loja = widget.sucesso ? _estabelecimento : widget.lojaDestino;
     _irParaDestino(() {
@@ -149,7 +169,8 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
   Widget build(BuildContext context) {
     final sucesso = widget.sucesso;
     final loja = _estabelecimento;
-    final oferecerCardapio = widget.ingresso && loja?.vendeProdutos == true;
+    final mostrarCardapio =
+        loja != null && (!widget.ingresso || loja.vendeProdutos);
     final exibirCashback =
         !widget.ingresso &&
         !widget.resgateCortesia &&
@@ -271,14 +292,6 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                           ],
                           const SizedBox(height: 10),
                           Text(_descricaoSucesso, textAlign: TextAlign.center),
-                          if (oferecerCardapio) ...[
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Deseja ver a lista de produtos à venda e eventuais '
-                              'promoções e cortesias nesta loja?',
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
                         ],
 
                         if (!sucesso) ...[
@@ -301,14 +314,12 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                             width: double.infinity,
                             height: 54,
                             child: ElevatedButton.icon(
-                              onPressed: () => _irParaDestino(
-                                MainNavigationController.irParaCarteira,
-                              ),
+                              onPressed: _abrirCarteira,
                               icon: const Icon(
                                 Icons.account_balance_wallet_outlined,
                               ),
                               label: const Text(
-                                'Ir para carteira',
+                                'Ver carteira',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 16,
@@ -324,13 +335,25 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                               ),
                             ),
                           ),
-                          if (oferecerCardapio) ...[
+                          if (mostrarCardapio) ...[
+                            if (widget.ingresso) ...[
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Deseja ver a lista de produtos à venda e eventuais '
+                                'promoções e cortesias nesta loja?',
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                             const SizedBox(height: 8),
                             SizedBox(
                               width: double.infinity,
                               child: OutlinedButton(
-                                onPressed: () => _abrirCardapio(loja!),
-                                child: const Text('Ver cardápio'),
+                                onPressed: () => _abrirCardapio(loja),
+                                child: Text(
+                                  widget.ingresso
+                                      ? 'Ver cardápio'
+                                      : 'Voltar ao cardápio',
+                                ),
                               ),
                             ),
                           ],

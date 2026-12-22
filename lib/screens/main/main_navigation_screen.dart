@@ -361,6 +361,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         MainNavigationController.abrirTela(
           PagamentoSucessoScreen(
             lojaDestino: lojaDestino,
+            lojaIdCarteira: lojaId,
             ingresso: compraDeIngresso,
             cashbackGerado:
                 double.tryParse('${response['cashback_gerado'] ?? 0}') ?? 0,
@@ -410,6 +411,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       MainNavigationController.abrirTela(
         PagamentoSucessoScreen(
           lojaDestino: loja,
+          lojaIdCarteira: lojaId,
           cashbackGerado:
               double.tryParse('${resultado['cashback_gerado'] ?? 0}') ?? 0,
         ),

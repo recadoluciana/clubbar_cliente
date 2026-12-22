@@ -239,7 +239,7 @@ void main() {
               findsOneWidget,
             );
             expect(
-              find.text('Ir para carteira'),
+              find.text('Ver carteira'),
               findsOneWidget,
             );
             expect(
