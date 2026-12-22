@@ -152,7 +152,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     }
   }
 
-  Widget _ficha(Map<String, dynamic> item) {
+  Widget _ficha(Map<String, dynamic> item, double largura) {
     final ingresso = _ingresso(item);
     final cortesia = _cortesia(item);
     final gratuito = ingressoGratuito(item) && cortesia != true;
@@ -229,6 +229,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         ? ''
         : condicaoConsumo(item, paraRetirada: !entrega);
     final textoDetalhe = TextStyle(fontSize: 12, color: Colors.grey.shade800);
+    final ladoQr = (largura * .2).clamp(48.0, 88.0).toDouble();
     final estiloAcao = TextButton.styleFrom(
       foregroundColor: cor,
       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -363,7 +364,6 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
               ),
               const SizedBox(height: 4),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(10),
@@ -435,6 +435,24 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  SizedBox.square(
+                    dimension: ladoQr,
+                    child: IconButton(
+                      onPressed: abrirQr,
+                      tooltip: ingresso
+                          ? 'Exibir QR Code do ingresso'
+                          : 'Exibir QR Code do produto',
+                      style: IconButton.styleFrom(
+                        foregroundColor: cor,
+                        backgroundColor: cor.withValues(alpha: .08),
+                        shape: const RoundedRectangleBorder(),
+                        padding: EdgeInsets.zero,
+                        iconSize: ladoQr * .65,
+                      ),
+                      icon: const Icon(Icons.qr_code),
+                    ),
+                  ),
                 ],
               ),
               if (ingresso) ...[
@@ -480,41 +498,13 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                   ],
                 ),
               ],
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  if (textoRodape.isNotEmpty)
-                    Expanded(
-                      child: Text(
-                        textoRodape,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                    )
-                  else
-                    const Spacer(),
-                  const SizedBox(width: 8),
-                  SizedBox.square(
-                    dimension: 44,
-                    child: IconButton(
-                      onPressed: abrirQr,
-                      tooltip: ingresso
-                          ? 'Exibir QR Code do ingresso'
-                          : 'Exibir QR Code do produto',
-                      style: IconButton.styleFrom(
-                        foregroundColor: cor,
-                        backgroundColor: cor.withValues(alpha: .08),
-                        shape: const RoundedRectangleBorder(),
-                        padding: EdgeInsets.zero,
-                        iconSize: 24,
-                      ),
-                      icon: const Icon(Icons.qr_code),
-                    ),
-                  ),
-                ],
-              ),
+              if (textoRodape.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  textoRodape,
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                ),
+              ],
             ],
           ),
         ),
@@ -618,7 +608,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     padding: const EdgeInsets.all(16),
                     itemCount: _itens.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) => _ficha(_itens[index]),
+                    itemBuilder: (context, index) => LayoutBuilder(
+                      builder: (context, limites) =>
+                          _ficha(_itens[index], limites.maxWidth),
+                    ),
                   ),
           ),
         ),
