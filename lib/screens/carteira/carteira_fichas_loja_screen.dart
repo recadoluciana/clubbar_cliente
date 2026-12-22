@@ -201,7 +201,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     final rotuloData = resgate
         ? 'Resgate em'
         : cortesia == false
-        ? 'Comprei em'
+        ? 'Comprado em'
         : 'Data:';
     final dataExibida = resgate
         ? data.replaceFirstMapped(

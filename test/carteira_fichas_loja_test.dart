@@ -187,7 +187,7 @@ void main() {
     expect(resgate, findsOneWidget);
     expect(tester.getTopLeft(resgate).dy, greaterThan(tester.getBottomLeft(validadeCortesia).dy));
     expect(tester.widget<Text>(resgate).style!.fontSize, lessThan(tester.widget<Text>(validadeCortesia).style!.fontSize!));
-    expect(find.text('Comprei em 13/12/2026 15:30'), findsOneWidget);
+    expect(find.text('Comprado em 13/12/2026 15:30'), findsOneWidget);
     expect(find.text('Consumir até 13/03/2027'), findsOneWidget);
     expect(find.text('Retirar na quinta-feira, de 17:00 às 20:00'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Produto sem valor'), 180);
