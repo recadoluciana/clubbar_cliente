@@ -360,10 +360,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         MainNavigationController.limparTelasInternas();
         MainNavigationController.abrirTela(
           PagamentoSucessoScreen(
-            tituloSucesso: 'Pagamento realizado com sucesso',
-            descricaoSucesso: 'Seu produto já está disponível na Carteira.\nO QR Code também será enviado por e-mail.',
             lojaDestino: lojaDestino,
-            oferecerCardapio: compraDeIngresso,
+            ingresso: compraDeIngresso,
+            cashbackGerado:
+                double.tryParse('${response['cashback_gerado'] ?? 0}') ?? 0,
           ),
         );
       } else {
@@ -528,8 +528,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 telaInterna is ProdutosLojaScreen ||
                 telaInterna is CarrinhoScreen ||
                 telaInterna is CortesiasDisponiveisScreen ||
-                (telaInterna is PagamentoSucessoScreen &&
-                    !telaInterna.sucesso) ||
+                telaInterna is PagamentoSucessoScreen ||
                 telaInterna is CarteiraScreen ||
                 telaInterna is CarteiraFichasLojaScreen ||
                 telaInterna is CarteiraLojaScreen ||
@@ -558,9 +557,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 valueListenable: MainNavigationController.ocultarBarra,
                 builder: (context, ocultarBarra, _) =>
                     manterNavegacaoVisivel &&
-                        (!ocultarBarra ||
-                            (telaInterna is PagamentoSucessoScreen &&
-                                !telaInterna.sucesso))
+                        (!ocultarBarra || telaInterna is PagamentoSucessoScreen)
                     ? _barraNavegacao(telaInterna)
                     : const SizedBox.shrink(),
               ),

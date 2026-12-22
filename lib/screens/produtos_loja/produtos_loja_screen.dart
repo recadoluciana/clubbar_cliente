@@ -741,9 +741,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         context,
         tela: PagamentoSucessoScreen(
           lojaDestino: widget.loja,
-          tituloAppBar: 'Resgate',
-          tituloSucesso: 'Resgate realizado com sucesso',
-          descricaoSucesso: 'Produto ${produto.nmproduto} disponível em sua carteira.',
+          produtoResgatado: produto.nmproduto,
           resgateCortesia: true,
         ),
       );

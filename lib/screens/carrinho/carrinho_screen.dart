@@ -578,6 +578,9 @@ class _CarrinhoScreenState extends State<_CarrinhoDaLoja> {
       return;
     }
 
+    final nomeProduto = itensCarrinho.length == 1
+        ? itensCarrinho.single.nome
+        : null;
     setState(() => resgatandoCortesia = true);
     try {
       await apiService.resgatarCortesiaCarrinho(
@@ -594,9 +597,8 @@ class _CarrinhoScreenState extends State<_CarrinhoDaLoja> {
       PagamentoSucessoScreen.abrirResgate(
         context,
         tela: PagamentoSucessoScreen(
-          tituloSucesso: 'Cortesia resgatada com sucesso',
           resgateCortesia: true,
-          descricaoSucesso: 'Produto(s) disponível(is) em sua carteira.',
+          produtoResgatado: nomeProduto,
           lojaDestino: widget.loja,
         ),
       );

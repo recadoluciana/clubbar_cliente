@@ -1218,9 +1218,9 @@ void main() {
       expect(corpo['quantidade'], 1);
       expect(corpo['participante']['cpf'], '12345678909');
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-      expect(find.text('Ver item comprado na sua carteira'), findsOneWidget);
+      expect(find.text('Ir para carteira'), findsOneWidget);
       expect(find.byType(ConfetesCelebracao), findsOneWidget);
-      expect(find.text('Ver minha compra'), findsNWidgets(2));
+      expect(find.text('Resgate realizado com sucesso!'), findsOneWidget);
       expect(requests.where((r) => r.url.path == '/eventos/10/lotes'), hasLength(consultasLotes));
     }, cortesia: true);
   });
@@ -1270,7 +1270,7 @@ void main() {
       await tester.pump();
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/resgate-cortesia'), hasLength(1));
       expect(requests.where((r) => r.url.path == '/reservas-ingressos/compra-evento'), isEmpty);
-      expect(find.text('Ver item comprado na sua carteira'), findsOneWidget);
+      expect(find.text('Ir para carteira'), findsOneWidget);
     }, cortesia: true, cortesiaComPrecoIncorreto: true);
   });
 
@@ -1473,7 +1473,7 @@ void main() {
               expect(find.text(item), findsOneWidget);
             }
             expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
-            expect(find.text('Ver item comprado na sua carteira'), findsOneWidget);
+            expect(find.text('Ir para carteira'), findsOneWidget);
             expect(find.text('Festival'), findsOneWidget);
             expect(find.text('🎉'), findsOneWidget);
             expect(
@@ -1571,7 +1571,7 @@ void main() {
               await tester.pumpAndSettle();
               expect(find.byType(PagamentoSucessoScreen), findsOneWidget);
               expect(
-                find.text('Ver item comprado na sua carteira'),
+                find.text('Ir para carteira'),
                 findsOneWidget,
               );
               expect(
@@ -1582,8 +1582,10 @@ void main() {
                 find.byType(MainNavigationScreen, skipOffstage: false),
                 findsOneWidget,
               );
-              // A confirmação ocupa uma rota de tela cheia.
-              expect(find.text('Home'), findsNothing);
+              expect(find.text('Home'), findsOneWidget);
+              expect(find.text('Carteira'), findsOneWidget);
+              expect(find.text('Ver cardápio'), findsOneWidget);
+              expect(find.text('Compra realizada com sucesso!'), findsOneWidget);
               return;
             }
             await tester.tap(find.byIcon(Icons.arrow_back));
