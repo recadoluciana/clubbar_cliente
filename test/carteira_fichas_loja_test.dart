@@ -98,6 +98,7 @@ void main() {
         'nmparticipante': 'Luciana Correa', 'dtinicioevento_fmt': '31/12/2026 20:00',
         'cpfparticipante': '12345678909', 'nmlocalevento': 'Motor Rock',
         'dsendlocevento': 'Rua Sete de Setembro, 353',
+        'nmsetor': 'Setor de teste',
         'dtcriacao_fmt': '30/11/2026 19:29',
         'tipopreco': 'CORTESIA', 'qtitvenda': 1,
       }];
@@ -121,6 +122,7 @@ void main() {
         '31/12/2026 20:00',
         'Motor Rock',
         'Rua Sete de Setembro, 353',
+        'Participante',
         'Luciana Correa',
         'CPF 123.456.789-09',
         'Resgate em 30/11/2026 às 19:29',
@@ -134,6 +136,7 @@ void main() {
       final fonteDataEvento = tester.widget<Text>(find.text(textos[1])).style!.fontSize!;
       final fonteResgate = tester.widget<Text>(find.text(textos.last)).style!.fontSize!;
       expect(fonteResgate, lessThan(fonteDataEvento));
+      expect(find.text('Setor de teste'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
