@@ -35,13 +35,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
   for (final largura in [320.0, 500.0]) {
-    testWidgets('mostra duas fichas por linha em $largura', (tester) async {
+    testWidgets('mostra uma ficha por linha com a imagem à esquerda em $largura', (tester) async {
       tester.view.physicalSize = Size(largura, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final itens = <Map<String, dynamic>>[
-        {'idtipoproduto': 'P', 'nmproduto': 'Primeiro', 'vrunititvenda': 5, 'dtcriacao_fmt': '13/12/2026 15:30'},
+        {'idtipoproduto': 'I', 'nmevento': 'Primeiro', 'tipopreco': 'INTEIRA', 'vrunititvenda': 5, 'dtcriacao_fmt': '13/12/2026 15:30'},
         {'idtipoproduto': 'P', 'nmproduto': 'Segundo', 'vrunititvenda': 0, 'dtcriacao_fmt': '12/12/2026 14:30'},
         {'idtipoproduto': 'P', 'nmproduto': 'Terceiro', 'vrunititvenda': 5},
       ];
@@ -53,9 +53,18 @@ void main() {
       final primeiro = tester.getTopLeft(find.text('Primeiro'));
       final segundo = tester.getTopLeft(find.text('Segundo'));
       final terceiro = tester.getTopLeft(find.text('Terceiro'));
-      expect(segundo.dx, greaterThan(primeiro.dx));
-      expect(segundo.dy, primeiro.dy);
-      expect(terceiro.dy, greaterThan(primeiro.dy));
+      expect(segundo.dx, primeiro.dx);
+      expect(terceiro.dx, segundo.dx);
+      expect(segundo.dy, greaterThan(primeiro.dy));
+      expect(terceiro.dy, greaterThan(segundo.dy));
+      final imagemIngresso = find.byWidgetPredicate(
+        (w) => w is Icon && w.icon == Icons.confirmation_number_outlined && w.size == 36,
+      );
+      expect(tester.getRect(imagemIngresso).right, lessThan(primeiro.dx));
+      final origem = tester.getRect(find.text('Compra').first);
+      final tipo = tester.getRect(find.text('INGRESSO'));
+      expect(origem.right, lessThan(tipo.left));
+      expect(origem.bottom, lessThan(primeiro.dy));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -78,12 +87,12 @@ void main() {
       final compartilhar = find.widgetWithText(TextButton, 'Compartilhar');
       expect(tester.getSize(alterar).height, greaterThanOrEqualTo(44));
       expect(tester.getSize(compartilhar).height, greaterThanOrEqualTo(44));
-      expect(tester.getTopLeft(compartilhar).dy - tester.getBottomLeft(alterar).dy, greaterThanOrEqualTo(4));
+      expect(tester.getRect(alterar).overlaps(tester.getRect(compartilhar)), isFalse);
       expect(tester.takeException(), isNull);
     });
   }
   testWidgets('identifica cortesias e compras em produtos e ingressos', (tester) async {
-    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.physicalSize = const Size(320, 1450);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -102,13 +111,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cortesia'), findsNWidgets(2));
     expect(find.text('Compra'), findsNWidgets(2));
-    expect(find.text('Ingresso gratuito'), findsOneWidget);
+    expect(find.text('Gratuito'), findsOneWidget);
     expect(find.text('Tipo não informado'), findsOneWidget);
     expect(find.text('Resgate em 12/12/2026'), findsOneWidget);
     expect(find.text('Compra em 13/12/2026'), findsOneWidget);
     expect(find.text('Data não informada'), findsOneWidget);
     for (final texto in tester.widgetList<Text>(find.text('Cortesia'))) {
       expect(texto.style?.color, Colors.green.shade700);
+    }
+    for (final texto in tester.widgetList<Text>(find.text('Compra'))) {
+      expect(texto.style?.color, Colors.blue.shade700);
     }
     expect(tester.takeException(), isNull);
   });
@@ -180,11 +192,9 @@ void main() {
       expect(find.text('Suco'), findsNothing);
       expect(find.text('Compartilhar'), findsNWidgets(2));
       expect(
-        tester.getTopLeft(find.byTooltip('Compartilhar ingresso')).dy,
-        greaterThan(tester.getTopLeft(find.text('Alterar participante')).dy),
+        tester.getTopLeft(find.text('Festival')).dy,
+        greaterThan(tester.getTopLeft(find.text('Água')).dy),
       );
-      final grid = tester.widget<GridView>(find.byType(GridView));
-      expect((grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount).crossAxisCount, 2);
       await tester.tap(find.text('Água'));
       await tester.pumpAndSettle();
       expect(tester.widget<QrImageView>(find.byType(QrImageView)).key, const ValueKey('CLUBBAR-PRODUTO:produto'));
