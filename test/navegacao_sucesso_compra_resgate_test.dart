@@ -14,7 +14,7 @@ void main() {
     (false, false),
   ]) {
     testWidgets(
-      'sucesso sem barra e carteira acessível: ingresso=$ingresso cortesia=$cortesia',
+      'sucesso mantém barra e carteira acessível: ingresso=$ingresso cortesia=$cortesia',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         const storage = MethodChannel(
@@ -35,20 +35,16 @@ void main() {
         MainNavigationController.irParaHome();
         MainNavigationController.ocultarBarra.value = true;
         MainNavigationController.abrirTela(
-          PagamentoSucessoScreen(
-            oferecerCardapio: ingresso,
-            resgateCortesia: cortesia,
-          ),
+          PagamentoSucessoScreen(ingresso: ingresso, resgateCortesia: cortesia),
         );
         await tester.pumpWidget(
           const MaterialApp(home: MainNavigationScreen()),
         );
         await tester.pump();
-        expect(find.text('Ver minha compra'), findsNWidgets(2));
-        expect(find.text('Home'), findsNothing);
-        expect(find.text('Carteira'), findsNothing);
-        expect(find.text('Cora responde'), findsNothing);
-        await tester.tap(find.text('Ver item comprado na sua carteira'));
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Carteira'), findsOneWidget);
+        expect(find.text('Cora responde'), findsOneWidget);
+        await tester.tap(find.text('Ir para carteira'));
         await tester.pump();
         expect(MainNavigationController.abaIndex.value, 2);
         expect(MainNavigationController.ocultarBarra.value, isFalse);

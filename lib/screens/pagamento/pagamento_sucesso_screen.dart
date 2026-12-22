@@ -6,32 +6,30 @@ import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../services/auth_storage.dart';
 import '../../services/main_navigation_controller.dart';
+import '../../utils/value_formatters.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/confetes_celebracao.dart';
 import '../detalhe_loja/detalhe_loja_screen.dart';
 import '../main/main_navigation_screen.dart';
+import '../produtos_loja/produtos_loja_screen.dart';
 
 class PagamentoSucessoScreen extends StatefulWidget {
   final bool sucesso;
   final double cashbackGerado;
-  final String? tituloSucesso;
-  final String? descricaoSucesso;
-  final String? mensagemConfirmacao;
+  final String? produtoResgatado;
   final String tituloAppBar;
   final Loja? lojaDestino;
-  final bool oferecerCardapio;
+  final bool ingresso;
   final bool resgateCortesia;
 
   const PagamentoSucessoScreen({
     super.key,
     this.sucesso = true,
     this.cashbackGerado = 0,
-    this.tituloSucesso,
-    this.descricaoSucesso,
-    this.mensagemConfirmacao,
+    this.produtoResgatado,
     this.tituloAppBar = 'Pagamento',
     this.lojaDestino,
-    this.oferecerCardapio = false,
+    this.ingresso = false,
     this.resgateCortesia = false,
   });
 
@@ -46,6 +44,7 @@ class PagamentoSucessoScreen extends StatefulWidget {
   }) {
     final navigator = Navigator.of(context, rootNavigator: true);
     // A operação terminou: não retornar ao fluxo de compra ou resgate.
+    MainNavigationController.ocultarBarra.value = false;
     MainNavigationController.irParaHome();
     MainNavigationController.abrirTela(tela);
     navigator.pushAndRemoveUntil(
@@ -98,17 +97,29 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     }
   }
 
-  void _voltarAoApp() {
+  Loja? get _estabelecimento {
+    final loja = widget.lojaDestino;
+    return loja != null && loja.id > 0 && loja.atendimentoFisico ? loja : null;
+  }
+
+  String get _descricaoSucesso {
+    if (widget.ingresso) {
+      return widget.resgateCortesia
+          ? 'Ingresso disponível em sua carteira.'
+          : 'Ingresso(s) disponível(is) em sua carteira.';
+    }
+    final produto = widget.produtoResgatado?.trim();
+    if (widget.resgateCortesia && produto != null && produto.isNotEmpty) {
+      return 'Produto $produto disponível em sua carteira.';
+    }
+    return 'Produto(s) disponível(is) em sua carteira.';
+  }
+
+  void _irParaDestino(VoidCallback selecionarDestino) {
     final naNavegacaoPrincipal =
         context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
-    final loja = widget.lojaDestino;
-    if (loja != null) {
-      MainNavigationController.limparTelasInternas();
-      MainNavigationController.abrirTela(DetalheLojaScreen(loja: loja));
-    } else {
-      MainNavigationController.irParaHome();
-    }
-
+    MainNavigationController.ocultarBarra.value = false;
+    selecionarDestino();
     if (naNavegacaoPrincipal) return;
     Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
@@ -116,27 +127,42 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
     );
   }
 
-  void _abrirCarteira() {
-    final naNavegacaoPrincipal =
-        context.findAncestorWidgetOfExactType<MainNavigationScreen>() != null;
-    MainNavigationController.ocultarBarra.value = false;
-    MainNavigationController.irParaCarteira();
-    if (naNavegacaoPrincipal) return;
-    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-      (_) => false,
-    );
+  void _voltarAoApp() {
+    final loja = widget.sucesso ? _estabelecimento : widget.lojaDestino;
+    _irParaDestino(() {
+      MainNavigationController.irParaHome();
+      if (loja != null) {
+        MainNavigationController.abrirTela(DetalheLojaScreen(loja: loja));
+      }
+    });
+  }
+
+  void _abrirCardapio(Loja loja) {
+    _irParaDestino(() {
+      MainNavigationController.irParaHome();
+      MainNavigationController.abrirTela(DetalheLojaScreen(loja: loja));
+      MainNavigationController.abrirTela(ProdutosLojaScreen(loja: loja));
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final sucesso = widget.sucesso;
-    final mensagemConfirmacao = widget.mensagemConfirmacao;
+    final loja = _estabelecimento;
+    final oferecerCardapio = widget.ingresso && loja?.vendeProdutos == true;
+    final exibirCashback =
+        !widget.ingresso &&
+        !widget.resgateCortesia &&
+        loja?.exibeMensagemCashback == true &&
+        widget.cashbackGerado.isFinite &&
+        widget.cashbackGerado > 0;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F6),
 
       appBar: ClubbarAppBar(
-        titulo: sucesso ? 'Ver minha compra' : widget.tituloAppBar,
+        titulo: sucesso
+            ? (widget.resgateCortesia ? 'Resgate' : 'Ver minha compra')
+            : widget.tituloAppBar,
         mostrarVoltar: false,
         mostrarSessao: false,
       ),
@@ -223,7 +249,9 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
 
                         Text(
                           sucesso
-                              ? 'Ver minha compra'
+                              ? (widget.resgateCortesia
+                                    ? 'Resgate realizado com sucesso!'
+                                    : 'Compra realizada com sucesso!')
                               : 'Pagamento cancelado pelo cliente',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
@@ -232,12 +260,25 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                           ),
                         ),
 
-                        if (sucesso && mensagemConfirmacao != null) ...[
+                        if (sucesso) ...[
+                          if (exibirCashback) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              'Você ganhou ${ValueFormatters.moeda(widget.cashbackGerado)} '
+                              'de cashback para usar nas próximas compras nesta loja.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                           const SizedBox(height: 10),
-                          Text(
-                            mensagemConfirmacao,
-                            textAlign: TextAlign.center,
-                          ),
+                          Text(_descricaoSucesso, textAlign: TextAlign.center),
+                          if (oferecerCardapio) ...[
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Deseja ver a lista de produtos à venda e eventuais '
+                              'promoções e cortesias nesta loja?',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ],
 
                         if (!sucesso) ...[
@@ -260,12 +301,14 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                             width: double.infinity,
                             height: 54,
                             child: ElevatedButton.icon(
-                              onPressed: _abrirCarteira,
+                              onPressed: () => _irParaDestino(
+                                MainNavigationController.irParaCarteira,
+                              ),
                               icon: const Icon(
                                 Icons.account_balance_wallet_outlined,
                               ),
                               label: const Text(
-                                'Ver item comprado na sua carteira',
+                                'Ir para carteira',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 16,
@@ -279,6 +322,22 @@ class _PagamentoSucessoScreenState extends State<PagamentoSucessoScreen>
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                               ),
+                            ),
+                          ),
+                          if (oferecerCardapio) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton(
+                                onPressed: () => _abrirCardapio(loja!),
+                                child: const Text('Ver cardápio'),
+                              ),
+                            ),
+                          ],
+                          TextButton(
+                            onPressed: _voltarAoApp,
+                            child: Text(
+                              loja == null ? 'Ir para Home' : 'Voltar à loja',
                             ),
                           ),
                         ] else

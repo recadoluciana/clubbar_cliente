@@ -1823,9 +1823,7 @@ class _DetalheEventoScreenState extends State<_DetalheEventoConteudo> {
       tela: PagamentoSucessoScreen(
         lojaDestino: widget.loja,
         tituloAppBar: evento?.titulo ?? 'Evento',
-        tituloSucesso: 'Resgate realizado com sucesso',
-        descricaoSucesso: 'Seu ingresso está disponível na Carteira.',
-        oferecerCardapio: true,
+        ingresso: true,
         resgateCortesia: true,
       ),
     );

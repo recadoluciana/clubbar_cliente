@@ -1485,7 +1485,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       }
     }
     if (!mounted) return;
-    _abrirTelaPagamentoSucesso(compraConfirmada, cartaoMercadoPago: true);
+    _abrirTelaPagamentoSucesso(compraConfirmada);
   }
 
   Future<void> _abrirCheckoutMercadoPago({
@@ -1612,7 +1612,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         usarCartaoGlobal: usarCartaoGlobal,
         usarCartaoSalvo: !usarCartaoGlobal,
       );
-      await _confirmarMercadoPago(resposta, clienteId, cartao: true);
+      await _confirmarMercadoPago(resposta, clienteId);
       return;
     }
     if (metodo.toUpperCase() == 'CREDIT_CARD' && !kIsWeb) {
@@ -1725,11 +1725,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
               usarCartaoGlobal: cartaoGlobal,
               cartaoSalvoId: tokenizado.cartaoSalvoId,
             );
-      await _confirmarMercadoPago(
-        respostaTransparente,
-        clienteToken,
-        cartao: true,
-      );
+      await _confirmarMercadoPago(respostaTransparente, clienteToken);
       return;
     }
     final resposta = widget.reservaIngressoId != null
@@ -1845,10 +1841,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     _abrirTelaPagamentoSucesso(confirmacao);
   }
 
-  void _abrirTelaPagamentoSucesso(
-    Map<String, dynamic>? confirmacao, {
-    bool cartaoMercadoPago = false,
-  }) {
+  void _abrirTelaPagamentoSucesso(Map<String, dynamic>? confirmacao) {
     CartBadgeNotifier.limpar();
     CarteiraBadgeNotifier.atualizar();
     PagamentoSucessoScreen.abrir(
@@ -1856,24 +1849,19 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       tela: PagamentoSucessoScreen(
         sucesso: true,
         cashbackGerado: double.tryParse('${confirmacao?['cashback_gerado'] ?? 0}') ?? 0,
-        mensagemConfirmacao:
-            cartaoMercadoPago && widget.reservaIngressoId == null
-            ? 'Pagamento aprovado. Conciliação ok.'
-            : null,
         lojaDestino: widget.loja,
-        oferecerCardapio: widget.reservaIngressoId != null,
+        ingresso: widget.reservaIngressoId != null,
       ),
     );
   }
 
   Future<void> _confirmarMercadoPago(
     Map<String, dynamic> resposta,
-    int clienteId, {
-    bool cartao = false,
-  }) async {
+    int clienteId,
+  ) async {
     final confirmacao = await _consultarCompraMercadoPago(resposta, clienteId);
     if (mounted) {
-      _abrirTelaPagamentoSucesso(confirmacao, cartaoMercadoPago: cartao);
+      _abrirTelaPagamentoSucesso(confirmacao);
     }
   }
 

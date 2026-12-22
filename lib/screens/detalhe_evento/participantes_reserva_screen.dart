@@ -416,13 +416,8 @@ class _ParticipantesReservaScreenState
 
   PagamentoSucessoScreen _telaSucesso(bool gratuito) => PagamentoSucessoScreen(
     lojaDestino: widget.loja,
-    oferecerCardapio: true,
+    ingresso: true,
     resgateCortesia: gratuito,
-    tituloAppBar: gratuito ? widget.nomeEvento : 'Pagamento',
-    tituloSucesso: gratuito ? 'Resgate realizado com sucesso' : null,
-    descricaoSucesso: gratuito
-        ? 'Seu ingresso está disponível na Carteira.'
-        : null,
   );
 
   double _valorTotalComTaxa(Map<String, dynamic> reserva) {

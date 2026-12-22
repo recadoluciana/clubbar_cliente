@@ -24,6 +24,8 @@ class Loja {
   final String complemento;
   final bool aberto24x7;
   final bool atendimentoFisico;
+  final bool vendeProdutos;
+  final bool exibeMensagemCashback;
   final bool permiteEntrega;
   final DateTime? dataCriacao;
 
@@ -51,6 +53,8 @@ class Loja {
     this.complemento = '',
     this.aberto24x7 = false,
     this.atendimentoFisico = true,
+    this.vendeProdutos = true,
+    this.exibeMensagemCashback = false,
     this.permiteEntrega = false,
     this.dataCriacao,
   });
@@ -103,6 +107,8 @@ class Loja {
       atendimentoFisico: json['atendimentofisico'] == null
           ? true
           : _toBool(json['atendimentofisico']),
+      vendeProdutos: json['vendaprodutos'] == null || _toBool(json['vendaprodutos']),
+      exibeMensagemCashback: _toBool(json['exibemensagemcompra']),
       permiteEntrega: _toBool(json['permiteentrega']),
       dataCriacao: DateTime.tryParse((json['dtcriacao'] ?? '').toString()),
     );
