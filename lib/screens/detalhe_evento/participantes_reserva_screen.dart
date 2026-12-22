@@ -599,80 +599,80 @@ class _ParticipantesReservaScreenState
           ],
         ),
         backgroundColor: const Color(0xFFF5F5F5),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!tecladoAberto) Container(
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFFFF9E9), Color(0xFFFFE6A6)],
+        body: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFF9E9), Color(0xFFFFE6A6)],
+                  ),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(16),
+                  ),
+                  border: Border.all(color: const Color(0xFFECCB72)),
                 ),
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(16),
-                ),
-                border: Border.all(color: const Color(0xFFECCB72)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _logoEvento(),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.nomeEvento,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                  height: 1.2,
-                                ),
-                              ),
-                              const SizedBox(height: 7),
-                              _resumoCompacto('Data', widget.dataHoraEvento),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (valorTotal != 0 || widget.onRemoverIngresso != null) ...[
-                      const Divider(height: 20),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Expanded(
-                            child: Text(
-                              'Subtotal',
-                              style: TextStyle(fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                          Text(
-                            ValueFormatters.moeda(valorTotal),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
+                          _logoEvento(),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.nomeEvento,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 7),
+                                _resumoCompacto('Data', widget.dataHoraEvento),
+                              ],
                             ),
                           ),
                         ],
                       ),
+                      if (valorTotal != 0 || widget.onRemoverIngresso != null) ...[
+                        const Divider(height: 20),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Subtotal',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            Text(
+                              ValueFormatters.moeda(valorTotal),
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-            Expanded(
-              child: ListView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              sliver: SliverList.list(
                 children: [
                   for (var i = 0; i < nomes.length; i++)
                     Container(
@@ -754,50 +754,57 @@ class _ParticipantesReservaScreenState
                 ],
               ),
             ),
-            if (!tecladoAberto) Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF5F5F5),
-                boxShadow: [
-                  BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, -3)),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed:
-                        salvando || alterandoIngresso || _verificandoExpiracao || restante <= Duration.zero
-                        ? null
-                        : continuar,
-                    icon: Icon(
-                      ehCortesia ? Icons.card_giftcard_rounded : Icons.payment,
+            if (!tecladoAberto)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF5F5F5),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, -3)),
+                      ],
                     ),
-                    label: Text(
-                      ehCortesia ? 'Resgatar cortesia' : 'Continuar para pagamento',
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ehCortesia
-                          ? Colors.green.shade700
-                          : Colors.amber,
-                      foregroundColor: ehCortesia ? Colors.white : Colors.black,
-                      minimumSize: const Size.fromHeight(54),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed:
+                              salvando || alterandoIngresso || _verificandoExpiracao || restante <= Duration.zero
+                              ? null
+                              : continuar,
+                          icon: Icon(
+                            ehCortesia ? Icons.card_giftcard_rounded : Icons.payment,
+                          ),
+                          label: Text(
+                            ehCortesia ? 'Resgatar cortesia' : 'Continuar para pagamento',
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ehCortesia
+                                ? Colors.green.shade700
+                                : Colors.amber,
+                            foregroundColor: ehCortesia ? Colors.white : Colors.black,
+                            minimumSize: const Size.fromHeight(54),
+                          ),
+                        ),
+                        if (widget.onRemoverIngresso != null && dadosParticipantes.length < 5) ...[
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            onPressed: alterandoIngresso || salvando ? null : () => Navigator.of(context).pop(),
+                            child: const Text('Adicionar mais ingressos'),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        _contador(minutos, segundos),
+                        const SizedBox(height: 12),
+                      ],
                     ),
                   ),
-                  if (widget.onRemoverIngresso != null && dadosParticipantes.length < 5) ...[
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                      onPressed: alterandoIngresso || salvando ? null : () => Navigator.of(context).pop(),
-                      child: const Text('Adicionar mais ingressos'),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  _contador(minutos, segundos),
-                  const SizedBox(height: 12),
-                ],
+                ),
               ),
-            ),
           ],
         ),
       ),
