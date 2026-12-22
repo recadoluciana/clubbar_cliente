@@ -133,10 +133,10 @@ void main() {
           await tester.tap(find.widgetWithText(ElevatedButton, 'Resgatar'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
-          expect(find.text('Ir para carteira'), findsOneWidget);
+          expect(find.text('Ver carteira'), findsOneWidget);
           expect(find.byType(ConfetesCelebracao), findsOneWidget);
-          expect(find.text('Voltar ao cardápio'), findsNothing);
-          await tester.tap(find.text('Ir para carteira'));
+          expect(find.text('Voltar ao cardápio'), findsOneWidget);
+          await tester.tap(find.text('Ver carteira'));
           expect(MainNavigationController.abaIndex.value, 2);
           await tester.pumpWidget(const SizedBox.shrink());
           MainNavigationController.irParaHome();

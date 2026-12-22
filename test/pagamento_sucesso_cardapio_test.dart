@@ -17,6 +17,10 @@ void main() {
       'abre carteira após sucesso: ingresso=$ingresso, cortesia=$cortesia',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
         MainNavigationController.irParaHome();
         addTearDown(MainNavigationController.irParaHome);
         await tester.pumpWidget(
@@ -55,15 +59,40 @@ void main() {
           find.textContaining(RegExp(r'Você ganhou R\$\s+1,50 de cashback')),
           !ingresso && !cortesia ? findsOneWidget : findsNothing,
         );
-        expect(find.text('Ir para carteira'), findsOneWidget);
-        expect(find.text('Voltar à loja'), findsOneWidget);
-        expect(find.text('Voltar ao cardápio'), findsNothing);
+        final carteira = find.text('Ver carteira');
+        final convite = find.text(
+          'Deseja ver a lista de produtos à venda e eventuais '
+          'promoções e cortesias nesta loja?',
+        );
+        final cardapio = find.text(
+          ingresso ? 'Ver cardápio' : 'Voltar ao cardápio',
+        );
+        final voltar = find.text('Voltar à loja');
+        expect(carteira, findsOneWidget);
+        expect(convite, ingresso ? findsOneWidget : findsNothing);
+        expect(cardapio, findsOneWidget);
+        expect(voltar, findsOneWidget);
+        if (ingresso) {
+          expect(
+            tester.getTopLeft(carteira).dy,
+            lessThan(tester.getTopLeft(convite).dy),
+          );
+          expect(
+            tester.getTopLeft(convite).dy,
+            lessThan(tester.getTopLeft(cardapio).dy),
+          );
+        } else {
+          expect(
+            tester.getTopLeft(carteira).dy,
+            lessThan(tester.getTopLeft(cardapio).dy),
+          );
+        }
         expect(
-          find.text('Ver cardápio'),
-          ingresso ? findsOneWidget : findsNothing,
+          tester.getTopLeft(cardapio).dy,
+          lessThan(tester.getTopLeft(voltar).dy),
         );
         expect(find.byType(ConfetesCelebracao), findsOneWidget);
-        await tester.tap(find.text('Ir para carteira'));
+        await tester.tap(carteira);
         expect(MainNavigationController.abaIndex.value, 2);
         await tester.pumpWidget(const SizedBox.shrink());
       },
@@ -107,7 +136,7 @@ void main() {
     await tester.pump();
     expect(find.text('Pagamento cancelado pelo cliente'), findsOneWidget);
     expect(find.text('Ir para Home'), findsOneWidget);
-    expect(find.text('Ir para carteira'), findsNothing);
+    expect(find.text('Ver carteira'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
