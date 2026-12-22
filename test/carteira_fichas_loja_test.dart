@@ -68,13 +68,18 @@ void main() {
       expect(compartilhar.bottom, lessThan(segundo.dy));
       final qrIngresso = find.byTooltip('Exibir QR Code do ingresso');
       final qrProduto = find.byTooltip('Exibir QR Code do produto').first;
-      expect(tester.getSize(qrIngresso), const Size.square(44));
-      expect(tester.getSize(qrProduto), const Size.square(44));
-      expect(tester.getRect(qrIngresso).right, tester.getRect(qrProduto).right);
+      final areaQrIngresso = tester.getRect(qrIngresso);
+      final areaQrProduto = tester.getRect(qrProduto);
+      final tamanhoQr = tester.getSize(qrProduto);
+      expect(tester.getSize(qrIngresso), tamanhoQr);
+      expect(tamanhoQr.width, tamanhoQr.height);
+      expect(tamanhoQr.width, greaterThanOrEqualTo(largura == 320 ? 56 : 80));
+      expect(areaQrIngresso.right, closeTo(areaQrProduto.right, .1));
       final resgate = find.text('Resgate em 12/12/2026 às 14:30');
-      expect(tester.getRect(resgate).right, lessThan(tester.getRect(qrProduto).left));
+      expect(tester.getRect(resgate).top, greaterThan(areaQrProduto.bottom));
       final foto = find.byType(Image);
       expect(tester.getSize(foto), const Size(80, 80));
+      expect(tester.getRect(foto).center.dy, closeTo(areaQrProduto.center.dy, .1));
       expect(tester.widget<Image>(foto).fit, BoxFit.cover);
       expect(
         tester.widget<ClipRRect>(find.ancestor(of: foto, matching: find.byType(ClipRRect))).borderRadius,
@@ -103,10 +108,14 @@ void main() {
       await tester.pumpAndSettle();
       final alterar = find.byTooltip('Alterar participante');
       final compartilhar = find.byTooltip('Compartilhar evento');
+      final qr = tester.getRect(find.byTooltip('Exibir QR Code do ingresso'));
       expect(tester.getSize(alterar).height, greaterThanOrEqualTo(44));
       expect(tester.getSize(compartilhar).height, greaterThanOrEqualTo(44));
       expect(tester.getRect(alterar).overlaps(tester.getRect(compartilhar)), isFalse);
       expect(tester.getRect(compartilhar).bottom, lessThan(tester.getRect(alterar).top));
+      expect(qr.top, greaterThan(tester.getRect(compartilhar).bottom));
+      expect(qr.bottom, lessThan(tester.getRect(alterar).top));
+      expect(qr.left, greaterThan(tester.getRect(find.text('Ano Novo Hangout')).right));
       final textos = [
         'Ano Novo Hangout',
         '31/12/2026 20:00',
