@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -352,6 +354,60 @@ class _ProdutoCompartilhadoScreenState
     );
   }
 
+  Widget _fotoProduto(BuildContext context, String imagemUrl, String? selo) {
+    final alturaLimite = MediaQuery.sizeOf(context).height * .45;
+    return LayoutBuilder(
+      builder: (context, constraints) => SizedBox(
+        height: min(constraints.maxWidth * 9 / 16, alturaLimite),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            InkWell(
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => VisualizacaoFotoProduto(url: imagemUrl),
+              ),
+              child: Image.network(
+                imagemUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  color: Colors.grey.shade300,
+                  child: const Icon(
+                    Icons.image_not_supported_outlined,
+                    size: 42,
+                  ),
+                ),
+              ),
+            ),
+            if (selo != null)
+              Positioned(
+                left: 12,
+                top: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.red,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    selo,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = produto;
@@ -396,246 +452,198 @@ class _ProdutoCompartilhadoScreenState
                 ),
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
+          : CustomScrollView(
+              slivers: [
                 if (imagemUrl.isNotEmpty)
-                  SizedBox(
-                    height: 164,
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: InkWell(
-                            onTap: () => showDialog<void>(
-                              context: context,
-                              builder: (_) =>
-                                  VisualizacaoFotoProduto(url: imagemUrl),
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(20),
-                              child: SizedBox(
-                                height: 164,
-                                width: 164,
-                                child: Image.network(
-                                  imagemUrl,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      color: Colors.grey.shade300,
-                                      child: const Icon(
-                                        Icons.image_not_supported_outlined,
-                                        size: 42,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (descontoAtivo)
-                          Positioned(
-                            left: 12,
-                            top: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 7,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.red,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                seloDesconto,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                  SliverToBoxAdapter(
+                    child: _fotoProduto(
+                      context,
+                      imagemUrl,
+                      descontoAtivo ? seloDesconto : null,
                     ),
                   ),
-                const SizedBox(height: 12),
-                Text(
-                  p?['nmproduto']?.toString() ?? '',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                if ((p?['dsproduto'] ?? '').toString().isNotEmpty)
-                  Text(
-                    p?['dsproduto']?.toString() ?? '',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey.shade700,
-                      height: 1.35,
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  sliver: SliverList.list(
                     children: [
-                      Expanded(
-                        child: Text(
-                          descontoAtivo ? 'Preço promocional' : 'Preço',
+                      Text(
+                        p?['nmproduto']?.toString() ?? '',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      if ((p?['dsproduto'] ?? '').toString().isNotEmpty)
+                        Text(
+                          p?['dsproduto']?.toString() ?? '',
                           style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: Colors.grey.shade700,
+                            height: 1.35,
                           ),
                         ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          if (descontoAtivo)
-                            Text(
-                              ValueFormatters.moeda(precoOriginal),
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 14,
-                                decoration: TextDecoration.lineThrough,
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                descontoAtivo ? 'Preço promocional' : 'Preço',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          Text(
-                            ValueFormatters.moeda(
-                              descontoAtivo ? precoFinal : precoOriginal,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (descontoAtivo)
+                                  Text(
+                                    ValueFormatters.moeda(precoOriginal),
+                                    style: const TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 14,
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                                  ),
+                                Text(
+                                  ValueFormatters.moeda(
+                                    descontoAtivo ? precoFinal : precoOriginal,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                    color: descontoAtivo
+                                        ? Colors.green.shade700
+                                        : Colors.black,
+                                  ),
+                                ),
+                              ],
                             ),
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: descontoAtivo
-                                  ? Colors.green.shade700
-                                  : Colors.black,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
-                    children: [
-                      const Text(
-                        'Quantidade',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const Spacer(),
-                      IconButton.filledTonal(
-                        tooltip: 'Diminuir quantidade',
-                        onPressed: _quantidade > 1
-                            ? () => _alterarQuantidade(_quantidade - 1)
-                            : null,
-                        icon: const Icon(Icons.remove_rounded, size: 20),
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size(40, 40),
-                          padding: EdgeInsets.zero,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 42,
-                        height: 36,
-                        child: TextField(
-                          controller: _quantidadeCtrl,
-                          textAlign: TextAlign.center,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(3),
                           ],
-                          onChanged: (_) => setState(() {}),
-                          onEditingComplete: () {
-                            _alterarQuantidade(
-                              int.tryParse(_quantidadeCtrl.text) ?? 1,
-                            );
-                            FocusScope.of(context).unfocus();
-                          },
-                          decoration: InputDecoration(
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 10,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                          children: [
+                            const Text(
+                              'Quantidade',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            filled: true,
-                            fillColor: Colors.grey.shade50,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
+                            const Spacer(),
+                            IconButton.filledTonal(
+                              tooltip: 'Diminuir quantidade',
+                              onPressed: _quantidade > 1
+                                  ? () => _alterarQuantidade(_quantidade - 1)
+                                  : null,
+                              icon: const Icon(Icons.remove_rounded, size: 20),
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(40, 40),
+                                padding: EdgeInsets.zero,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 42,
+                              height: 36,
+                              child: TextField(
+                                controller: _quantidadeCtrl,
+                                textAlign: TextAlign.center,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(3),
+                                ],
+                                onChanged: (_) => setState(() {}),
+                                onEditingComplete: () {
+                                  _alterarQuantidade(
+                                    int.tryParse(_quantidadeCtrl.text) ?? 1,
+                                  );
+                                  FocusScope.of(context).unfocus();
+                                },
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 10,
+                                  ),
+                                  filled: true,
+                                  fillColor: Colors.grey.shade50,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filledTonal(
+                              tooltip: 'Aumentar quantidade',
+                              onPressed: _quantidade < _limiteQuantidade
+                                  ? () => _alterarQuantidade(_quantidade + 1)
+                                  : null,
+                              icon: const Icon(Icons.add_rounded, size: 20),
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(40, 40),
+                                padding: EdgeInsets.zero,
+                              ),
+                            ),
+                            if (_ehCortesia) const SizedBox(width: 12),
+                            if (_ehCortesia) Text(
+                              'Máximo $_limiteQuantidade',
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      if (!vendasHabilitadas)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.shade50,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                          child: const Text(
+                            'Este estabelecimento ainda está implantando o seu cardápio. Logo estará disponível para vendas.',
+                            textAlign: TextAlign.center,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        tooltip: 'Aumentar quantidade',
-                        onPressed: _quantidade < _limiteQuantidade
-                            ? () => _alterarQuantidade(_quantidade + 1)
-                            : null,
-                        icon: const Icon(Icons.add_rounded, size: 20),
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size(40, 40),
-                          padding: EdgeInsets.zero,
-                        ),
-                      ),
-                      if (_ehCortesia) const SizedBox(width: 12),
-                      if (_ehCortesia) Text(
-                        'Máximo $_limiteQuantidade',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 12,
-                        ),
-                      ),
+                      _botaoAdicionar(),
+                      const SizedBox(height: 32),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                if (!vendasHabilitadas)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'Este estabelecimento ainda está implantando o seu cardápio. Logo estará disponível para vendas.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                _botaoAdicionar(),
-                const SizedBox(height: 32),
               ],
             ),
     );
