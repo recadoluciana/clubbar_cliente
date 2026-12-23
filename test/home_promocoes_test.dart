@@ -60,20 +60,30 @@ void main() {
             },
           ],
         },
-        '/lojas/4/cardapio-publicado' => {
-          'cardapio_id': 40,
-          'vendas_habilitadas': false,
-          'categorias': [
+        '/beneficios-produtos/home' => {
+          'ofertas': [
             {
-              'itens': [
-                {
-                  ...produto(7, 'Produto com venda pausada'),
-                  'descontoativo': true,
-                  'vrprecofinal': 10,
-                },
-              ],
+              'loja_id': 3,
+              'produto': produto(1, 'Caipirinha promocional'),
+              'tipo': 'PERCENTUAL',
+              'percentual_desconto': 15,
+              'selecao': {'tipo': 'campanha', 'id': 101},
+            },
+            {
+              'loja_id': 3,
+              'produto': produto(5, 'Cortesia da casa'),
+              'tipo': 'CORTESIA',
+              'selecao': {'tipo': 'campanha', 'id': 105},
+            },
+            {
+              'loja_id': 3,
+              'produto': produto(6, 'Água em promoção'),
+              'tipo': 'PRECO',
+              'preco': 10,
+              'selecao': {'tipo': 'produto', 'id': 6},
             },
           ],
+          'lojas_com_cortesias': [3],
         },
         '/beneficios-produtos/lojas/3/ofertas'
             when request.url.queryParameters['cardapio_id'] == '30' =>
@@ -154,7 +164,13 @@ void main() {
       expect(find.text('Cortesia já resgatada'), findsNothing);
       expect(find.text('Cortesia esgotada'), findsNothing);
       expect(find.text('Produto com venda pausada'), findsNothing);
-      expect(caminhos, isNot(contains('/produtos/mais-vendidos')));
+      final consultasVitrine = caminhos.where(
+        (caminho) =>
+            caminho.startsWith('/beneficios-produtos/') ||
+            caminho.endsWith('/cardapio-publicado') ||
+            caminho.startsWith('/produtos/'),
+      );
+      expect(consultasVitrine, ['/beneficios-produtos/home']);
 
       await tester.tap(find.text('Cortesia da casa'));
       final cortesia =

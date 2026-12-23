@@ -110,7 +110,6 @@ class _HomeScreenState extends State<HomeScreen>
   List<Loja> lojasComCortesias = [];
   List<Loja> lojas = [];
   List<OfertaHome> ofertasHome = [];
-  Map<int, Loja> lojasComCortesiasNoCardapio = {};
   List<Map<String, dynamic>> campanhasParticipantes = [];
 
   @override
@@ -145,6 +144,11 @@ class _HomeScreenState extends State<HomeScreen>
       logado = token != null && token.isNotEmpty;
       nomeCliente = nome ?? '';
 
+      final clienteId = logado ? await authStorage.obterClienteId() : null;
+      final ofertasFuture = _carregarSecao(
+        apiService.buscarOfertasHome(clienteId: clienteId),
+        <String, dynamic>{},
+      );
       final (lojasHome, eventosHome, cortesias, campanhas) = await (
         _carregarSecao(apiService.buscarLojas(), <Loja>[], (e) => erroLojas = e),
         _carregarSecao(apiService.buscarEventos(), <Evento>[], (e) => erroEventos = e),
@@ -157,11 +161,9 @@ class _HomeScreenState extends State<HomeScreen>
       eventosCarrossel = List.unmodifiable(eventosHome);
       eventosComCortesias = cortesias;
       ofertasHome = [];
-      lojasComCortesiasNoCardapio = {};
-      unawaited(_carregarOfertas(lojasHome));
       campanhasParticipantes = campanhas;
       lojasComCortesias = [];
-      unawaited(_carregarCortesiasDasLojas(lojasHome));
+      unawaited(_carregarOfertas(lojasHome, ofertasFuture));
       _paginaAtual = 0;
       if (mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -196,126 +198,40 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  Future<void> _carregarOfertas(List<Loja> lojasHome) async {
-    const limite = 10;
-    final clienteId = logado ? await authStorage.obterClienteId() : null;
-    final promocoes = <OfertaHome>[];
-    final cortesias = <OfertaHome>[];
-    final lojasComCortesia = <int, Loja>{};
-
-    for (var inicio = 0; inicio < lojasHome.length; inicio += 4) {
-      if (!mounted || !identical(lojas, lojasHome)) return;
-      final lote = lojasHome.skip(inicio).take(4);
-      final resultados = await Future.wait(
-        lote.map(
-          (loja) => _carregarSecao(
-            buscarOfertasDaLoja(apiService, loja, clienteId: clienteId),
-            ofertasHomeVazias,
-          ),
-        ),
-      );
-      if (!mounted || !identical(lojas, lojasHome)) return;
-      for (final resultado in resultados) {
-        promocoes.addAll(resultado.promocoes);
-        cortesias.addAll(resultado.cortesias);
-        for (final cortesia in resultado.cortesias) {
-          lojasComCortesia[cortesia.loja.id] = cortesia.loja;
-        }
-      }
-      setState(() {
-        lojasComCortesiasNoCardapio = Map.of(lojasComCortesia);
-        ofertasHome = [
-          for (var i = 0; i < limite; i++) ...[
-            if (i < promocoes.length) promocoes[i],
-            if (i < cortesias.length) cortesias[i],
-          ],
-        ].take(limite).toList();
-      });
-    }
-  }
-
-  Future<void> _carregarCortesiasDasLojas(List<Loja> lojasHome) async {
-    final cortesias = await _carregarSecao(_buscarLojasComCortesias(lojasHome), <Loja>[]);
-    if (mounted && identical(lojas, lojasHome)) {
-      setState(() => lojasComCortesias = cortesias);
-    }
-  }
-
-  Future<List<Loja>> _buscarLojasComCortesias(
-    List<Loja> candidatas, {
-    Set<int> conferirCardapio = const {},
-  }) async {
-    if (candidatas.isEmpty) return [];
-    final clienteId = logado ? await authStorage.obterClienteId() : null;
-    final lojasDisponiveis = <Loja>[];
-
-    for (var inicio = 0; inicio < candidatas.length; inicio += 8) {
-      final lote = candidatas.skip(inicio).take(8);
-      final resultados = await Future.wait(
-        lote.map((loja) async {
-          try {
-            if (conferirCardapio.contains(loja.id)) {
-              final ofertas = await buscarOfertasDaLoja(
-                apiService,
-                loja,
-                clienteId: clienteId,
-              );
-              return ofertas.cortesias.isNotEmpty ? loja : null;
-            }
-
-            final ofertas = await apiService.beneficiosProdutosAtivos(
-              lojaId: loja.id,
-              clienteId: clienteId,
-            );
-            final temCortesia = ofertas.any(
-              (oferta) =>
-                  oferta['tipo'] == 'CORTESIA' &&
-                  oferta['disponivel_para_cliente'] != false,
-            );
-            if (!temCortesia) return null;
-
-            final cardapio = await apiService.buscarCardapioPublicado(
-              loja.id,
-              somenteDisponibilidade: true,
-            );
-            return cardapio['disponivel'] == true &&
-                    cardapio['vendas_habilitadas'] != false
-                ? loja
-                : null;
-          } catch (_) {
-            return null;
-          }
-        }),
-      );
-      lojasDisponiveis.addAll(resultados.whereType<Loja>());
-    }
-
-    return lojasDisponiveis;
+  Future<void> _carregarOfertas(
+    List<Loja> lojasHome,
+    Future<Map<String, dynamic>> consulta,
+  ) async {
+    final dados = await consulta;
+    if (!mounted || !identical(lojas, lojasHome)) return;
+    final vitrine = lerOfertasHome(dados, lojasHome);
+    setState(() {
+      ofertasHome = vitrine.ofertas;
+      lojasComCortesias = vitrine.lojasComCortesias;
+    });
   }
 
   Future<void> _abrirCortesias() async {
     if (_abrindoCortesias) return;
     setState(() => _abrindoCortesias = true);
     try {
-      final candidatas = {
-        for (final loja in lojasComCortesias) loja.id: loja,
-        ...lojasComCortesiasNoCardapio,
-      };
-      final lojasDisponiveis = await _buscarLojasComCortesias(
-        candidatas.values.toList(),
-        conferirCardapio: lojasComCortesiasNoCardapio.keys.toSet(),
-      );
+      final clienteId = logado ? await authStorage.obterClienteId() : null;
+      final dados = await apiService.buscarOfertasHome(clienteId: clienteId);
+      final vitrine = lerOfertasHome(dados, lojas);
       if (!mounted ||
           carregando ||
           MainNavigationController.telaInterna.value != null ||
           MainNavigationController.abaIndex.value != 0) {
         return;
       }
-      setState(() => lojasComCortesias = lojasDisponiveis);
+      setState(() {
+        lojasComCortesias = vitrine.lojasComCortesias;
+        ofertasHome = vitrine.ofertas;
+      });
       MainNavigationController.abrirTela(
         CortesiasDisponiveisScreen(
           eventos: eventosComCortesias,
-          lojas: lojasDisponiveis,
+          lojas: vitrine.lojasComCortesias,
         ),
       );
     } catch (e) {
@@ -1492,8 +1408,7 @@ class _HomeScreenState extends State<HomeScreen>
                       _listaOfertas(),
                     ],
                     if (eventosComCortesias.isNotEmpty ||
-                        lojasComCortesias.isNotEmpty ||
-                        lojasComCortesiasNoCardapio.isNotEmpty)
+                        lojasComCortesias.isNotEmpty)
                       _indicadorCortesias(),
                     const SizedBox(height: 20),
                   ],

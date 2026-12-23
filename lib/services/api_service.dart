@@ -611,6 +611,21 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> buscarOfertasHome({int? clienteId}) async {
+    final token = await AuthStorage().obterToken();
+    final uri = Uri.parse('$baseUrl/beneficios-produtos/home').replace(
+      queryParameters: {if (clienteId != null && clienteId > 0) 'cliente_id': '$clienteId'},
+    );
+    final resposta = await http.get(
+      uri,
+      headers: {if (token != null) 'Authorization': 'Bearer $token'},
+    );
+    if (resposta.statusCode != 200) {
+      throw Exception(_extrairMensagemHttp(resposta));
+    }
+    return Map<String, dynamic>.from(jsonDecode(resposta.body) as Map);
+  }
+
   Future<List<Map<String, dynamic>>> beneficiosProdutosAtivos({
     required int lojaId,
     int? clienteId,

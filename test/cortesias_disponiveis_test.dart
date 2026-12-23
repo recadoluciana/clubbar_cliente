@@ -38,7 +38,7 @@ void main() {
     addTearDown(MainNavigationController.irParaHome);
 
     var cardapioPublicado = true;
-    final menusConsultados = <String>[];
+    var consultasVitrine = 0;
     final cliente = MockClient((request) async {
       final caminho = request.url.path;
       Object resposta = [];
@@ -62,23 +62,12 @@ void main() {
             'dtinicioevento': '2099-12-31T20:00:00',
           },
         ];
-      } else if (caminho.startsWith('/beneficios-produtos/') &&
-          !caminho.endsWith('/6/ofertas')) {
-        resposta = [
-          {'tipo': 'CORTESIA', 'disponivel_para_cliente': true},
-        ];
-      } else if (caminho.endsWith('/cardapio-publicado')) {
-        final loja = request.url.pathSegments[1];
-        if (request.url.queryParameters['somente_disponibilidade'] == 'true') {
-          menusConsultados.add(loja);
-        }
-        if (loja == '3' || (loja == '4' && !cardapioPublicado)) {
-          return http.Response(
-            '{"detail":"Nenhum cardápio publicado."}',
-            404,
-          );
-        }
-        resposta = {'disponivel': true, 'vendas_habilitadas': loja != '7'};
+      } else if (caminho == '/beneficios-produtos/home') {
+        consultasVitrine++;
+        resposta = {
+          'ofertas': [],
+          'lojas_com_cortesias': [if (cardapioPublicado) 4, 5],
+        };
       }
       return http.Response(
         jsonEncode(resposta),
@@ -96,14 +85,13 @@ void main() {
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(menusConsultados, unorderedEquals(['3', '4', '5', '7']));
+      expect(consultasVitrine, 1);
 
       cardapioPublicado = false;
-      menusConsultados.clear();
       await tester.tap(find.text('Cortesias'));
       await tester.pumpAndSettle();
 
-      expect(menusConsultados, unorderedEquals(['4', '5']));
+      expect(consultasVitrine, 2);
       expect(find.byType(CortesiasDisponiveisScreen), findsOneWidget);
       expect(find.text('Produtora Binatto'), findsNothing);
       expect(find.text('Bar que despublicou'), findsNothing);
