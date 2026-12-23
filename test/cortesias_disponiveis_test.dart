@@ -97,7 +97,7 @@ void main() {
 
       cardapioPublicado = false;
       menusConsultados.clear();
-      await tester.tap(find.text('Cortesias disponíveis'));
+      await tester.tap(find.text('Cortesias'));
       await tester.pumpAndSettle();
 
       expect(menusConsultados, unorderedEquals(['4', '5']));

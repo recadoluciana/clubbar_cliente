@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clubbar_cliente/screens/cortesias/cortesias_disponiveis_screen.dart';
 import 'package:clubbar_cliente/screens/home/home_screen.dart';
 import 'package:clubbar_cliente/screens/produtos_loja/produtos_loja_screen.dart';
 import 'package:clubbar_cliente/services/main_navigation_controller.dart';
@@ -47,7 +48,9 @@ void main() {
                 produto(2, 'Cerveja sem desconto'),
                 produto(3, 'Porção esgotada'),
                 produto(4, 'Produto inativo', ativo: false),
-                produto(5, 'Cortesia da casa'),
+                {...produto(5, 'Cortesia da casa'), 'vrprecoprod': 0},
+                produto(8, 'Cortesia já resgatada'),
+                produto(9, 'Cortesia esgotada'),
                 {
                   ...produto(6, 'Água em promoção'),
                   'descontoativo': true,
@@ -92,7 +95,25 @@ void main() {
               'restantes': 0,
             },
             {'campanha_id': 104, 'produto_id': 4, 'tipo': 'COMPRE_GANHE'},
-            {'campanha_id': 105, 'produto_id': 5, 'tipo': 'CORTESIA'},
+            {
+              'campanha_id': 105,
+              'nmcampanha': 'Brinde da casa',
+              'produto_id': 5,
+              'tipo': 'CORTESIA',
+              'disponivel_para_cliente': true,
+            },
+            {
+              'campanha_id': 108,
+              'produto_id': 8,
+              'tipo': 'CORTESIA',
+              'disponivel_para_cliente': false,
+            },
+            {
+              'campanha_id': 109,
+              'produto_id': 9,
+              'tipo': 'CORTESIA',
+              'restantes': 0,
+            },
           ],
         '/campanhas-doacao/participantes' => {'participantes': []},
         _ => [],
@@ -109,15 +130,48 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Produtos em promoção'), findsOneWidget);
+      final titulo = find.text('Promoções e cortesias');
+      final botao = find.text('Cortesias');
+      final bares = find.text('Bares e Casas Noturnas');
+      expect(titulo, findsOneWidget);
+      expect(botao, findsOneWidget);
+      expect(find.text('Cortesias disponíveis'), findsNothing);
+      expect(
+        tester.getTopLeft(botao).dy,
+        greaterThan(tester.getTopLeft(titulo).dy),
+      );
+      expect(
+        tester.getTopLeft(bares).dy,
+        greaterThan(tester.getTopLeft(botao).dy),
+      );
       expect(find.text('15% de desconto'), findsOneWidget);
       expect(find.text('Água em promoção'), findsOneWidget);
       expect(find.text('Cerveja sem desconto'), findsNothing);
       expect(find.text('Porção esgotada'), findsNothing);
       expect(find.text('Produto inativo'), findsNothing);
-      expect(find.text('Cortesia da casa'), findsNothing);
+      expect(find.text('Cortesia da casa'), findsOneWidget);
+      expect(find.text('Cortesia'), findsOneWidget);
+      expect(find.text('Cortesia já resgatada'), findsNothing);
+      expect(find.text('Cortesia esgotada'), findsNothing);
       expect(find.text('Produto com venda pausada'), findsNothing);
       expect(caminhos, isNot(contains('/produtos/mais-vendidos')));
+
+      await tester.tap(find.text('Cortesia da casa'));
+      final cortesia =
+          MainNavigationController.telaInterna.value as ProdutosLojaScreen;
+      expect(cortesia.promocaoInicial, (tipo: 'campanha', id: 105));
+      MainNavigationController.irParaHome();
+      await tester.pump();
+
+      await tester.tap(botao);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final lista =
+          MainNavigationController.telaInterna.value
+              as CortesiasDisponiveisScreen;
+      expect(lista.lojas.map((loja) => loja.id), [3]);
+      MainNavigationController.irParaHome();
+      await tester.pump();
 
       await tester.tap(find.text('Caipirinha promocional'));
       final tela =

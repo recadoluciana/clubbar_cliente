@@ -19,7 +19,7 @@ import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
 import 'controle_audio_carrossel.dart';
-import 'promocoes_home.dart';
+import 'ofertas_home.dart';
 import 'reprodutor_web.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -109,7 +109,8 @@ class _HomeScreenState extends State<HomeScreen>
   List<Evento> eventosComCortesias = [];
   List<Loja> lojasComCortesias = [];
   List<Loja> lojas = [];
-  List<PromocaoHome> promocoesHome = [];
+  List<OfertaHome> ofertasHome = [];
+  Map<int, Loja> lojasComCortesiasNoCardapio = {};
   List<Map<String, dynamic>> campanhasParticipantes = [];
 
   @override
@@ -155,8 +156,9 @@ class _HomeScreenState extends State<HomeScreen>
       eventos = eventosHome;
       eventosCarrossel = List.unmodifiable(eventosHome);
       eventosComCortesias = cortesias;
-      promocoesHome = [];
-      unawaited(_carregarPromocoes(lojasHome));
+      ofertasHome = [];
+      lojasComCortesiasNoCardapio = {};
+      unawaited(_carregarOfertas(lojasHome));
       campanhasParticipantes = campanhas;
       lojasComCortesias = [];
       unawaited(_carregarCortesiasDasLojas(lojasHome));
@@ -194,20 +196,41 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  Future<void> _carregarPromocoes(List<Loja> lojasHome) async {
+  Future<void> _carregarOfertas(List<Loja> lojasHome) async {
     const limite = 10;
-    final promocoes = <PromocaoHome>[];
-    for (var inicio = 0;
-        inicio < lojasHome.length && promocoes.length < limite;
-        inicio += 4) {
-      final lote = lojasHome.skip(inicio).take(4);
-      final resultados = await Future.wait(lote.map((loja) => _carregarSecao(
-        buscarPromocoesDaLoja(apiService, loja),
-        <PromocaoHome>[],
-      )));
+    final clienteId = logado ? await authStorage.obterClienteId() : null;
+    final promocoes = <OfertaHome>[];
+    final cortesias = <OfertaHome>[];
+    final lojasComCortesia = <int, Loja>{};
+
+    for (var inicio = 0; inicio < lojasHome.length; inicio += 4) {
       if (!mounted || !identical(lojas, lojasHome)) return;
-      promocoes.addAll(resultados.expand((resultado) => resultado));
-      setState(() => promocoesHome = promocoes.take(limite).toList());
+      final lote = lojasHome.skip(inicio).take(4);
+      final resultados = await Future.wait(
+        lote.map(
+          (loja) => _carregarSecao(
+            buscarOfertasDaLoja(apiService, loja, clienteId: clienteId),
+            ofertasHomeVazias,
+          ),
+        ),
+      );
+      if (!mounted || !identical(lojas, lojasHome)) return;
+      for (final resultado in resultados) {
+        promocoes.addAll(resultado.promocoes);
+        cortesias.addAll(resultado.cortesias);
+        for (final cortesia in resultado.cortesias) {
+          lojasComCortesia[cortesia.loja.id] = cortesia.loja;
+        }
+      }
+      setState(() {
+        lojasComCortesiasNoCardapio = Map.of(lojasComCortesia);
+        ofertasHome = [
+          for (var i = 0; i < limite; i++) ...[
+            if (i < promocoes.length) promocoes[i],
+            if (i < cortesias.length) cortesias[i],
+          ],
+        ].take(limite).toList();
+      });
     }
   }
 
@@ -218,7 +241,10 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  Future<List<Loja>> _buscarLojasComCortesias(List<Loja> candidatas) async {
+  Future<List<Loja>> _buscarLojasComCortesias(
+    List<Loja> candidatas, {
+    Set<int> conferirCardapio = const {},
+  }) async {
     if (candidatas.isEmpty) return [];
     final clienteId = logado ? await authStorage.obterClienteId() : null;
     final lojasDisponiveis = <Loja>[];
@@ -228,6 +254,15 @@ class _HomeScreenState extends State<HomeScreen>
       final resultados = await Future.wait(
         lote.map((loja) async {
           try {
+            if (conferirCardapio.contains(loja.id)) {
+              final ofertas = await buscarOfertasDaLoja(
+                apiService,
+                loja,
+                clienteId: clienteId,
+              );
+              return ofertas.cortesias.isNotEmpty ? loja : null;
+            }
+
             final ofertas = await apiService.beneficiosProdutosAtivos(
               lojaId: loja.id,
               clienteId: clienteId,
@@ -262,7 +297,14 @@ class _HomeScreenState extends State<HomeScreen>
     if (_abrindoCortesias) return;
     setState(() => _abrindoCortesias = true);
     try {
-      final lojasDisponiveis = await _buscarLojasComCortesias(lojasComCortesias);
+      final candidatas = {
+        for (final loja in lojasComCortesias) loja.id: loja,
+        ...lojasComCortesiasNoCardapio,
+      };
+      final lojasDisponiveis = await _buscarLojasComCortesias(
+        candidatas.values.toList(),
+        conferirCardapio: lojasComCortesiasNoCardapio.keys.toSet(),
+      );
       if (!mounted ||
           carregando ||
           MainNavigationController.telaInterna.value != null ||
@@ -920,17 +962,17 @@ class _HomeScreenState extends State<HomeScreen>
     return !data.isAfter(agora) && !data.isBefore(limite);
   }
 
-  Widget _listaPromocoes() {
+  Widget _listaOfertas() {
     return SizedBox(
       height: 148,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-        itemCount: promocoesHome.length,
+        itemCount: ofertasHome.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
-          final promocao = promocoesHome[index];
-          final produto = promocao.produto;
+          final oferta = ofertasHome[index];
+          final produto = oferta.produto;
           return SizedBox(
             width: 132,
             child: Material(
@@ -941,8 +983,8 @@ class _HomeScreenState extends State<HomeScreen>
               child: InkWell(
                 onTap: () => MainNavigationController.abrirTela(
                   ProdutosLojaScreen(
-                    loja: promocao.loja,
-                    promocaoInicial: promocao.selecao,
+                    loja: oferta.loja,
+                    promocaoInicial: oferta.selecao,
                   ),
                 ),
                 child: Column(
@@ -976,7 +1018,7 @@ class _HomeScreenState extends State<HomeScreen>
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              promocao.destaque,
+                              oferta.destaque,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -996,7 +1038,7 @@ class _HomeScreenState extends State<HomeScreen>
                                 const SizedBox(width: 3),
                                 Expanded(
                                   child: Text(
-                                    promocao.loja.nome,
+                                    oferta.loja.nome,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -1158,7 +1200,7 @@ class _HomeScreenState extends State<HomeScreen>
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'Cortesias disponíveis',
+                      'Cortesias',
                       style: TextStyle(
                         color: Color(0xFF168B3A),
                         fontSize: 15,
@@ -1225,10 +1267,6 @@ class _HomeScreenState extends State<HomeScreen>
                 padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
                 children: [
                   _campoBusca(),
-                  if (termoBusca.trim().isEmpty &&
-                      (eventosComCortesias.isNotEmpty ||
-                          lojasComCortesias.isNotEmpty))
-                    _indicadorCortesias(),
                   const SizedBox(height: 15),
 
                   if (destaquesFiltrados.isNotEmpty) ...[
@@ -1442,21 +1480,23 @@ class _HomeScreenState extends State<HomeScreen>
                     _listaCampanhasParticipantes(),
                     const SizedBox(height: 20),
                   ],
-                  if (termoBusca.trim().isEmpty &&
-                      promocoesHome.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    _secaoTitulo(
-                      'Produtos em promoção',
-                      Icons.local_offer_outlined,
-                      corIcone: Colors.red,
-                    ),
-                    const SizedBox(height: 10),
-                    _listaPromocoes(),
+                  if (termoBusca.trim().isEmpty) ...[
+                    if (ofertasHome.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      _secaoTitulo(
+                        'Promoções e cortesias',
+                        Icons.local_offer_outlined,
+                        corIcone: Colors.red,
+                      ),
+                      const SizedBox(height: 10),
+                      _listaOfertas(),
+                    ],
+                    if (eventosComCortesias.isNotEmpty ||
+                        lojasComCortesias.isNotEmpty ||
+                        lojasComCortesiasNoCardapio.isNotEmpty)
+                      _indicadorCortesias(),
                     const SizedBox(height: 20),
                   ],
-
-                  if (termoBusca.trim().isEmpty && promocoesHome.isEmpty)
-                    const SizedBox(height: 20),
 
                   _secaoTitulo(
                     'Bares e Casas Noturnas',
