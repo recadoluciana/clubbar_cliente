@@ -19,6 +19,9 @@ void main() {
     final evento = Evento(id: 1, titulo: 'Evento', data: '2026-12-13T13:00:00', local: '', bannerUrl: '', lojaId: 1, organizacaoId: 1, nomeLoja: 'Produtora');
     final loja = Loja.fromJson({'loja_id': 2, 'organizacao_id': 1, 'nmloja': 'Copo a Copo'});
     await tester.pumpWidget(MaterialApp(home: CortesiasDisponiveisScreen(eventos: [evento], lojas: [loja])));
+    expect(find.text('Cortesias'), findsNWidgets(2));
+    expect(find.text('Cortesias disponíveis'), findsNothing);
+    expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
     expect(find.text('Ingresso cortesia disponível'), findsOneWidget);
     expect(find.text('Produto cortesia disponível'), findsOneWidget);
     expect(find.text('Escolha seu convite gratuito'), findsNothing);

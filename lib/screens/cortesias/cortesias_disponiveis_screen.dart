@@ -148,17 +148,50 @@ class CortesiasDisponiveisScreen extends StatelessWidget {
         onTap: () => MainNavigationController.abrirTela(ProdutosLojaScreen(loja: loja)),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            _imagemEvento(loja.imagemUrl),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(loja.nome, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 7),
-              const Text('Produto cortesia disponível', style: TextStyle(color: Color(0xFF168B3A), fontSize: 12, fontWeight: FontWeight.w800)),
-            ])),
-            const Icon(Icons.chevron_right_rounded),
-          ]),
+          child: Row(
+            children: [
+              _imagemEvento(loja.imagemUrl),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      loja.nome,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.shopping_bag_outlined,
+                          color: Color(0xFF168B3A),
+                          size: 17,
+                        ),
+                        SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            'Produto cortesia disponível',
+                            style: TextStyle(
+                              color: Color(0xFF168B3A),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
         ),
       ),
     );
@@ -177,7 +210,7 @@ class CortesiasDisponiveisScreen extends StatelessWidget {
       body: Column(
         children: [
           const ClubbarPageHeader(
-            titulo: 'Cortesias disponíveis',
+            titulo: 'Cortesias',
             subtitulo: '',
             icone: Icons.card_giftcard_rounded,
             corIcone: Color(0xFF168B3A),
