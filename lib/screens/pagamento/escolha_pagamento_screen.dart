@@ -21,6 +21,7 @@ import 'cartao_salvo_dialog.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
 import 'apple_pay_orders.dart';
+import 'google_pay_cielo_button.dart';
 import 'apple_pay_checkout_stub.dart'
     if (dart.library.io) 'apple_pay_checkout_ios.dart'
     if (dart.library.html) 'apple_pay_checkout_web.dart';
@@ -95,6 +96,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _falhaProvedor = false;
   bool _applePayDisponivel = false;
   bool _applePayProdutos = false;
+  String? _cieloSandboxMerchant;
+  String? _cieloSandboxPedido;
   bool _stripeApplePayPiloto = false;
   bool _stripeApplePay = false;
   bool _stripeApplePayEmbutido = false;
@@ -243,6 +246,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       _carregarResumoIngresso();
     } else {
       _carregarProvedorPagamento();
+      _carregarGooglePayCielo();
     }
   }
 
@@ -1855,6 +1859,81 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     );
   }
 
+  Future<void> _carregarGooglePayCielo() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android ||
+        !AppConfig.googlePayCieloSandbox || !compraDeProdutos) {
+      return;
+    }
+    try {
+      final dados = await apiService.googlePayCieloDisponibilidade(widget.loja.id);
+      if (!mounted) return;
+      setState(() {
+        _cieloSandboxMerchant = dados['disponivel'] == true
+            ? dados['merchant_id'] as String?
+            : null;
+        _cieloSandboxPedido = dados['pedido_pendente'] as String?;
+      });
+    } catch (_) {
+      // A disponibilidade do piloto não interfere nos meios usuais.
+    }
+  }
+
+  Future<void> _processarGooglePayCielo({String? token, int? centavos}) async {
+    if (!mounted || carregandoPagamento) return;
+    if (token != null && (usarCashback || entregaSelecionada ||
+        centavos != (totalPagar * 100).round())) {
+      AppSnackBar.aviso(context, 'Confira novamente o total da compra.');
+      return;
+    }
+    final pedido = _cieloSandboxPedido;
+    if (pedido == null && (token == null || centavos == null)) return;
+    setState(() => _metodoPagamentoProcessando = 'GOOGLE_PAY_CIELO');
+    try {
+      final resultado = pedido != null
+          ? await apiService.googlePayCieloStatus(pedido)
+          : await apiService.pagarGooglePayCielo(
+              lojaId: widget.loja.id, valorCentavos: centavos!, token: token!,
+            );
+      if (!mounted) return;
+      final status = resultado['status'];
+      setState(() => _cieloSandboxPedido = status == 'PENDENTE'
+          ? resultado['pedido']?.toString() : null);
+      if (status == 'PAGO' && resultado['venda_id'] != null &&
+          resultado['split_confirmado'] == true) {
+        _abrirTelaPagamentoSucesso(resultado);
+      } else if (status == 'RECUSADO') {
+        AppSnackBar.aviso(context, 'Pagamento de homologação recusado pela Cielo.');
+      } else {
+        AppSnackBar.aviso(context, 'Aguardando confirmação da Cielo em homologação.');
+      }
+    } catch (erro) {
+      await _carregarGooglePayCielo();
+      if (mounted) AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
+    } finally {
+      if (mounted) setState(() => _metodoPagamentoProcessando = null);
+    }
+  }
+
+  Widget _botaoGooglePayCielo(String merchantId) {
+    if (_cieloSandboxPedido != null) {
+      return OutlinedButton(
+        onPressed: carregandoPagamento ? null : () => _processarGooglePayCielo(),
+        child: const Text('Consultar Google Pay de homologação'),
+      );
+    }
+    final centavos = (totalPagar * 100).round();
+    return IgnorePointer(
+      ignoring: carregandoPagamento,
+      child: GooglePayCieloButton(
+        key: ValueKey((merchantId, centavos)),
+        merchantId: merchantId,
+        valorCentavos: centavos,
+        onToken: (token) => _processarGooglePayCielo(token: token, centavos: centavos),
+        onError: () => AppSnackBar.aviso(context, 'A Carteira do Google não concluiu o teste.'),
+      ),
+    );
+  }
+
   Future<void> _confirmarMercadoPago(
     Map<String, dynamic> resposta,
     int clienteId,
@@ -3102,6 +3181,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ),
                           ),
                         ),
+                        if (_cieloSandboxMerchant != null &&
+                            (_cieloSandboxPedido != null ||
+                                (!usarCashback && totalPagar > 0))) ...[
+                          const SizedBox(height: 12),
+                          _botaoGooglePayCielo(_cieloSandboxMerchant!),
+                        ],
                         if (_podeUsarApplePay(_valorApplePay)) ...[
                           const SizedBox(height: 12),
                           if (kIsWeb)

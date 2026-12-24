@@ -1820,6 +1820,43 @@ class ApiService {
     return url;
   }
 
+  Future<Map<String, dynamic>> googlePayCieloDisponibilidade(int lojaId) =>
+      _consultarGooglePayCielo('lojas/$lojaId');
+
+  Future<Map<String, dynamic>> googlePayCieloStatus(String pedido) =>
+      _consultarGooglePayCielo('pedidos/${Uri.encodeComponent(pedido)}');
+
+  Future<Map<String, dynamic>> _consultarGooglePayCielo(String recurso) async {
+    final resposta = await http.get(
+      Uri.parse('$baseUrl/pagamentos/cielo/google-pay/$recurso'),
+      headers: await _headersAutenticado(),
+    ).timeout(const Duration(seconds: 20));
+    if (resposta.statusCode != 200) {
+      throw Exception(_extrairMensagemHttp(resposta));
+    }
+    return Map<String, dynamic>.from(jsonDecode(resposta.body));
+  }
+
+  Future<Map<String, dynamic>> pagarGooglePayCielo({
+    required int lojaId,
+    required int valorCentavos,
+    required String token,
+  }) async {
+    final resposta = await http.post(
+      Uri.parse('$baseUrl/pagamentos/cielo/google-pay'),
+      headers: {...await _headersAutenticado(), 'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'loja_id': lojaId,
+        'valor_centavos': valorCentavos,
+        'token': token,
+      }),
+    ).timeout(const Duration(seconds: 35));
+    if (resposta.statusCode != 200) {
+      throw Exception(_extrairMensagemHttp(resposta));
+    }
+    return Map<String, dynamic>.from(jsonDecode(resposta.body));
+  }
+
   Future<({Uri url, String? referencia})> iniciarApplePayStripe({
     required int lojaId,
     required int clienteId,
