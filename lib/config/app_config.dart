@@ -21,9 +21,6 @@ class AppConfig {
   static bool get isDev => appFlavor == 'dev';
   static bool get isProd => appFlavor == 'prod';
 
-  static bool get googlePayCieloSandbox =>
-      isDev && apiBaseUrl == _apiDesenvolvimento;
-
   static String get apiBaseUrl {
     const urlInformada = String.fromEnvironment(
       'API_BASE_URL',
