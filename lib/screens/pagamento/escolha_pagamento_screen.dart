@@ -3152,15 +3152,35 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                   ),
                 _cartaoCampanhaDoacao(),
                 const SizedBox(height: 16),
-                if (_provedorConfirmado) Text(
-                  switch (_provedorPagamento) {
-                    'MERCADO_PAGO' => 'Os pagamentos são processados com segurança pelo Mercado Pago.',
-                    'STRIPE' => 'Os pagamentos são processados com segurança pela Stripe.',
-                    _ => 'Os pagamentos são processados com segurança pelo Asaas.',
-                  },
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black54, height: 1.4),
-                ),
+                if (_provedorConfirmado) ...[
+                  if (_usaMercadoPago) ...[
+                    Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Image.asset(
+                          'assets/images/mercado_pago.png',
+                          width: 156,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  Text(
+                    switch (_provedorPagamento) {
+                      'MERCADO_PAGO' =>
+                        'Os pagamentos são processados com segurança pelo Mercado Pago.',
+                      'STRIPE' =>
+                        'Os pagamentos são processados com segurança pela Stripe.',
+                      _ => 'Os pagamentos são processados com segurança pelo Asaas.',
+                    },
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.black54, height: 1.4),
+                  ),
+                ],
 
                 const SizedBox(height: 12),
 

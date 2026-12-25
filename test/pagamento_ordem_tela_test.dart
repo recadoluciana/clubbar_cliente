@@ -198,6 +198,19 @@ void main() {
         final frase = provedor == 'MERCADO_PAGO'
             ? 'Os pagamentos são processados com segurança pelo Mercado Pago.'
             : 'Os pagamentos são processados com segurança pelo Asaas.';
+        final logoMercadoPago = find.byWidgetPredicate((widget) {
+          if (widget is! Image) return false;
+          final imagem = widget.image;
+          return imagem is AssetImage &&
+              imagem.assetName == 'assets/images/mercado_pago.png';
+        });
+        if (provedor == 'MERCADO_PAGO') {
+          expect(logoMercadoPago, findsOneWidget);
+          expect(tester.getBottomLeft(logoMercadoPago).dy,
+              lessThan(tester.getTopLeft(find.text(frase)).dy));
+        } else {
+          expect(logoMercadoPago, findsNothing);
+        }
         final textos = ['Resumo da compra', 'Meios de pagamento', 'Pix', 'Cartão de crédito', frase, 'Política de compra de produto'];
         for (final texto in textos) {
           expect(find.text(texto), findsOneWidget);
