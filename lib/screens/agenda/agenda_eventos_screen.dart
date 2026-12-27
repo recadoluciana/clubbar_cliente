@@ -8,6 +8,7 @@ import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../detalhe_evento/detalhe_evento_screen.dart';
 import '../../utils/date_formatters.dart';
+import '../../utils/text_normalizer.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../services/main_navigation_controller.dart';
 
@@ -107,19 +108,8 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
     return DateFormatters.dataCompleta(valor).replaceFirst(RegExp(r', às? '), ', ');
   }
 
-  String _normalizarBusca(String texto) {
-    return texto
-        .toLowerCase()
-        .replaceAll(RegExp('[áàâãä]'), 'a')
-        .replaceAll(RegExp('[éèêë]'), 'e')
-        .replaceAll(RegExp('[íìîï]'), 'i')
-        .replaceAll(RegExp('[óòôõö]'), 'o')
-        .replaceAll(RegExp('[úùûü]'), 'u')
-        .replaceAll('ç', 'c');
-  }
-
   bool _correspondePesquisa(Evento evento) {
-    final termo = _normalizarBusca(pesquisa.trim());
+    final termo = normalizarTextoBusca(pesquisa);
     if (termo.isEmpty) return true;
 
     final conteudo = [
@@ -128,7 +118,7 @@ class _AgendaEventosScreenState extends State<AgendaEventosScreen> {
       evento.data,
       ...evento.atracoes.map((atracao) => atracao.nome),
     ].join(' ');
-    return _normalizarBusca(conteudo).contains(termo);
+    return normalizarTextoBusca(conteudo).contains(termo);
   }
 
   List<String> _estilosDoEvento(Evento evento) {

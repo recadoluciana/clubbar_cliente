@@ -18,6 +18,7 @@ import '../produtos_loja/produtos_loja_screen.dart';
 import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/horario_brasil.dart';
+import '../../utils/text_normalizer.dart';
 import 'controle_audio_carrossel.dart';
 import 'ofertas_home.dart';
 import 'reprodutor_web.dart';
@@ -241,29 +242,17 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  String _normalizar(String texto) {
-    return texto
-        .toLowerCase()
-        .trim()
-        .replaceAll(RegExp(r'[áàâãä]'), 'a')
-        .replaceAll(RegExp(r'[éèêë]'), 'e')
-        .replaceAll(RegExp(r'[íìîï]'), 'i')
-        .replaceAll(RegExp(r'[óòôõö]'), 'o')
-        .replaceAll(RegExp(r'[úùûü]'), 'u')
-        .replaceAll('ç', 'c');
-  }
-
   List<Evento> get eventosFiltrados {
     if (termoBusca.trim().isEmpty) return eventos;
 
-    final q = _normalizar(termoBusca);
+    final q = normalizarTextoBusca(termoBusca);
 
     return eventos.where((evento) {
-      final titulo = _normalizar(evento.titulo);
-      final local = _normalizar(evento.local);
-      final data = _normalizar(evento.data);
+      final titulo = normalizarTextoBusca(evento.titulo);
+      final local = normalizarTextoBusca(evento.local);
+      final data = normalizarTextoBusca(evento.data);
       final atracoes = evento.atracoes
-          .map((atracao) => _normalizar(atracao.nome))
+          .map((atracao) => normalizarTextoBusca(atracao.nome))
           .join(' ');
 
       return titulo.contains(q) ||
@@ -282,16 +271,16 @@ class _HomeScreenState extends State<HomeScreen>
     final lojasFisicas = lojas.where((loja) => loja.atendimentoFisico);
     if (termoBusca.trim().isEmpty) return lojasFisicas.toList();
 
-    final q = _normalizar(termoBusca);
+    final q = normalizarTextoBusca(termoBusca);
 
     return lojasFisicas.where((loja) {
-      final nome = _normalizar(loja.nome);
-      final descricao = _normalizar(loja.descricao);
-      final endereco = _normalizar(loja.endereco);
-      final bairro = _normalizar(loja.bairro);
-      final cidade = _normalizar(loja.cidade);
-      final instagram = _normalizar(loja.instagram);
-      final estilosMusicais = _normalizar(
+      final nome = normalizarTextoBusca(loja.nome);
+      final descricao = normalizarTextoBusca(loja.descricao);
+      final endereco = normalizarTextoBusca(loja.endereco);
+      final bairro = normalizarTextoBusca(loja.bairro);
+      final cidade = normalizarTextoBusca(loja.cidade);
+      final instagram = normalizarTextoBusca(loja.instagram);
+      final estilosMusicais = normalizarTextoBusca(
         loja.estilosMusicais.isNotEmpty
             ? loja.estilosMusicais.join(' ')
             : loja.dsestiloloja,
