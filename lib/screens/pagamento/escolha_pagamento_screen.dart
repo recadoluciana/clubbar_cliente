@@ -18,6 +18,7 @@ import 'mercado_pago_card_screen.dart';
 import 'mercado_pago_cartao_salvo_screen.dart';
 import 'mercado_pago_primeiro_cartao_screen.dart';
 import 'cartao_salvo_dialog.dart';
+import 'endereco_apple_pay.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
 import 'apple_pay_orders.dart';
@@ -2110,11 +2111,16 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (clienteId == null || clienteId == 0) throw Exception('Cliente não identificado.');
       final publicKey = _mercadoPagoPublicKey;
       if (publicKey == null || publicKey.isEmpty) throw Exception('Chave do Mercado Pago indisponível.');
-      final perfil = await apiService.buscarMeuPerfil();
+      var perfil = await apiService.buscarMeuPerfil();
       if (!mounted || _orientarCpfNoPagamento(perfil)) return;
       if (!_temCpfValido(perfil)) {
         await _solicitarCpfParaPagamento('Apple Pay');
         return;
+      }
+      if (!enderecoApplePayCompleto(perfil)) {
+        final completo = await _completarEnderecoApplePay(perfil);
+        if (!mounted || completo == null) return;
+        perfil = completo;
       }
       final entrega = entregaSelecionada ? await _enderecoEntregaDoPerfil() : null;
       if (entregaSelecionada && entrega == null) return;
@@ -2167,6 +2173,25 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     } catch (_) {
       return {};
     }
+  }
+
+  Future<Map<String, dynamic>?> _completarEnderecoApplePay(
+    Map<String, dynamic> perfil,
+  ) async {
+    final completo = await completarEnderecoApplePay(
+      context: context,
+      perfil: perfil,
+      apiService: apiService,
+    );
+    if (!mounted || completo == null) return null;
+    setState(() {
+      _perfilPagamento = Future.value(completo);
+      if (entregaDisponivel) {
+        _perfilEntrega = completo;
+        _erroEndereco = false;
+      }
+    });
+    return completo;
   }
 
   void _atualizarPerfilPagamento() {
@@ -2335,6 +2360,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (!_temCpfValido(perfil)) {
         throw const ApplePayNaoEnviado('Informe um CPF válido para prosseguir');
       }
+      if (!enderecoApplePayCompleto(perfil)) {
+        throw const ApplePayNaoEnviado('Complete o endereço para usar Apple Pay.');
+      }
       await _carregarProvedorPagamento(obrigatorio: true);
       await _validarProvedorDoResumo();
       final clienteId = await authStorage.obterClienteId();
@@ -2399,7 +2427,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     ),
   );
 
-  Widget _botaoApplePayWeb() {
+  Widget _opcoesApplePay() {
     return FutureBuilder<Map<String, dynamic>>(
       future: _perfilPagamento,
       builder: (context, snapshot) {
@@ -2408,45 +2436,91 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             (perfil.isEmpty || _cpfNoPagamentoCtrl.text.isEmpty)) {
           return const Center(child: Text('Preparando Apple Pay…'));
         }
-        final faltaCpf = _faltaCpfNoCadastro(perfil);
-        if (!faltaCpf && !_temCpfValido(perfil)) {
-          final cpfPendente = perfil.isNotEmpty;
+        if (perfil.isEmpty) {
           return TextButton(
-            onPressed: carregandoPagamento ? null : () async {
-              if (cpfPendente) {
-                await _solicitarCpfParaPagamento('Apple Pay');
-              } else {
-                _atualizarPerfilPagamento();
-              }
-            },
-            child: Text(cpfPendente ? 'Atualizar CPF para usar Apple Pay' : 'Carregar Apple Pay'),
+            onPressed: carregandoPagamento ? null : _atualizarPerfilPagamento,
+            child: const Text('Carregar Apple Pay'),
           );
         }
-        final valor = _valorApplePay;
-        final publicKey = _mercadoPagoPublicKey!;
-        return ApplePayCheckoutScreen(
-          key: ValueKey((publicKey, valor, _montagemApplePay)),
-          publicKey: publicKey,
-          amount: valor,
-          merchantId: AppConfig.applePayMerchantId,
-          certificateId: AppConfig.applePayCertificateId,
-          domainName: Uri.base.host,
-          desabilitado: carregandoPagamento || _applePayEnviado,
-          prepararPagamento: faltaCpf
-              ? () => _prepararCpfNoPagamento(perfil)
-              : null,
-          aoReiniciar: (mensagem) {
-            if (mensagem.isNotEmpty && mensagem != 'Pagamento cancelado.') {
-              AppSnackBar.aviso(context, mensagem);
-            }
-            setState(() => _montagemApplePay++);
-          },
-          onToken: (token, metodo, deviceId) => _confirmarApplePayWeb(
-            valor: valor, publicKey: publicKey,
-            token: token, metodo: metodo, deviceId: deviceId,
-          ),
+        if (!enderecoApplePayCompleto(perfil)) {
+          return _botaoApplePayPadrao(
+            onPressed: carregandoPagamento
+                ? null
+                : () => _completarEnderecoApplePay(perfil),
+          );
+        }
+        final mercadoPago = _podeUsarApplePay(_valorApplePay);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (mercadoPago)
+              if (kIsWeb)
+                _botaoApplePayWeb(perfil)
+              else
+                _botaoApplePayPadrao(
+                  onPressed: carregandoPagamento
+                      ? null
+                      : () => _prosseguirComCpf(_abrirApplePay),
+                ),
+            if (_mostrarStripeApplePay)
+              _botaoStripeApplePay()
+            else if (_mostrarStripeApplePayPiloto) ...[
+              if (mercadoPago) const SizedBox(height: 12),
+              SizedBox(
+                height: 56,
+                child: OutlinedButton(
+                  onPressed: carregandoPagamento
+                      ? null
+                      : _abrirStripeApplePayPiloto,
+                  child: Text(
+                    _metodoPagamentoProcessando == 'STRIPE_APPLE_PAY_PILOTO'
+                        ? 'Abrindo teste do Apple Pay…'
+                        : 'Testar Apple Pay via Stripe · R\$ 10,00',
+                  ),
+                ),
+              ),
+            ],
+          ],
         );
       },
+    );
+  }
+
+  Widget _botaoApplePayWeb(Map<String, dynamic> perfil) {
+    final faltaCpf = _faltaCpfNoCadastro(perfil);
+    if (!faltaCpf && !_temCpfValido(perfil)) {
+      return TextButton(
+        onPressed: carregandoPagamento
+            ? null
+            : () => _solicitarCpfParaPagamento('Apple Pay'),
+        child: const Text('Atualizar CPF para usar Apple Pay'),
+      );
+    }
+    final valor = _valorApplePay;
+    final publicKey = _mercadoPagoPublicKey!;
+    return ApplePayCheckoutScreen(
+      key: ValueKey((publicKey, valor, _montagemApplePay)),
+      publicKey: publicKey,
+      amount: valor,
+      merchantId: AppConfig.applePayMerchantId,
+      certificateId: AppConfig.applePayCertificateId,
+      domainName: Uri.base.host,
+      desabilitado: carregandoPagamento || _applePayEnviado,
+      prepararPagamento:
+          faltaCpf ? () => _prepararCpfNoPagamento(perfil) : null,
+      aoReiniciar: (mensagem) {
+        if (mensagem.isNotEmpty && mensagem != 'Pagamento cancelado.') {
+          AppSnackBar.aviso(context, mensagem);
+        }
+        setState(() => _montagemApplePay++);
+      },
+      onToken: (token, metodo, deviceId) => _confirmarApplePayWeb(
+        valor: valor,
+        publicKey: publicKey,
+        token: token,
+        metodo: metodo,
+        deviceId: deviceId,
+      ),
     );
   }
 
@@ -3102,35 +3176,11 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             ),
                           ),
                         ),
-                        if (_podeUsarApplePay(_valorApplePay)) ...[
+                        if (_podeUsarApplePay(_valorApplePay) ||
+                            _mostrarStripeApplePay ||
+                            _mostrarStripeApplePayPiloto) ...[
                           const SizedBox(height: 12),
-                          if (kIsWeb)
-                            _botaoApplePayWeb()
-                          else
-                            _botaoApplePayPadrao(
-                              onPressed: carregandoPagamento
-                                  ? null
-                                  : () => _prosseguirComCpf(_abrirApplePay),
-                            ),
-                        ],
-                        if (_mostrarStripeApplePay) ...[
-                          const SizedBox(height: 12),
-                          _botaoStripeApplePay(),
-                        ] else if (_mostrarStripeApplePayPiloto) ...[
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            height: 56,
-                            child: OutlinedButton(
-                              onPressed: carregandoPagamento
-                                  ? null
-                                  : _abrirStripeApplePayPiloto,
-                              child: Text(
-                                _metodoPagamentoProcessando == 'STRIPE_APPLE_PAY_PILOTO'
-                                    ? 'Abrindo teste do Apple Pay…'
-                                    : 'Testar Apple Pay via Stripe · R\$ 10,00',
-                              ),
-                            ),
-                          ),
+                          _opcoesApplePay(),
                         ],
                         if (_usaStripe &&
                             !(compraDeProdutos && (_stripePix ||
