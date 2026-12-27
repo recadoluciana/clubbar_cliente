@@ -13,6 +13,7 @@ import '../perfil/cancelar_transacao_screen.dart';
 import 'card_historico_item.dart';
 import 'compras_produtos_por_loja.dart';
 import '../../utils/classificacao_ingresso.dart';
+import '../../utils/text_normalizer.dart';
 import 'compras_cortesias_screen.dart';
 
 void _abrirTela(BuildContext context, Widget tela) {
@@ -377,7 +378,7 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
   }
 
   List<Map<String, dynamic>> get pedidosFiltrados {
-    final pesquisa = _normalizar(termoBusca);
+    final pesquisa = normalizarTextoBusca(termoBusca);
 
     final resultado = <Map<String, dynamic>>[];
 
@@ -433,21 +434,29 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
           return true;
         }
 
-        final nomeProduto = _normalizar((item['nmproduto'] ?? '').toString());
+        final nomeProduto = normalizarTextoBusca(
+          (item['nmproduto'] ?? '').toString(),
+        );
 
-        final descricao = _normalizar((item['dsproduto'] ?? '').toString());
+        final descricao = normalizarTextoBusca(
+          (item['dsproduto'] ?? '').toString(),
+        );
 
-        final observacao = _normalizar((item['dsobsitvenda'] ?? '').toString());
+        final observacao = normalizarTextoBusca(
+          (item['dsobsitvenda'] ?? '').toString(),
+        );
 
-        final participante = _normalizar(
+        final participante = normalizarTextoBusca(
           (item['nmparticipante'] ?? '').toString(),
         );
 
-        final cpfParticipante = _normalizar(
+        final cpfParticipante = normalizarTextoBusca(
           (item['cpfparticipante'] ?? '').toString(),
         );
 
-        final nomeLoja = _normalizar((pedido['nmloja'] ?? '').toString());
+        final nomeLoja = normalizarTextoBusca(
+          (pedido['nmloja'] ?? '').toString(),
+        );
 
         return nomeProduto.contains(pesquisa) ||
             descricao.contains(pesquisa) ||
@@ -467,18 +476,6 @@ class _PedidosPorTipoScreenState extends State<PedidosPorTipoScreen> {
     }
 
     return resultado;
-  }
-
-  String _normalizar(String texto) {
-    return texto
-        .toLowerCase()
-        .trim()
-        .replaceAll(RegExp(r'[áàâãä]'), 'a')
-        .replaceAll(RegExp(r'[éèêë]'), 'e')
-        .replaceAll(RegExp(r'[íìîï]'), 'i')
-        .replaceAll(RegExp(r'[óòôõö]'), 'o')
-        .replaceAll(RegExp(r'[úùûü]'), 'u')
-        .replaceAll('ç', 'c');
   }
 
   Widget _campoPesquisa() {

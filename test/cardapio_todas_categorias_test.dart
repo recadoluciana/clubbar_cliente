@@ -142,6 +142,21 @@ void main() {
         expect(find.descendant(of: find.byType(RefreshIndicator),
             matching: find.text('Produto 1')), findsNWidgets(2));
         expect(find.text('Produto 10'), findsOneWidget);
+        for (final termo in [
+          'descricao 1',
+          'DESCRIÇÃO 1',
+          'DESCRIC\u0327A\u0303O 1',
+        ]) {
+          await tester.enterText(busca, termo);
+          await tester.pumpAndSettle();
+          final resultados = find.descendant(
+            of: find.byType(RefreshIndicator),
+            matching: find.text('Produto 1'),
+          );
+          expect(resultados, findsNWidgets(2));
+          expect(find.text('Produto 10'), findsOneWidget);
+          expect(find.text('Produto 2'), findsNothing);
+        }
         await tester.tap(find.byTooltip('Limpar pesquisa'));
         await tester.pumpAndSettle();
         expect(find.text('Promoções/Cortesias'), findsOneWidget);

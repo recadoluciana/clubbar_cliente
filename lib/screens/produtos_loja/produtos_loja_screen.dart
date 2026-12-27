@@ -24,6 +24,7 @@ import '../../services/main_navigation_controller.dart';
 import 'produto_compartilhado_screen.dart';
 import 'roleta_produto_dialog.dart';
 import '../../utils/categoria_icon_utils.dart';
+import '../../utils/text_normalizer.dart';
 import '../../widgets/clubbar_contact_links.dart';
 import '../carrinho/carrinho_screen.dart';
 
@@ -775,7 +776,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
   }
 
   List<Produto> get produtosFiltrados {
-    final pesquisa = termoBusca.trim().toLowerCase();
+    final pesquisa = normalizarTextoBusca(termoBusca);
 
     // Se está pesquisando, ignora categoria e busca em todos os produtos
     if (pesquisa.isNotEmpty) {
@@ -786,12 +787,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               orElse: () => Categoria(id: 0, nome: ''),
             );
 
-        return produto.nmproduto.toLowerCase().contains(pesquisa) ||
-            produto.dsproduto.toLowerCase().contains(pesquisa) ||
-            produto.nmprodutoEn.toLowerCase().contains(pesquisa) ||
-            produto.dsprodutoEn.toLowerCase().contains(pesquisa) ||
-            categoria.nome.toLowerCase().contains(pesquisa) ||
-            categoria.nomeEn.toLowerCase().contains(pesquisa);
+        return normalizarTextoBusca(produto.nmproduto).contains(pesquisa) ||
+            normalizarTextoBusca(produto.dsproduto).contains(pesquisa) ||
+            normalizarTextoBusca(produto.nmprodutoEn).contains(pesquisa) ||
+            normalizarTextoBusca(produto.dsprodutoEn).contains(pesquisa) ||
+            normalizarTextoBusca(categoria.nome).contains(pesquisa) ||
+            normalizarTextoBusca(categoria.nomeEn).contains(pesquisa);
       }).toList();
     }
 
