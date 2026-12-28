@@ -95,6 +95,13 @@ void main() {
         '/clientes/me' => {
           'emailcliente': 'cliente@example.com',
           'nrcpfcliente': '52998224725',
+          'nrtelcliente': '11999990000',
+          'cepcliente': '12345678',
+          'endcliente': 'Rua Teste',
+          'nrendcliente': '42',
+          'bairrocliente': 'Centro',
+          'cidadecliente': 'São Paulo',
+          'ufcliente': 'SP',
         },
         '/pagamentos/mercado-pago/cartoes-globais/lojas/8' => {
           'customer_id': 'cliente-teste',

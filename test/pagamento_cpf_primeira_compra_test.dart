@@ -25,7 +25,7 @@ void main() {
         var iniciouPagamento = false;
         var perfil = <String, dynamic>{
           'nmcliente': 'Cliente Teste', 'emailcliente': 'teste@example.com',
-          'nrcpfcliente': '', 'nrtelcliente': pix && provedor == 'MERCADO_PAGO' ? null : '11999999999',
+          'nrcpfcliente': '', 'nrtelcliente': null,
           'endcliente': 'Rua Teste', 'nrendcliente': '42',
           'bairrocliente': 'Centro', 'cepcliente': '12345678',
           'cidadecliente': 'Cidade', 'ufcliente': 'SP', 'idcidadeibge': 3550308,
@@ -70,29 +70,44 @@ void main() {
           await tester.pumpAndSettle();
           final meioPagamento = find.text(pix ? 'Pix' : 'Cartão de crédito');
           final campoCpf = find.widgetWithText(TextFormField, 'CPF');
-          expect(campoCpf, findsOneWidget);
-          expect(find.text('Salvar CPF'), findsNothing);
+          final telefone = find.widgetWithText(TextFormField, 'Telefone com DDD');
+          expect(campoCpf, findsNothing);
 
           await tester.tap(meioPagamento);
           await tester.pumpAndSettle();
           expect(find.byType(EscolhaPagamentoScreen), findsOneWidget);
-          expect(find.byType(AlertDialog), findsNothing);
+          expect(find.byType(BottomSheet), findsOneWidget);
+          expect(campoCpf, findsOneWidget);
+          expect(telefone, pix ? findsNothing : findsOneWidget);
+          expect(find.widgetWithText(TextFormField, 'CEP'), findsNothing);
           expect(find.byType(MercadoPagoPrimeiroCartaoScreen), findsNothing);
           expect(iniciouPagamento, isFalse);
 
-          await tester.enterText(campoCpf, '123');
+          await tester.tap(find.text('Agora não'));
+          await tester.pumpAndSettle();
+          expect(campoCpf, findsNothing);
+          expect(iniciouPagamento, isFalse);
           await tester.tap(meioPagamento);
+          await tester.pumpAndSettle();
+
+          final salvar = find.text('Salvar e continuar');
+          await tester.enterText(campoCpf, '123');
+          await tester.tap(salvar);
           await tester.pumpAndSettle();
           expect(find.text('Informe um CPF válido'), findsOneWidget);
           expect(perfil['nrcpfcliente'], isEmpty);
           expect(iniciouPagamento, isFalse);
 
           await tester.enterText(campoCpf, '52998224725');
+          if (!pix) {
+            expect(find.text('Informe um telefone válido com DDD'), findsOneWidget);
+            await tester.enterText(telefone, '11999999999');
+          }
           await tester.pump();
           expect(find.text('Informe um CPF válido'), findsNothing);
           expect(perfil['nrcpfcliente'], isEmpty);
           expect(iniciouPagamento, isFalse);
-          await tester.tap(meioPagamento);
+          await tester.tap(salvar);
           await tester.pump();
           if (pix) {
             await tester.pump(const Duration(seconds: 1));
@@ -103,7 +118,7 @@ void main() {
           expect(campoCpf, findsNothing);
           expect(perfil['nrcpfcliente'], '52998224725');
           expect(perfil['endcliente'], 'Rua Teste');
-          expect(perfil['nrtelcliente'], pix && provedor == 'MERCADO_PAGO' ? null : '11999999999');
+          expect(perfil['nrtelcliente'], pix ? null : '11999999999');
           expect(perfil['idcidadeibge'], 3550308);
 
           if (provedor == 'MERCADO_PAGO' && !pix) {

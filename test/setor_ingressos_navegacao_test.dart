@@ -267,7 +267,17 @@ void main() {
         if (falhaConsultaCortesia) return http.Response('{"detail":"Falha"}', 503);
         resposta = {'resgatada': cortesiaJaResgatada};
       } else if (path == '/clientes/me') {
-        resposta = {'nmcliente': perfilSemNome ? '' : 'Pessoa Teste', 'nrcpfcliente': perfilSemCpf ? null : '12345678909'};
+        resposta = {
+          'nmcliente': perfilSemNome ? '' : 'Pessoa Teste',
+          'nrcpfcliente': perfilSemCpf ? null : '12345678909',
+          'nrtelcliente': '11999990000',
+          'cepcliente': '12345678',
+          'endcliente': 'Rua Teste',
+          'nrendcliente': '42',
+          'bairrocliente': 'Centro',
+          'cidadecliente': 'São Paulo',
+          'ufcliente': 'SP',
+        };
       } else if (path == '/reservas-ingressos/30/cotacao-mercado-pago') {
         resposta = {
           'ingressos': valor,

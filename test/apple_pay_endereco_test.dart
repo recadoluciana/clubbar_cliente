@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:clubbar_cliente/config/app_config.dart';
 import 'package:clubbar_cliente/models/loja.dart';
-import 'package:clubbar_cliente/screens/pagamento/endereco_apple_pay.dart';
+import 'package:clubbar_cliente/screens/pagamento/dados_pagamento.dart';
 import 'package:clubbar_cliente/screens/pagamento/escolha_pagamento_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -25,18 +25,17 @@ void main() {
   };
 
   test('exige os seis campos em formatos válidos e aceita S/N', () {
-    expect(enderecoApplePayCompleto(enderecoCompleto), isTrue);
-    expect(
-      enderecoApplePayCompleto({...enderecoCompleto, 'nrendcliente': 'S/N'}),
-      isTrue,
-    );
+    bool completo(Map<String, dynamic> endereco) => dadosPagamentoCompletos({
+      ...endereco,
+      'nrcpfcliente': '52998224725',
+      'nrtelcliente': '11999990000',
+    }, DadosParaPagamento.applePay);
+    expect(completo(enderecoCompleto), isTrue);
+    expect(completo({...enderecoCompleto, 'nrendcliente': 'S/N'}), isTrue);
     for (final campo in enderecoCompleto.keys.where(
       (c) => c != 'complcliente',
     )) {
-      expect(
-        enderecoApplePayCompleto({...enderecoCompleto, campo: '  '}),
-        isFalse,
-      );
+      expect(completo({...enderecoCompleto, campo: '  '}), isFalse);
     }
     for (final invalido in {
       'cepcliente': 'A12345678',
@@ -45,10 +44,7 @@ void main() {
       'ufcliente': 'ZZ',
     }.entries) {
       expect(
-        enderecoApplePayCompleto({
-          ...enderecoCompleto,
-          invalido.key: invalido.value,
-        }),
+        completo({...enderecoCompleto, invalido.key: invalido.value}),
         isFalse,
       );
     }
@@ -60,7 +56,9 @@ void main() {
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        tester.view.physicalSize = const Size(500, 1100);
+        tester.view.physicalSize = pendente == 'todos'
+            ? const Size(390, 664)
+            : const Size(500, 1100);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -76,8 +74,9 @@ void main() {
           ...enderecoCompleto,
           'nmcliente': 'Compradora',
           'emailcliente': 'teste@example.com',
-          'nrcpfcliente': '52998224725',
-          'nrtelcliente': '11999990000',
+          'nrcpfcliente': pendente == 'todos' ? '' : '52998224725',
+          'nrtelcliente': pendente == 'todos' ? '' : '11999990000',
+          'idcidadeibge': 3156908,
           if (pendente == 'todos')
             for (final campo in enderecoCompleto.keys)
               if (campo != 'complcliente') campo: '',
@@ -92,6 +91,8 @@ void main() {
               return true;
             case 'start':
               expect(perfil['bairrocliente'], 'Centro');
+              expect(perfil['nrcpfcliente'], '52998224725');
+              expect(perfil['nrtelcliente'], '11999990000');
               expect(salvamentos, pendente == null ? 0 : 1);
               autorizacoes++;
               return {
@@ -141,6 +142,18 @@ void main() {
             salvamentos++;
             return http.Response('{}', 200);
           }
+          if (caminho == '/clientes/me' && request.method == 'PUT') {
+            expect(pendente, 'todos');
+            expect(autorizacoes, 0);
+            final dados = jsonDecode(request.body) as Map<String, dynamic>;
+            expect(dados, containsPair('nrcpfcliente', '52998224725'));
+            expect(dados, containsPair('nrtelcliente', '11999990000'));
+            expect(dados, containsPair('idcidadeibge', 3156908));
+            expect(dados, containsPair('complcliente', 'Apto 1'));
+            perfil = {...perfil, ...dados};
+            salvamentos++;
+            return http.Response('{}', 200);
+          }
           if (caminho.endsWith('/pagamentos/pagar-mercado-pago')) {
             expect(autorizacoes, 1);
             tentativas++;
@@ -175,16 +188,17 @@ void main() {
           );
           await tester.pumpAndSettle();
           final apple = find.widgetWithText(ElevatedButton, 'Apple Pay');
+          expect(find.widgetWithText(TextFormField, 'CPF'), findsNothing);
           await tester.ensureVisible(apple);
           await tester.tap(apple);
           await tester.pumpAndSettle();
 
           if (pendente != null) {
-            final salvar = find.text('Salvar endereço');
-            expect(find.text('Endereço para Apple Pay'), findsOneWidget);
+            final salvar = find.text('Salvar e continuar');
+            expect(find.text('Dados para Apple Pay'), findsOneWidget);
             expect(
               find.byType(TextFormField),
-              findsNWidgets(pendente == 'todos' ? 6 : 1),
+              findsNWidgets(pendente == 'todos' ? 8 : 1),
             );
             expect(find.text('Pagar com Apple Pay'), findsNothing);
             await tester.ensureVisible(salvar);
@@ -212,6 +226,16 @@ void main() {
               expect(autorizacoes, 0);
             }
             if (pendente == 'todos') {
+              expect(find.text('Informe um CPF válido'), findsOneWidget);
+              expect(
+                find.text('Informe um telefone válido com DDD'),
+                findsOneWidget,
+              );
+              await tester.enterText(campo('CPF'), '52998224725');
+              await tester.enterText(
+                campo('Telefone com DDD'),
+                '+55 (11) 99999-0000',
+              );
               await tester.enterText(campo('CEP'), '87654321');
               await tester.pump();
             }
@@ -259,15 +283,16 @@ void main() {
             await tester.ensureVisible(salvar);
             await tester.tap(salvar);
             await tester.pumpAndSettle();
-            expect(find.text('Endereço para Apple Pay'), findsNothing);
+            expect(find.text('Dados para Apple Pay'), findsNothing);
             expect(salvamentos, 1);
             expect(autorizacoes, 0);
             expect(tentativas, 0);
             expect(find.text('Pagar com Apple Pay'), findsNothing);
+            await tester.ensureVisible(apple);
             await tester.tap(apple);
             await tester.pumpAndSettle();
           }
-          expect(find.text('Endereço para Apple Pay'), findsNothing);
+          expect(find.text('Dados para Apple Pay'), findsNothing);
           await tester.tap(find.text('Pagar com Apple Pay'));
           await tester.pumpAndSettle();
           expect(tentativas, 1);
