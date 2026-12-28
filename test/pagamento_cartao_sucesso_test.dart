@@ -101,6 +101,13 @@ void main() {
             resposta = {
               'emailcliente': 'teste@example.com',
               'email_confirmado': false,
+              'nrtelcliente': '11999990000',
+              'endcliente': 'Rua Teste',
+              'nrendcliente': '42',
+              'bairrocliente': 'Centro',
+              'cepcliente': '12345678',
+              'cidadecliente': 'São Paulo',
+              'ufcliente': 'SP',
               'nrcpfcliente': cpfCadastrado
                   ? '12345678909'
                   : cpfsCadastrados.firstOrNull,
@@ -140,19 +147,18 @@ void main() {
           );
           await tester.pumpAndSettle();
           final campoCpf = find.widgetWithText(TextFormField, 'CPF');
-          expect(find.text('Salvar CPF'), findsNothing);
           expect(find.text('Cadastrar método de pagamento'), findsNothing);
-          expect(campoCpf, cpfCadastrado ? findsNothing : findsOneWidget);
+          expect(campoCpf, findsNothing);
           final cpfCliente = cpfCadastrado ? '12345678909' : '52998224725';
 
           if (statusInicial == 'CPF_NO_CHECKOUT') {
             final cartao = find.text('Cartão de crédito');
-            expect(
-              tester.getTopLeft(campoCpf).dy,
-              greaterThan(tester.getBottomLeft(cartao).dy),
-            );
-            await tester.enterText(campoCpf, '529.982.247-25');
             await tester.tap(cartao);
+            await tester.pumpAndSettle();
+            expect(find.byType(BottomSheet), findsOneWidget);
+            await tester.enterText(campoCpf, '529.982.247-25');
+            final salvar = find.text('Salvar e continuar');
+            await tester.tap(salvar);
             await tester.pumpAndSettle();
             expect(campoCpf, findsOneWidget);
             expect(cpfsCadastrados, isEmpty);
@@ -162,7 +168,7 @@ void main() {
               find.text('Não foi possível salvar o CPF. Tente novamente.'),
               findsOneWidget,
             );
-            await tester.tap(cartao);
+            await tester.tap(salvar);
             await tester.pumpAndSettle();
             expect(campoCpf, findsNothing);
             expect(cpfsCadastrados, [cpfCliente]);
@@ -175,13 +181,14 @@ void main() {
             return;
           }
 
+          await tester.tap(find.text('Cartão de crédito'));
           if (!cpfCadastrado) {
+            await tester.pumpAndSettle();
             await tester.enterText(campoCpf, cpfCliente);
             expect(cpfsCadastrados, isEmpty);
             expect(cobrancas, isEmpty);
+            await tester.tap(find.text('Salvar e continuar'));
           }
-
-          await tester.tap(find.text('Cartão de crédito'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 350));
           final formulario = find.byType(MercadoPagoPrimeiroCartaoScreen);

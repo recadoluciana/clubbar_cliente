@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart';
@@ -18,7 +17,7 @@ import 'mercado_pago_card_screen.dart';
 import 'mercado_pago_cartao_salvo_screen.dart';
 import 'mercado_pago_primeiro_cartao_screen.dart';
 import 'cartao_salvo_dialog.dart';
-import 'endereco_apple_pay.dart';
+import 'dados_pagamento.dart';
 import 'mercado_pago_brick_stub.dart'
     if (dart.library.html) 'mercado_pago_brick_web.dart';
 import 'apple_pay_orders.dart';
@@ -30,9 +29,7 @@ import 'stripe_apple_pay_embutido_stub.dart'
 import '../../config/app_config.dart';
 import '../../services/cart_badge_notifier.dart';
 import '../../services/carteira_badge_notifier.dart';
-import '../../services/cep_service.dart';
 import 'pix_pagamento_screen.dart';
-import 'pix_cpf_screen.dart';
 import 'pagamento_sucesso_screen.dart';
 import '../dados_pessoais/dados_pessoais_screen.dart';
 import '../carteira/carteira_screen.dart';
@@ -43,7 +40,6 @@ import '../../services/main_navigation_controller.dart';
 import '../../utils/app_snackbar.dart';
 import '../../utils/cpf_utils.dart';
 import '../../utils/horario_brasil.dart';
-import '../../core/theme/app_colors.dart';
 
 class EscolhaPagamentoScreen extends StatefulWidget {
   final Loja loja;
@@ -102,9 +98,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   bool _stripePix = false;
   int _tentativaApplePayDireto = 0;
   late Future<Map<String, dynamic>> _perfilPagamento;
-  final _campoCpfNoPagamento = GlobalKey<FormFieldState<String>>();
-  final _cpfNoPagamentoCtrl = TextEditingController();
-  bool _salvandoCpfNoPagamento = false;
+  bool _preenchendoDadosPagamento = false;
   int _montagemApplePay = 0;
   bool _applePayEnviado = false;
   bool _conexaoMercadoPagoPendente = false;
@@ -129,7 +123,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
 
   bool get carregandoPagamento =>
       _metodoPagamentoProcessando != null ||
-      _salvandoCpfNoPagamento ||
+      _preenchendoDadosPagamento ||
       _verificandoReserva ||
       _carregandoResumoIngresso ||
       _erroResumoIngresso ||
@@ -250,7 +244,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
   @override
   void dispose() {
     _timerReserva?.cancel();
-    _cpfNoPagamentoCtrl.dispose();
     _tempoReservaNotifier.dispose();
     super.dispose();
   }
@@ -630,61 +623,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       );
       return;
     }
-    final exigeDocumento =
-        mensagem.toLowerCase().contains('cpf') ||
-        mensagem.toLowerCase().contains('cnpj');
-    if (!exigeDocumento) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(mensagem), backgroundColor: Colors.red),
-      );
-      return;
-    }
-
-    await _solicitarCpfParaPix();
-  }
-
-  Future<void> _solicitarCpfParaPix({bool mostrarEndereco = false}) async {
-    await _solicitarCpfParaPagamento('Pix', mostrarEndereco: mostrarEndereco);
-  }
-
-  Future<void> _solicitarCpfParaPagamento(
-    String metodo, {
-    bool mostrarEndereco = false,
-  }) async {
-    final atualizar = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Complete seus dados'),
-        content: Text('Para prosseguir com $metodo, informe um CPF válido nos seus dados pessoais e tente novamente.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Agora não'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.amareloCerveja,
-              foregroundColor: Colors.black,
-            ),
-            icon: const Icon(Icons.badge_rounded),
-            label: const Text('Atualizar dados'),
-          ),
-        ],
-      ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensagem), backgroundColor: Colors.red),
     );
-    if (atualizar == true && mounted) {
-      await Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
-          builder: (_) => DadosPessoaisScreen(
-            abertaComoRota: true,
-            mostrarEndereco: mostrarEndereco,
-          ),
-        ),
-      );
-      _atualizarPerfilPagamento();
-    }
   }
 
   bool _temEnderecoCobrancaCompleto(Map<String, dynamic> perfil) {
@@ -700,357 +641,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           perfil['ufcliente'],
         ].every((campo) => (campo ?? '').toString().trim().isNotEmpty) &&
         cep.length == 8;
-  }
-
-  bool _temCpfValido(Map<String, dynamic> perfil) {
-    return CpfUtils.validar(perfil['nrcpfcliente']?.toString());
-  }
-
-  Future<bool> _garantirEnderecoParaCartao() async {
-    final perfil = await apiService.buscarMeuPerfil();
-    if (!mounted || _orientarCpfNoPagamento(perfil)) return false;
-    final temEndereco = _temEnderecoCobrancaCompleto(perfil);
-    final temCpf = _temCpfValido(perfil);
-    if (temEndereco && temCpf) {
-      return true;
-    }
-
-    final formKey = GlobalKey<FormState>();
-    final cepCtrl = TextEditingController(
-      text: (perfil['cepcliente'] ?? '').toString(),
-    );
-    final cpfCtrl = TextEditingController(
-      text: CpfUtils.formatar(perfil['nrcpfcliente']?.toString()),
-    );
-    final enderecoCtrl = TextEditingController(
-      text: (perfil['endcliente'] ?? '').toString(),
-    );
-    final numeroCtrl = TextEditingController(
-      text: (perfil['nrendcliente'] ?? '').toString(),
-    );
-    final complementoCtrl = TextEditingController(
-      text: (perfil['complcliente'] ?? '').toString(),
-    );
-    final bairroCtrl = TextEditingController(
-      text: (perfil['bairrocliente'] ?? '').toString(),
-    );
-    final cidadeCtrl = TextEditingController(
-      text: (perfil['cidadecliente'] ?? '').toString(),
-    );
-    final ufCtrl = TextEditingController(
-      text: (perfil['ufcliente'] ?? '').toString().toUpperCase(),
-    );
-    var consultandoCep = false;
-    String? ultimoCepConsultado;
-
-    Future<void> buscarCep(StateSetter setSheetState) async {
-      final cep = cepCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
-      if (cep.length != 8 || consultandoCep || cep == ultimoCepConsultado) {
-        return;
-      }
-
-      setSheetState(() => consultandoCep = true);
-      try {
-        final endereco = await CepService().buscar(cep);
-        if (!mounted) return;
-
-        setSheetState(() {
-          ultimoCepConsultado = cep;
-          if (endereco.logradouro.isNotEmpty) {
-            enderecoCtrl.text = endereco.logradouro;
-          }
-          if (endereco.bairro.isNotEmpty) {
-            bairroCtrl.text = endereco.bairro;
-          }
-          cidadeCtrl.text = endereco.cidade;
-          ufCtrl.text = endereco.uf;
-        });
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(e.toString().replaceFirst('Exception: ', '')),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      } finally {
-        if (mounted) {
-          setSheetState(() => consultandoCep = false);
-        }
-      }
-    }
-
-    final salvo = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        var salvando = false;
-        InputDecoration campo(String label, {IconData? icone}) =>
-            InputDecoration(
-              labelText: label,
-              prefixIcon: icone == null ? null : Icon(icone),
-              border: const OutlineInputBorder(),
-            );
-
-        return StatefulBuilder(
-          builder: (context, setSheetState) => SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                20 + MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Endereço para pagamento com cartão',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        temCpf
-                            ? 'Para prosseguir com cartão, informe seu endereço. Esses dados ficam salvos para as próximas compras com cartão.'
-                            : temEndereco
-                                ? 'Para prosseguir com cartão, informe um CPF válido. Esses dados ficam salvos para as próximas compras com cartão.'
-                                : 'Para prosseguir com cartão, informe um CPF válido e seu endereço. Esses dados ficam salvos para as próximas compras com cartão.',
-                      ),
-                      const SizedBox(height: 18),
-                      TextFormField(
-                        controller: cpfCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: campo('CPF', icone: Icons.badge_outlined),
-                        onChanged: (value) {
-                          final formatado = CpfUtils.formatar(value);
-                          if (formatado != value) {
-                            cpfCtrl.value = TextEditingValue(
-                              text: formatado,
-                              selection: TextSelection.collapsed(
-                                offset: formatado.length,
-                              ),
-                            );
-                          }
-                        },
-                        validator: (value) => CpfUtils.validar(value)
-                            ? null
-                            : 'Informe um CPF válido',
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: cepCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: campo('CEP', icone: Icons.pin_drop_outlined)
-                            .copyWith(
-                              suffixIcon: consultandoCep
-                                  ? const Padding(
-                                      padding: EdgeInsets.all(12),
-                                      child: SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      ),
-                                    )
-                                  : IconButton(
-                                      tooltip: 'Buscar CEP',
-                                      onPressed: () => buscarCep(setSheetState),
-                                      icon: const Icon(Icons.search_rounded),
-                                    ),
-                            ),
-                        onChanged: (value) {
-                          final cep = value.replaceAll(RegExp(r'[^0-9]'), '');
-                          if (cep != ultimoCepConsultado) {
-                            ultimoCepConsultado = null;
-                          }
-                          if (cep.length == 8) buscarCep(setSheetState);
-                        },
-                        onFieldSubmitted: (_) => buscarCep(setSheetState),
-                        validator: (value) =>
-                            value?.replaceAll(RegExp(r'[^0-9]'), '').length == 8
-                            ? null
-                            : 'Informe um CEP válido',
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: enderecoCtrl,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: campo(
-                          'Logradouro',
-                          icone: Icons.signpost_outlined,
-                        ),
-                        validator: (value) => (value ?? '').trim().isEmpty
-                            ? 'Informe o logradouro'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: numeroCtrl,
-                              decoration: campo('Número'),
-                              validator: (value) => (value ?? '').trim().isEmpty
-                                  ? 'Informe o número'
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            flex: 2,
-                            child: TextFormField(
-                              controller: complementoCtrl,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: campo('Complemento (opcional)'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: bairroCtrl,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: campo('Bairro'),
-                        validator: (value) => (value ?? '').trim().isEmpty
-                            ? 'Informe o bairro'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: TextFormField(
-                              controller: cidadeCtrl,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: campo('Cidade'),
-                              validator: (value) => (value ?? '').trim().isEmpty
-                                  ? 'Informe a cidade'
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: ufCtrl,
-                              maxLength: 2,
-                              textCapitalization: TextCapitalization.characters,
-                              decoration: campo('UF').copyWith(counterText: ''),
-                              validator: (value) =>
-                                  (value ?? '').trim().length == 2
-                                  ? null
-                                  : 'UF inválida',
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextButton(
-                              onPressed: salvando
-                                  ? null
-                                  : () => Navigator.pop(sheetContext, false),
-                              child: const Text('Agora não'),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
-                            child: FilledButton.icon(
-                              onPressed: salvando
-                                  ? null
-                                  : () async {
-                                      if (!formKey.currentState!.validate()) {
-                                        return;
-                                      }
-                                      setSheetState(() => salvando = true);
-                                      try {
-                                        await apiService.atualizarMeuPerfil(
-                                          nome: (perfil['nmcliente'] ?? '')
-                                              .toString(),
-                                          telefone:
-                                              (perfil['nrtelcliente'] ?? '')
-                                                  .toString(),
-                                          cpf: CpfUtils.somenteNumeros(
-                                            cpfCtrl.text,
-                                          ),
-                                          endereco: enderecoCtrl.text,
-                                          numero: numeroCtrl.text,
-                                          complemento: complementoCtrl.text,
-                                          bairro: bairroCtrl.text,
-                                          cep: cepCtrl.text.replaceAll(
-                                            RegExp(r'[^0-9]'),
-                                            '',
-                                          ),
-                                          cidade: cidadeCtrl.text,
-                                          uf: ufCtrl.text,
-                                        );
-                                        if (context.mounted) {
-                                          Navigator.pop(sheetContext, true);
-                                        }
-                                      } catch (e) {
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                apiService.mensagemErroAmigavel(
-                                                  e,
-                                                ),
-                                              ),
-                                              backgroundColor: Colors.red,
-                                            ),
-                                          );
-                                        }
-                                      } finally {
-                                        if (context.mounted) {
-                                          setSheetState(() => salvando = false);
-                                        }
-                                      }
-                                    },
-                              icon: salvando
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(Icons.save_outlined),
-                              label: const Text('Salvar e continuar'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-
-    cepCtrl.dispose();
-    enderecoCtrl.dispose();
-    numeroCtrl.dispose();
-    complementoCtrl.dispose();
-    bairroCtrl.dispose();
-    cidadeCtrl.dispose();
-    ufCtrl.dispose();
-    return salvo == true;
   }
 
   Future<void> _pagarNaEntrega() async {
@@ -1432,7 +1022,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       Future<bool> Function(Map<String, dynamic>) confirmar,
     ) criarFormulario,
   }) async {
-    if (!mounted || _reservaExpirada || _orientarCpfNoPagamento(perfil)) return;
+    if (!mounted || _reservaExpirada) return;
     if (perfil.isEmpty) {
       throw Exception('Não foi possível carregar seu cadastro. Tente novamente.');
     }
@@ -1909,17 +1499,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
     setState(() => _metodoPagamentoProcessando = 'PIX');
     try {
-      final perfil = await apiService.buscarMeuPerfil();
-      if (!mounted || _orientarCpfNoPagamento(perfil)) return;
-      if (!_temCpfValido(perfil)) {
-        final cpfSalvo = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => PixCpfScreen(loja: widget.loja, apiService: apiService),
-          ),
-        );
-        if (cpfSalvo != true || !mounted || _reservaExpirada) return;
-        _atualizarPerfilPagamento();
-      }
+      if (await _garantirDadosPagamento(DadosParaPagamento.pix) == null) return;
       // A escolha do parceiro pode ter acabado de ser alterada. Atualizamos
       // antes de criar a cobrança para nunca abrir o checkout anterior por
       // causa da consulta assíncrona iniciada no carregamento da tela.
@@ -2111,17 +1691,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (clienteId == null || clienteId == 0) throw Exception('Cliente não identificado.');
       final publicKey = _mercadoPagoPublicKey;
       if (publicKey == null || publicKey.isEmpty) throw Exception('Chave do Mercado Pago indisponível.');
-      var perfil = await apiService.buscarMeuPerfil();
-      if (!mounted || _orientarCpfNoPagamento(perfil)) return;
-      if (!_temCpfValido(perfil)) {
-        await _solicitarCpfParaPagamento('Apple Pay');
-        return;
-      }
-      if (!enderecoApplePayCompleto(perfil)) {
-        final completo = await _completarEnderecoApplePay(perfil);
-        if (!mounted || completo == null) return;
-        perfil = completo;
-      }
+      final perfil = await _garantirDadosPagamento(DadosParaPagamento.applePay);
+      if (perfil == null) return;
       final entrega = entregaSelecionada ? await _enderecoEntregaDoPerfil() : null;
       if (entregaSelecionada && entrega == null) return;
       final valorConfirmado = widget.reservaIngressoId != null
@@ -2175,15 +1746,33 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     }
   }
 
-  Future<Map<String, dynamic>?> _completarEnderecoApplePay(
-    Map<String, dynamic> perfil,
-  ) async {
-    final completo = await completarEnderecoApplePay(
-      context: context,
-      perfil: perfil,
-      apiService: apiService,
-    );
+  Future<Map<String, dynamic>?> _garantirDadosPagamento(
+    DadosParaPagamento metodo, {
+    Map<String, dynamic>? perfil,
+  }) async {
+    final atual = perfil ?? await apiService.buscarMeuPerfil();
+    if (!mounted || _reservaExpirada || _preenchendoDadosPagamento) return null;
+    if (atual.isEmpty) {
+      throw Exception('Não foi possível carregar seu cadastro. Tente novamente.');
+    }
+    if (dadosPagamentoCompletos(atual, metodo)) return atual;
+
+    setState(() => _preenchendoDadosPagamento = true);
+    final Map<String, dynamic>? completo;
+    try {
+      completo = await completarDadosPagamento(
+        context: context,
+        perfil: atual,
+        apiService: apiService,
+        metodo: metodo,
+      );
+    } finally {
+      if (mounted) setState(() => _preenchendoDadosPagamento = false);
+    }
     if (!mounted || completo == null) return null;
+    if (!dadosPagamentoCompletos(completo, metodo)) {
+      throw Exception('Confira os dados do seu cadastro e tente novamente.');
+    }
     setState(() {
       _perfilPagamento = Future.value(completo);
       if (entregaDisponivel) {
@@ -2191,127 +1780,16 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         _erroEndereco = false;
       }
     });
-    return completo;
+    return _reservaExpirada ? null : completo;
   }
 
   void _atualizarPerfilPagamento() {
     if (!mounted) return;
-    _cpfNoPagamentoCtrl.clear();
     final perfil = _consultarPerfilPagamento();
     setState(() {
       _perfilPagamento = perfil;
     });
   }
-
-  bool _faltaCpfNoCadastro(Map<String, dynamic> perfil) =>
-      perfil.isNotEmpty &&
-      (perfil['nrcpfcliente']?.toString().trim().isEmpty ?? true);
-
-  bool _orientarCpfNoPagamento(Map<String, dynamic> perfil) {
-    if (!_faltaCpfNoCadastro(perfil)) return false;
-
-    final campo = _campoCpfNoPagamento.currentContext;
-    if (campo == null) {
-      setState(() => _perfilPagamento = Future.value(perfil));
-    } else {
-      _campoCpfNoPagamento.currentState?.validate();
-      unawaited(
-        Scrollable.ensureVisible(
-          campo,
-          duration: const Duration(milliseconds: 200),
-          alignment: 0.5,
-        ),
-      );
-    }
-    AppSnackBar.aviso(context, 'Informe um CPF válido para prosseguir');
-    return true;
-  }
-
-  Future<void> _prosseguirComCpf(
-    Future<void> Function() acao, {
-    bool cpfOpcional = false,
-  }) async {
-    if (carregandoPagamento) return;
-    final perfil = await _perfilPagamento;
-    if (!mounted || carregandoPagamento) return;
-    if (!cpfOpcional || _cpfNoPagamentoCtrl.text.isNotEmpty) {
-      final preparacao = _prepararCpfNoPagamento(perfil);
-      if (preparacao == null || !await preparacao) return;
-    }
-    if (mounted && !carregandoPagamento) await acao();
-  }
-
-  Future<bool>? _prepararCpfNoPagamento(Map<String, dynamic> perfil) {
-    if (!mounted || carregandoPagamento) return null;
-    if (!_faltaCpfNoCadastro(perfil)) return Future.value(true);
-    final cpf = CpfUtils.somenteNumeros(_cpfNoPagamentoCtrl.text);
-    if (!CpfUtils.validar(cpf)) {
-      _orientarCpfNoPagamento(perfil);
-      return null;
-    }
-    return _salvarCpfNoPagamento(perfil, cpf);
-  }
-
-  Future<bool> _salvarCpfNoPagamento(
-    Map<String, dynamic> perfil,
-    String cpf,
-  ) async {
-    FocusScope.of(context).unfocus();
-    setState(() => _salvandoCpfNoPagamento = true);
-    try {
-      final cpfSalvo = await apiService.preencherCpfDoCadastro(cpf);
-      if (!mounted) return false;
-      setState(() {
-        _perfilPagamento = Future.value({...perfil, 'nrcpfcliente': cpfSalvo});
-      });
-      return true;
-    } catch (erro) {
-      if (mounted) {
-        AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
-      }
-      return false;
-    } finally {
-      if (mounted) setState(() => _salvandoCpfNoPagamento = false);
-    }
-  }
-
-  Widget _formularioCpfNoPagamento() => FutureBuilder<Map<String, dynamic>>(
-    future: _perfilPagamento,
-    builder: (context, snapshot) {
-      final perfil = snapshot.data;
-      if (snapshot.connectionState != ConnectionState.done ||
-          perfil == null ||
-          !_faltaCpfNoCadastro(perfil)) {
-        return const SizedBox.shrink();
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: 12),
-          const Text('Informe o CPF e escolha como pagar'),
-          const SizedBox(height: 8),
-          TextFormField(
-            key: _campoCpfNoPagamento,
-            controller: _cpfNoPagamentoCtrl,
-            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
-            enabled: !carregandoPagamento,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(11),
-            ],
-            decoration: const InputDecoration(
-              labelText: 'CPF',
-              border: OutlineInputBorder(),
-            ),
-            validator: (cpf) =>
-                CpfUtils.validar(cpf) ? null : 'Informe um CPF válido',
-          ),
-        ],
-      );
-    },
-  );
 
   Future<Map<String, dynamic>> _enviarApplePay({
     required int clienteId,
@@ -2357,11 +1835,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     setState(() => _metodoPagamentoProcessando = 'APPLE_PAY');
     try {
       final perfil = await _perfilPagamento;
-      if (!_temCpfValido(perfil)) {
-        throw const ApplePayNaoEnviado('Informe um CPF válido para prosseguir');
-      }
-      if (!enderecoApplePayCompleto(perfil)) {
-        throw const ApplePayNaoEnviado('Complete o endereço para usar Apple Pay.');
+      if (!dadosPagamentoCompletos(perfil, DadosParaPagamento.applePay)) {
+        throw const ApplePayNaoEnviado('Complete seus dados para usar Apple Pay.');
       }
       await _carregarProvedorPagamento(obrigatorio: true);
       await _validarProvedorDoResumo();
@@ -2432,8 +1907,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       future: _perfilPagamento,
       builder: (context, snapshot) {
         final perfil = snapshot.data ?? const <String, dynamic>{};
-        if (snapshot.connectionState != ConnectionState.done &&
-            (perfil.isEmpty || _cpfNoPagamentoCtrl.text.isEmpty)) {
+        if (snapshot.connectionState != ConnectionState.done && perfil.isEmpty) {
           return const Center(child: Text('Preparando Apple Pay…'));
         }
         if (perfil.isEmpty) {
@@ -2442,11 +1916,22 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
             child: const Text('Carregar Apple Pay'),
           );
         }
-        if (!enderecoApplePayCompleto(perfil)) {
+        if (!dadosPagamentoCompletos(perfil, DadosParaPagamento.applePay)) {
           return _botaoApplePayPadrao(
             onPressed: carregandoPagamento
                 ? null
-                : () => _completarEnderecoApplePay(perfil),
+                : () async {
+                    try {
+                      await _garantirDadosPagamento(
+                        DadosParaPagamento.applePay,
+                        perfil: perfil,
+                      );
+                    } catch (erro) {
+                      if (context.mounted) {
+                        AppSnackBar.erro(context, apiService.mensagemErroAmigavel(erro));
+                      }
+                    }
+                  },
           );
         }
         final mercadoPago = _podeUsarApplePay(_valorApplePay);
@@ -2455,12 +1940,12 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
           children: [
             if (mercadoPago)
               if (kIsWeb)
-                _botaoApplePayWeb(perfil)
+                _botaoApplePayWeb()
               else
                 _botaoApplePayPadrao(
                   onPressed: carregandoPagamento
                       ? null
-                      : () => _prosseguirComCpf(_abrirApplePay),
+                      : _abrirApplePay,
                 ),
             if (_mostrarStripeApplePay)
               _botaoStripeApplePay()
@@ -2486,16 +1971,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
     );
   }
 
-  Widget _botaoApplePayWeb(Map<String, dynamic> perfil) {
-    final faltaCpf = _faltaCpfNoCadastro(perfil);
-    if (!faltaCpf && !_temCpfValido(perfil)) {
-      return TextButton(
-        onPressed: carregandoPagamento
-            ? null
-            : () => _solicitarCpfParaPagamento('Apple Pay'),
-        child: const Text('Atualizar CPF para usar Apple Pay'),
-      );
-    }
+  Widget _botaoApplePayWeb() {
     final valor = _valorApplePay;
     final publicKey = _mercadoPagoPublicKey!;
     return ApplePayCheckoutScreen(
@@ -2506,8 +1982,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       certificateId: AppConfig.applePayCertificateId,
       domainName: Uri.base.host,
       desabilitado: carregandoPagamento || _applePayEnviado,
-      prepararPagamento:
-          faltaCpf ? () => _prepararCpfNoPagamento(perfil) : null,
       aoReiniciar: (mensagem) {
         if (mensagem.isNotEmpty && mensagem != 'Pagamento cancelado.') {
           AppSnackBar.aviso(context, mensagem);
@@ -2550,6 +2024,8 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
       if (_usaStripe) {
         throw Exception('Cartão de crédito indisponível para esta compra.');
       }
+      if (await _garantirDadosPagamento(DadosParaPagamento.cartao) == null) return;
+
       if (_usaMercadoPago) {
         final entrega = entregaSelecionada
             ? await _enderecoEntregaDoPerfil()
@@ -2563,7 +2039,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
         return;
       }
 
-      if (!await _garantirEnderecoParaCartao()) return;
       final entrega = entregaSelecionada
           ? await _enderecoEntregaDoPerfil()
           : null;
@@ -3062,10 +2537,7 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             child: OutlinedButton.icon(
                               onPressed: carregandoPagamento
                                   ? null
-                                  : () => _prosseguirComCpf(
-                                      _pagarNaEntrega,
-                                      cpfOpcional: true,
-                                    ),
+                                  : _pagarNaEntrega,
                               icon: _metodoPagamentoProcessando == 'ENTREGA'
                                   ? const SizedBox(
                                       width: 20,
@@ -3101,8 +2573,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           child: ElevatedButton.icon(
                             onPressed: carregandoPagamento || _pixIngressoIndisponivel
                                 ? null
-                                : () => _prosseguirComCpf(abrirPix),
-                            icon: _metodoPagamentoProcessando == 'PIX'
+                                : abrirPix,
+                            icon: _metodoPagamentoProcessando == 'PIX' &&
+                                    !_preenchendoDadosPagamento
                                 ? const SizedBox(
                                     width: 20,
                                     height: 20,
@@ -3146,8 +2619,9 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                           child: ElevatedButton.icon(
                             onPressed: carregandoPagamento
                                 ? null
-                                : () => _prosseguirComCpf(abrirAsaas),
-                            icon: _metodoPagamentoProcessando == 'CARTAO'
+                                : abrirAsaas,
+                            icon: _metodoPagamentoProcessando == 'CARTAO' &&
+                                    !_preenchendoDadosPagamento
                                 ? const SizedBox(
                                     width: 20,
                                     height: 20,
@@ -3190,7 +2664,6 @@ class _EscolhaPagamentoScreenState extends State<EscolhaPagamentoScreen> {
                             'Nenhum meio de pagamento disponível para esta compra.',
                             textAlign: TextAlign.center,
                           ),
-                        _formularioCpfNoPagamento(),
                       ],
                     ),
                   ),

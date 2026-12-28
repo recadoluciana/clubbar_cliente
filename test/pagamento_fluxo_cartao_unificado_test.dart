@@ -12,7 +12,7 @@ import 'package:mercadopago_sdk_flutter/mercadopago_sdk_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Pix de ingresso usa o CPF salvo na tela de pagamento', (tester) async {
+  testWidgets('Pix de ingresso usa o CPF salvo na cortina de pagamento', (tester) async {
     tester.view.physicalSize = const Size(500, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -51,6 +51,7 @@ void main() {
         totalProdutos: 0, totalIngressos: 10, reservaIngressoId: 123,
       )));
       await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextFormField, 'CPF'), findsNothing);
       await tester.tap(find.text('Pix'));
       await tester.pumpAndSettle();
       expect(gerouPix, isFalse);
@@ -58,7 +59,7 @@ void main() {
       await tester.enterText(campoCpf, '52998224725');
       expect(perfil['nrcpfcliente'], isEmpty);
       expect(gerouPix, isFalse);
-      await tester.tap(find.text('Pix'));
+      await tester.tap(find.text('Salvar e continuar'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
@@ -88,7 +89,18 @@ void main() {
         if (path.endsWith('/provedor')) {
           dados = {'provedor_pagamento': 'MERCADO_PAGO', 'mercado_pago_public_key': 'TEST-chave'};
         } else if (path == '/clientes/me') {
-          dados = {'nmcliente': 'Cliente Teste', 'emailcliente': 'teste@example.com', 'nrcpfcliente': '52998224725'};
+          dados = {
+            'nmcliente': 'Cliente Teste',
+            'emailcliente': 'teste@example.com',
+            'nrcpfcliente': '52998224725',
+            'nrtelcliente': '11999990000',
+            'endcliente': 'Rua Teste',
+            'nrendcliente': '42',
+            'bairrocliente': 'Centro',
+            'cepcliente': '12345678',
+            'cidadecliente': 'São Paulo',
+            'ufcliente': 'SP',
+          };
         } else if (path.contains('cartoes-globais')) {
           dados = {'cards': [], 'public_key': 'TEST-chave-central'};
         } else if (path.contains('cotacao-mercado-pago')) {
