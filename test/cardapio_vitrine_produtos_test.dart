@@ -28,7 +28,18 @@ void main() {
         if (path.endsWith('/cardapio-publicado')) {
           resposta = {'cardapio_id': 10, 'vendas_habilitadas': true, 'categorias': [
             {'categoria_id': 1, 'nmcategoria': 'Bebidas', 'itens': [
-              {'produto_id': 101, 'cardapioitem_id': 11, 'categoria_id': 1, 'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Suco de laranja', 'dsproduto': 'Suco feito com laranjas', 'sitproduto': 'ATIVO', 'vrprecoprod': 12.0},
+              {
+                'produto_id': 101,
+                'cardapioitem_id': 11,
+                'categoria_id': 1,
+                'loja_id': 8,
+                'organizacao_id': 6,
+                'nmproduto': 'Suco de laranja',
+                'dsproduto': 'Suco feito com laranjas',
+                'sitproduto': 'ATIVO',
+                'vrprecoprod': 12.0,
+                'urlfotoproduto': 'https://example.invalid/suco.png',
+              },
               {'produto_id': 102, 'cardapioitem_id': 12, 'categoria_id': 1, 'loja_id': 8, 'organizacao_id': 6, 'nmproduto': 'Água mineral', 'dsproduto': 'Sem gás', 'sitproduto': 'ATIVO', 'vrprecoprod': 8.0},
             ]},
           ]};
@@ -56,6 +67,14 @@ void main() {
         expect(find.text('Sem gás'), findsOneWidget);
         expect(find.text(ValueFormatters.moeda(12)), findsOneWidget);
         expect(find.text(ValueFormatters.moeda(8)), findsOneWidget);
+        final foto = tester.widget<Image>(
+          find.byWidgetPredicate(
+            (widget) => widget is Image &&
+                widget.image is NetworkImage &&
+                (widget.image as NetworkImage).url.endsWith('/suco.png'),
+          ),
+        );
+        expect(foto.fit, BoxFit.contain);
         expect(find.widgetWithText(ElevatedButton, 'Comprar'), findsNWidgets(2));
         await tester.tap(find.byTooltip('Aumentar quantidade').first);
         await tester.pump();

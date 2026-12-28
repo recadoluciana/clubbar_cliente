@@ -114,6 +114,18 @@ class _DescricaoExpansivelState extends State<_DescricaoExpansivel> {
 }
 
 class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
+  static const _fundoCardapio = Color(0xFFFAF7F1);
+  static const _fundoFoto = Color(0xFFF5F1EA);
+  static const _bordaCardapio = Color(0xFFE5DED4);
+  static const _textoCardapio = Color(0xFF211B15);
+  static const _textoSecundarioCardapio = Color(0xFF655D53);
+  static const _douradoCardapio = Color(0xFFFFCB4F);
+
+  static const _formatoCard = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(18)),
+    side: BorderSide(color: _bordaCardapio),
+  );
+
   final apiService = ApiService();
   final authStorage = AuthStorage();
   final _mensagensCardapio = GlobalKey<ScaffoldMessengerState>();
@@ -854,9 +866,18 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     final texto = _validadeQrCode(campanha, cortesia: cortesia);
     if (texto.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Center(child: Text(texto, textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 10, color: Colors.black))),
+      padding: const EdgeInsets.only(top: 7),
+      child: Center(
+        child: Text(
+          texto,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 11,
+            height: 1.25,
+            color: _textoSecundarioCardapio,
+          ),
+        ),
+      ),
     );
   }
 
@@ -900,8 +921,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         final fotoProduto = produto?.urlfotoproduto;
         final url = '${campanha['urlimagem'] ?? fotoProduto ?? ''}'.trim();
         return Material(
-          color: Colors.white, elevation: 2, clipBehavior: Clip.antiAlias,
-          borderRadius: BorderRadius.circular(16),
+          color: Colors.white, clipBehavior: Clip.antiAlias,
+          shape: _formatoCard,
           child: InkWell(
             onTap: () => setState(() => _campanhaSelecionada = campanha),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -914,10 +935,24 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(
-                    nome.isEmpty ? (_emIngles ? 'Promotion' : 'Promoção') : nome,
-                    maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.bold),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          nome.isEmpty ? (_emIngles ? 'Promotion' : 'Promoção') : nome,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.2,
+                            fontWeight: FontWeight.w700,
+                            color: _textoCardapio,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(Icons.chevron_right_rounded, size: 18, color: Colors.green.shade800),
+                    ],
                   ),
                 ]),
               ),
@@ -961,25 +996,40 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
 
     return Material(
       color: Colors.white,
-      elevation: 2,
       clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(16),
+      shape: _formatoCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           InkWell(
             onTap: () => _abrirDetalhesProduto(produto),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: imagem == null || imagem.isEmpty
-                  ? ColoredBox(color: Colors.grey.shade100,
-                      child: const Icon(Icons.fastfood_outlined, size: 48))
-                  : Image.network(imagem, fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => ColoredBox(
-                        color: Colors.grey.shade100,
-                        child: const Icon(Icons.image_not_supported_outlined, size: 48),
-                      )),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(7, 7, 7, 0),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AspectRatio(
+                  aspectRatio: 1.1,
+                  child: ColoredBox(
+                    color: _fundoFoto,
+                    child: imagem == null || imagem.isEmpty
+                        ? const Icon(
+                            Icons.fastfood_outlined,
+                            size: 36,
+                            color: _textoSecundarioCardapio,
+                          )
+                        : Image.network(
+                            imagem,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.image_not_supported_outlined,
+                              size: 36,
+                              color: _textoSecundarioCardapio,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
             ),
           ),
           Padding(
@@ -988,13 +1038,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_nomeProduto(produto), maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(
+                  _nomeProduto(produto),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: _textoCardapio,
+                  ),
+                ),
                 if (descricao.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(descricao, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, height: 1.2, color: Colors.grey.shade700)),
+                      style: const TextStyle(fontSize: 12, height: 1.25, color: _textoSecundarioCardapio)),
                 ],
                 const SizedBox(height: 8),
                 if (cortesia) ...[
@@ -1023,17 +1081,55 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                   _rodapeQrCode(campanha, cortesia: true),
                 ] else ...[
-                  Row(children: [
-                    Expanded(child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(ValueFormatters.moeda(produto.vrprecoprod),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                    )),
-                    _controleQuantidadeProduto(produto, compacto: true),
-                  ]),
-                  const SizedBox(height: 6),
-                  SizedBox(width: double.infinity, child: _botaoAdicionarProduto(produto, precoNormal: true)),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const tamanhoPreco = 17.0;
+                      final preco = Text(
+                        ValueFormatters.moeda(produto.vrprecoprod),
+                        style: const TextStyle(
+                          fontSize: tamanhoPreco,
+                          fontWeight: FontWeight.w800,
+                          color: _textoCardapio,
+                        ),
+                      );
+                      final quantidade = _controleQuantidadeProduto(
+                        produto,
+                        compacto: true,
+                        fundo: _fundoFoto,
+                      );
+                      final escala = MediaQuery.textScalerOf(context);
+                      final larguraMinimaEmLinha =
+                          150 * escala.scale(tamanhoPreco) / tamanhoPreco;
+                      if (constraints.maxWidth < larguraMinimaEmLinha) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [preco, const SizedBox(height: 4), quantidade],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: preco,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          quantidade,
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 7),
+                  SizedBox(
+                    width: double.infinity,
+                    child: _botaoAdicionarProduto(
+                      produto,
+                      precoNormal: true,
+                      vitrine: true,
+                    ),
+                  ),
                   _rodapeQrCode(null),
                 ],
               ],
@@ -1061,8 +1157,8 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         });
       },
       decoration: InputDecoration(
-        hintText: 'produto, categoria, descrição',
-        hintStyle: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+        hintText: _emIngles ? 'Search menu' : 'Buscar no cardápio',
+        hintStyle: const TextStyle(fontSize: 14, color: _textoSecundarioCardapio),
         prefixIcon: const Icon(Icons.search_rounded, size: 22),
         suffixIcon: termoBusca.trim().isEmpty
             ? null
@@ -1087,7 +1183,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+          borderSide: const BorderSide(color: _bordaCardapio),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -1114,7 +1210,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       if (contexto != null) {
         Scrollable.ensureVisible(
           contexto,
-          alignment: 0.0,
+          alignment: 0.5,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
         );
@@ -1209,67 +1305,61 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         : !_categoriaOfertasSelecionada &&
               categoriaSelecionadaId == categoria.id;
 
+    final corDestaque = ofertas ? Colors.green.shade800 : _douradoCardapio;
+    final texto = ofertas && selecionada ? Colors.white : _textoCardapio;
+    final forma = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(color: selecionada ? corDestaque : _bordaCardapio),
+    );
+
     return Padding(
       key: ofertas
           ? _chaveOfertas
           : _chavesCategorias.putIfAbsent(categoria.id, GlobalKey.new),
-      padding: const EdgeInsets.only(right: 7),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(13),
-        onTap: () => _selecionarCategoria(categoria, ofertas: ofertas),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: 52 + MediaQuery.textScalerOf(context).scale(12),
-          constraints: const BoxConstraints(minWidth: 62),
-          decoration: BoxDecoration(
-            color: selecionada
-                ? (ofertas ? Colors.green.shade700 : Colors.amber)
-                : Colors.white,
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: selecionada
-                  ? (ofertas ? Colors.green.shade700 : Colors.amber)
-                  : Colors.grey.shade300,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+      padding: const EdgeInsets.only(right: 8),
+      child: Semantics(
+        button: true,
+        selected: selecionada,
+        child: Material(
+          color: selecionada ? corDestaque : Colors.white,
+          shape: forma,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _selecionarCategoria(categoria, ofertas: ofertas),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      ofertas
+                          ? Icons.card_giftcard_outlined
+                          : CategoriaIconUtils.porCategoria(
+                              categoria.nome,
+                              categoria.icone,
+                            ),
+                      color: selecionada
+                          ? texto
+                          : ofertas
+                          ? corDestaque
+                          : CategoriaIconUtils.corPorNome(categoria.nome),
+                      size: 17,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _nomeCategoria(categoria, ofertas: ofertas),
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: texto,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  ofertas
-                      ? Icons.card_giftcard
-                      : CategoriaIconUtils.porCategoria(
-                          categoria.nome,
-                          categoria.icone,
-                        ),
-                  color: ofertas
-                      ? (selecionada ? Colors.white : Colors.green.shade700)
-                      : CategoriaIconUtils.corPorNome(categoria.nome),
-                  size: 18,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  _nomeCategoria(categoria, ofertas: ofertas),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.15,
-                    fontWeight: FontWeight.w700,
-                    color: ofertas && selecionada ? Colors.white : Colors.black87,
-                  ),
-                ),
-              ],
             ),
           ),
         ),
@@ -1365,7 +1455,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
         return Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            border: Border(top: BorderSide(color: Colors.grey.shade200)),
+            border: const Border(top: BorderSide(color: _bordaCardapio)),
           ),
           child: SafeArea(
             top: false,
@@ -1374,10 +1464,18 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.blue.shade700,
+                  backgroundColor: _textoCardapio,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.grey.shade300,
-                  disabledForegroundColor: Colors.grey.shade700,
+                  disabledBackgroundColor: _fundoFoto,
+                  disabledForegroundColor: _textoSecundarioCardapio,
+                  minimumSize: const Size.fromHeight(44),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
                 onPressed: quantidade <= 0
                     ? null
@@ -1395,7 +1493,10 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                           if (mounted) await carregarQuantidadeCarrinho();
                         }
                       },
-                icon: const Icon(Icons.receipt_long_outlined),
+                icon: Icon(
+                  Icons.receipt_long_outlined,
+                  color: quantidade > 0 ? _douradoCardapio : null,
+                ),
                 label: Text(
                   quantidade > 0 ? 'Minha compra ($quantidade)' : 'Minha compra',
                 ),
@@ -1414,7 +1515,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     return ScaffoldMessenger(
       key: _mensagensCardapio,
       child: Scaffold(
-      backgroundColor: const Color(0xFFF6F6F6),
+      backgroundColor: _fundoCardapio,
 
       appBar: ClubbarAppBar(
         titulo: widget.loja.nome,
@@ -1532,7 +1633,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Row(
                     children: [
                       Expanded(child: _campoPesquisa()),
@@ -1540,10 +1641,12 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                       IconButton.outlined(
                         tooltip: 'Ver todas as categorias',
                         onPressed: categorias.isEmpty ? null : _abrirCategorias,
-                        icon: const Icon(Icons.list_rounded),
+                        icon: const Icon(Icons.grid_view_rounded, size: 20),
                         style: IconButton.styleFrom(
                           backgroundColor: Colors.white,
-                          side: BorderSide(color: Colors.grey.shade300),
+                          foregroundColor: _textoCardapio,
+                          minimumSize: const Size(46, 46),
+                          side: const BorderSide(color: _bordaCardapio),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -1553,29 +1656,21 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                   ),
                 ),
 
-                if (termoBusca.trim().isEmpty) Padding(
-                  padding: const EdgeInsets.only(
-                    left: 20,
-                    right: 20,
-                    bottom: 12,
-                  ),
-                  child: SizedBox(
-                    height: 60 + MediaQuery.textScalerOf(context).scale(12),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          if (produtos.any(_temOfertaDisponivel))
-                            _chipCategoria(
-                              Categoria(id: 0, nome: 'Promoções/Cortesias'),
-                              ofertas: true,
-                            ),
-                          ...categorias.map(_chipCategoria),
-                        ],
-                      ),
+                if (termoBusca.trim().isEmpty)
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 8, 10),
+                    child: Row(
+                      children: [
+                        if (produtos.any(_temOfertaDisponivel))
+                          _chipCategoria(
+                            Categoria(id: 0, nome: 'Promoções/Cortesias'),
+                            ofertas: true,
+                          ),
+                        ...categorias.map(_chipCategoria),
+                      ],
                     ),
                   ),
-                ),
 
                 Expanded(
                   child: RefreshIndicator(
@@ -1886,8 +1981,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        elevation: 2,
+        shape: _formatoCard,
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2360,6 +2454,7 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
     bool precoNormal = false,
     bool compraPromocaoSelecionada = false,
     bool estiloCampanha = false,
+    bool vitrine = false,
     Map<int, int>? quantidades,
     int? campanhaId,
     int? grupoItemId,
@@ -2381,12 +2476,16 @@ class _ProdutosLojaScreenState extends State<ProdutosLojaScreen> {
                 quantidadesParaResetar: quantidades,
               );
     final estilo = _estiloBotaoProduto(
-      fundo: promocao || estiloCampanha ? Colors.green.shade700 : const Color(0xFFFFD166),
+      fundo: promocao || estiloCampanha
+          ? Colors.green.shade700
+          : (vitrine ? _douradoCardapio : const Color(0xFFFFD166)),
       texto: promocao || estiloCampanha ? Colors.white : Colors.black,
-      tamanhoFonte: 11,
+      tamanhoFonte: vitrine ? 13 : 11,
     );
-    return SizedBox(
-      height: 34,
+    return ConstrainedBox(
+      constraints: vitrine
+          ? const BoxConstraints(minHeight: 44)
+          : const BoxConstraints.tightFor(height: 34),
       child: compraPromocaoSelecionada || estiloCampanha ? ElevatedButton(
         onPressed: comprar,
         style: estilo,
