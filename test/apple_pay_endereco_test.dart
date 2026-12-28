@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:clubbar_cliente/config/app_config.dart';
@@ -19,7 +20,7 @@ void main() {
     'complcliente': 'Apto 1',
     'bairrocliente': 'Centro',
     'cepcliente': '12345678',
-    'cidadecliente': 'Cidade',
+    'cidadecliente': 'Três Pontas',
     'ufcliente': 'SP',
   };
 
@@ -53,7 +54,7 @@ void main() {
     }
   });
 
-  for (final pendente in ['bairrocliente', 'cepcliente', null]) {
+  for (final pendente in ['bairrocliente', 'cepcliente', 'todos', null]) {
     testWidgets(
       'Apple Pay usa o endereço salvo antes de autorizar: pendente=$pendente',
       (tester) async {
@@ -77,7 +78,10 @@ void main() {
           'emailcliente': 'teste@example.com',
           'nrcpfcliente': '52998224725',
           'nrtelcliente': '11999990000',
-          if (pendente != null) pendente: '',
+          if (pendente == 'todos')
+            for (final campo in enderecoCompleto.keys)
+              if (campo != 'complcliente') campo: '',
+          if (pendente != null && pendente != 'todos') pendente: '',
         };
         var salvamentos = 0;
         var autorizacoes = 0;
@@ -105,14 +109,28 @@ void main() {
           canais.setMockMethodCallHandler(applePay, null);
         });
 
+        var consultasCep = 0;
+        final consultaAtrasada = Completer<http.Response>();
         final httpMock = MockClient((request) async {
           final caminho = request.url.path;
           if (request.url.host == 'viacep.com.br') {
+            consultasCep++;
             if (caminho == '/ws/99999999/json/') {
               return http.Response('{"erro":true}', 200);
             }
-            expect(caminho, '/ws/12345678/json/');
-            return http.Response('{"localidade":"Cidade","uf":"SP"}', 200);
+            if (caminho == '/ws/87654321/json/') {
+              return consultaAtrasada.future;
+            }
+            expectSync(caminho, '/ws/12345678/json/');
+            return http.Response(
+              jsonEncode({
+                'logradouro': pendente == 'todos' ? 'Rua Teste' : 'Outra Rua',
+                'bairro': pendente == 'todos' ? 'Centro' : 'Outro Bairro',
+                'localidade': 'Três Pontas',
+                'uf': 'SP',
+              }),
+              200,
+            );
           }
           if (caminho.endsWith('/clientes/me/endereco-cobranca')) {
             expect(request.method, 'PUT');
@@ -162,36 +180,84 @@ void main() {
           await tester.pumpAndSettle();
 
           if (pendente != null) {
+            final salvar = find.text('Salvar endereço');
             expect(find.text('Endereço para Apple Pay'), findsOneWidget);
-            expect(find.byType(TextFormField), findsOneWidget);
-            expect(find.text('Pagar com Apple Pay'), findsNothing);
-            await tester.tap(find.text('Salvar endereço'));
-            await tester.pumpAndSettle();
-            final campo = find.widgetWithText(
-              TextFormField,
-              pendente == 'cepcliente' ? 'CEP' : 'Bairro',
+            expect(
+              find.byType(TextFormField),
+              findsNWidgets(pendente == 'todos' ? 6 : 1),
             );
+            expect(find.text('Pagar com Apple Pay'), findsNothing);
+            await tester.ensureVisible(salvar);
+            await tester.tap(salvar);
+            await tester.pumpAndSettle();
+            final precisaCep = pendente != 'bairrocliente';
+            Finder campo(String rotulo) =>
+                find.widgetWithText(TextFormField, rotulo);
             expect(
               find.text(
-                pendente == 'cepcliente'
+                precisaCep
                     ? 'Informe um CEP válido'
                     : 'Informe um valor válido',
               ),
-              findsOneWidget,
+              findsAtLeastNWidgets(1),
             );
             expect(salvamentos, 0);
             expect(autorizacoes, 0);
             expect(tentativas, 0);
             if (pendente == 'cepcliente') {
-              await tester.enterText(campo, '99999999');
-              await tester.tap(find.text('Salvar endereço'));
+              await tester.enterText(campo('CEP'), '99999999');
               await tester.pumpAndSettle();
               expect(find.textContaining('CEP não encontrado'), findsOneWidget);
               expect(salvamentos, 0);
               expect(autorizacoes, 0);
             }
-            await tester.enterText(campo, enderecoCompleto[pendente] as String);
-            await tester.tap(find.text('Salvar endereço'));
+            if (pendente == 'todos') {
+              await tester.enterText(campo('CEP'), '87654321');
+              await tester.pump();
+            }
+            await tester.enterText(
+              campo(precisaCep ? 'CEP' : 'Bairro'),
+              precisaCep ? '12345678' : 'Centro',
+            );
+            await tester.pumpAndSettle();
+            if (pendente == 'todos') {
+              expect(
+                tester.widget<TextFormField>(campo('CEP')).controller!.text,
+                '12345678',
+              );
+              expect(consultasCep, 2);
+              consultaAtrasada.complete(
+                http.Response(
+                  '{"logradouro":"Rua Antiga","bairro":"Bairro Antigo","localidade":"Cidade Antiga","uf":"MG"}',
+                  200,
+                ),
+              );
+              await tester.pumpAndSettle();
+              for (final info in {
+                'Rua': 'Rua Teste',
+                'Bairro': 'Centro',
+                'Cidade': 'Três Pontas',
+                'UF': 'SP',
+                'Número': '',
+              }.entries) {
+                expect(
+                  tester
+                      .widget<TextFormField>(campo(info.key))
+                      .controller!
+                      .text,
+                  info.value,
+                );
+              }
+              await tester.ensureVisible(salvar);
+              await tester.tap(salvar);
+              await tester.pumpAndSettle();
+              expect(find.text('Informe um número ou S/N'), findsOneWidget);
+              expect(salvamentos, 0);
+              expect(autorizacoes, 0);
+              await tester.enterText(campo('Número'), '42');
+            }
+            await tester.ensureVisible(salvar);
+            await tester.tap(salvar);
             await tester.pumpAndSettle();
             expect(find.text('Endereço para Apple Pay'), findsNothing);
             expect(salvamentos, 1);
@@ -209,6 +275,10 @@ void main() {
           expect(perfil['nrtelcliente'], '11999990000');
           expect(perfil['nrcpfcliente'], '52998224725');
           expect(salvamentos, pendente == null ? 0 : 1);
+          expect(
+            consultasCep,
+            ['todos', 'cepcliente'].contains(pendente) ? 2 : 0,
+          );
           await tester.pumpWidget(const SizedBox.shrink());
         }, () => httpMock);
       },
