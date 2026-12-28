@@ -511,13 +511,14 @@ class _HomeScreenState extends State<HomeScreen>
     required IconData fallbackIcon,
     BoxFit fit = BoxFit.cover,
     double borderRadius = 0,
+    Color? fundo,
   }) {
     if (url.isEmpty) {
       return Container(
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: Colors.grey.shade300,
+          color: fundo ?? Colors.grey.shade300,
           borderRadius: BorderRadius.circular(borderRadius),
         ),
         alignment: Alignment.center,
@@ -527,32 +528,35 @@ class _HomeScreenState extends State<HomeScreen>
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
-      child: Image.network(
-        url,
-        width: width,
-        height: height,
-        fit: fit,
-        errorBuilder: (_, _, error) {
-          debugPrint('ERRO AO CARREGAR IMAGEM: $error');
-          debugPrint('URL DA IMAGEM: $url');
-          return Container(
-            width: width,
-            height: height,
-            color: Colors.grey.shade300,
-            alignment: Alignment.center,
-            child: Icon(fallbackIcon, size: 40),
-          );
-        },
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return Container(
-            width: width,
-            height: height,
-            color: Colors.grey.shade200,
-            alignment: Alignment.center,
-            child: const CircularProgressIndicator(strokeWidth: 2),
-          );
-        },
+      child: ColoredBox(
+        color: fundo ?? Colors.transparent,
+        child: Image.network(
+          url,
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (_, _, error) {
+            debugPrint('ERRO AO CARREGAR IMAGEM: $error');
+            debugPrint('URL DA IMAGEM: $url');
+            return Container(
+              width: width,
+              height: height,
+              color: fundo ?? Colors.grey.shade300,
+              alignment: Alignment.center,
+              child: Icon(fallbackIcon, size: 40),
+            );
+          },
+          loadingBuilder: (context, child, progress) {
+            if (progress == null) return child;
+            return Container(
+              width: width,
+              height: height,
+              color: fundo ?? Colors.grey.shade200,
+              alignment: Alignment.center,
+              child: const CircularProgressIndicator(strokeWidth: 2),
+            );
+          },
+        ),
       ),
     );
   }
@@ -868,8 +872,19 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _listaOfertas() {
+    const larguraFoto = 116.0;
+    const alturaFoto = 92.0;
+    const fonteProduto = 12.0;
+    const fonteDestaque = 12.0;
+    const fonteLoja = 10.5;
+    const alturaLinha = 1.2;
+    final escala = MediaQuery.textScalerOf(context);
+    final alturaTexto =
+        (2 * escala.scale(fonteProduto) + escala.scale(fonteDestaque)) *
+            alturaLinha +
+        max(11.0, escala.scale(fonteLoja) * alturaLinha);
     return SizedBox(
-      height: 148,
+      height: alturaFoto + alturaTexto + 34,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -899,16 +914,17 @@ class _HomeScreenState extends State<HomeScreen>
                       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                       child: _imagemSegura(
                         url: produto.urlfotoproduto ?? '',
-                        width: 116,
-                        height: 52,
+                        width: larguraFoto,
+                        height: alturaFoto,
                         fit: BoxFit.contain,
                         borderRadius: 11,
+                        fundo: const Color(0xFFF5F1EA),
                         fallbackIcon: Icons.local_bar_outlined,
                       ),
                     ),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 5, 8, 7),
+                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -918,9 +934,11 @@ class _HomeScreenState extends State<HomeScreen>
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 12,
+                                fontSize: fonteProduto,
+                                height: alturaLinha,
                               ),
                             ),
+                            const Spacer(),
                             const SizedBox(height: 3),
                             Text(
                               oferta.destaque,
@@ -928,7 +946,8 @@ class _HomeScreenState extends State<HomeScreen>
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.green.shade800,
-                                fontSize: 12,
+                                fontSize: fonteDestaque,
+                                height: alturaLinha,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -948,7 +967,8 @@ class _HomeScreenState extends State<HomeScreen>
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.blue,
-                                      fontSize: 10.5,
+                                      fontSize: fonteLoja,
+                                      height: alturaLinha,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),

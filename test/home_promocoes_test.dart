@@ -64,14 +64,20 @@ void main() {
           'ofertas': [
             {
               'loja_id': 3,
-              'produto': produto(1, 'Caipirinha promocional'),
+              'produto': {
+                ...produto(1, 'Caipirinha promocional'),
+                'urlfotoproduto': 'https://example.invalid/promocao.jpg',
+              },
               'tipo': 'PERCENTUAL',
               'percentual_desconto': 15,
               'selecao': {'tipo': 'campanha', 'id': 101},
             },
             {
               'loja_id': 3,
-              'produto': produto(5, 'Cortesia da casa'),
+              'produto': {
+                ...produto(5, 'Cortesia da casa'),
+                'urlfotoproduto': 'https://example.invalid/cortesia.jpg',
+              },
               'tipo': 'CORTESIA',
               'selecao': {'tipo': 'campanha', 'id': 105},
             },
@@ -164,6 +170,23 @@ void main() {
       expect(find.text('Cortesia já resgatada'), findsNothing);
       expect(find.text('Cortesia esgotada'), findsNothing);
       expect(find.text('Produto com venda pausada'), findsNothing);
+      Finder foto(String arquivo) => find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is NetworkImage &&
+            (widget.image as NetworkImage).url.endsWith(arquivo),
+      );
+      final fotoPromocao = foto('/promocao.jpg');
+      final fotoCortesia = foto('/cortesia.jpg');
+      expect(tester.getSize(fotoPromocao), const Size(116, 92));
+      expect(tester.getSize(fotoCortesia), tester.getSize(fotoPromocao));
+      expect(tester.widget<Image>(fotoPromocao).fit, BoxFit.contain);
+      expect(tester.widget<Image>(fotoCortesia).fit, BoxFit.contain);
+      expect(
+        tester.getTopLeft(find.text('15% de desconto')).dy,
+        closeTo(tester.getTopLeft(find.text('Cortesia')).dy, 0.1),
+      );
+      expect(tester.takeException(), isNull);
       final consultasVitrine = caminhos.where(
         (caminho) =>
             caminho.startsWith('/beneficios-produtos/') ||
