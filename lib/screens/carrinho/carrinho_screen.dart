@@ -981,7 +981,7 @@ class _CarrinhoScreenState extends State<_CarrinhoDaLoja> {
             ? null
             : abrirEscolhaPagamento,
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.green,
+          backgroundColor: ehSomenteCortesia ? Colors.green : Colors.black,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
