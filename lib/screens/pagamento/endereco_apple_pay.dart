@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -128,33 +130,107 @@ class _EnderecoApplePayForm extends StatefulWidget {
 
 class _EnderecoApplePayFormState extends State<_EnderecoApplePayForm> {
   final _form = GlobalKey<FormState>();
-  final _preenchidos = <_CampoEndereco, String>{};
+  late final _controles = {
+    for (final campo in widget.campos)
+      campo: TextEditingController(
+        text: campo.normalizar(widget.perfil[campo.chave]?.toString()),
+      ),
+  };
+  final _preenchidosPeloCep = <_CampoEndereco, String>{};
+  int _buscaCep = 0;
+  String? _cepConfirmado;
+  bool _consultandoCep = false;
   bool _salvando = false;
   String? _erro;
 
+  void _alterarCep(String cep) {
+    for (final preenchido in _preenchidosPeloCep.entries) {
+      final controle = _controles[preenchido.key]!;
+      if (controle.text == preenchido.value) controle.clear();
+    }
+    _preenchidosPeloCep.clear();
+    _cepConfirmado = null;
+    if (_CampoEndereco.cep.validar(cep) == null) {
+      unawaited(_consultarCep(cep));
+    } else {
+      _buscaCep++;
+      setState(() {
+        _consultandoCep = false;
+        _erro = null;
+      });
+    }
+  }
+
+  Future<bool> _consultarCep(String cep) async {
+    if (_CampoEndereco.cep.validar(cep) != null) return false;
+    if (cep == _cepConfirmado) return true;
+    final busca = ++_buscaCep;
+    final valoresAnteriores = {
+      for (final entry in _controles.entries) entry.key: entry.value.text,
+    };
+    setState(() {
+      _consultandoCep = true;
+      _erro = null;
+    });
+    try {
+      final endereco = await CepService().buscar(cep);
+      if (!mounted || busca != _buscaCep) return false;
+      if (endereco.cidade.isEmpty || !_ufs.contains(endereco.uf)) {
+        throw Exception('CEP não encontrado.');
+      }
+
+      final camposCep = {
+        _CampoEndereco.rua: endereco.logradouro,
+        _CampoEndereco.bairro: endereco.bairro,
+        _CampoEndereco.cidade: endereco.cidade,
+        _CampoEndereco.uf: endereco.uf,
+      };
+      for (final campo in camposCep.entries) {
+        final controle = _controles[campo.key];
+        if (controle == null ||
+            controle.text != valoresAnteriores[campo.key] ||
+            campo.key.validar(controle.text) == null ||
+            campo.key.validar(campo.value) != null) {
+          continue;
+        }
+        controle.text = campo.value;
+        _preenchidosPeloCep[campo.key] = campo.value;
+      }
+      _cepConfirmado = cep;
+      return true;
+    } catch (erro) {
+      if (mounted && busca == _buscaCep) {
+        _erro = widget.apiService.mensagemErroAmigavel(erro);
+      }
+      return false;
+    } finally {
+      if (mounted && busca == _buscaCep) {
+        setState(() => _consultandoCep = false);
+      }
+    }
+  }
+
   Future<void> _salvar() async {
-    if (_salvando || !_form.currentState!.validate()) return;
-    _form.currentState!.save();
+    if (_salvando || _consultandoCep || !_form.currentState!.validate()) {
+      return;
+    }
     final perfil = <String, dynamic>{
       ...widget.perfil,
       for (final campo in _CampoEndereco.values)
-        campo.chave:
-            _preenchidos[campo] ??
-            campo.normalizar(widget.perfil[campo.chave]?.toString()),
+        campo.chave: campo.normalizar(
+          _controles[campo]?.text ?? widget.perfil[campo.chave]?.toString(),
+        ),
     };
     setState(() {
       _salvando = true;
       _erro = null;
     });
     try {
-      if (widget.campos.contains(_CampoEndereco.cep)) {
-        final endereco = await CepService().buscar(
-          perfil['cepcliente'] as String,
-        );
-        if (endereco.cidade.isEmpty || !_ufs.contains(endereco.uf)) {
-          throw Exception('CEP não encontrado.');
-        }
+      if (_controles.containsKey(_CampoEndereco.cep) &&
+          !await _consultarCep(perfil['cepcliente'] as String)) {
+        return;
       }
+      if (!mounted) return;
       await widget.apiService.salvarEnderecoCobranca(
         cep: perfil['cepcliente'] as String,
         endereco: perfil['endcliente'] as String,
@@ -169,12 +245,19 @@ class _EnderecoApplePayFormState extends State<_EnderecoApplePayForm> {
       }
     } catch (erro) {
       if (mounted) {
-        setState(() {
-          _salvando = false;
-          _erro = widget.apiService.mensagemErroAmigavel(erro);
-        });
+        _erro = widget.apiService.mensagemErroAmigavel(erro);
       }
+    } finally {
+      if (mounted) setState(() => _salvando = false);
     }
+  }
+
+  @override
+  void dispose() {
+    for (final controle in _controles.values) {
+      controle.dispose();
+    }
+    super.dispose();
   }
 
   @override
@@ -204,9 +287,8 @@ class _EnderecoApplePayFormState extends State<_EnderecoApplePayForm> {
               for (final campo in widget.campos) ...[
                 const SizedBox(height: 12),
                 TextFormField(
-                  initialValue: campo.normalizar(
-                    widget.perfil[campo.chave]?.toString(),
-                  ),
+                  controller: _controles[campo],
+                  autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                   enabled: !_salvando,
                   keyboardType: campo == _CampoEndereco.cep
                       ? TextInputType.number
@@ -222,10 +304,34 @@ class _EnderecoApplePayFormState extends State<_EnderecoApplePayForm> {
                   decoration: InputDecoration(
                     labelText: campo.rotulo,
                     border: const OutlineInputBorder(),
+                    suffixIcon: campo != _CampoEndereco.cep
+                        ? null
+                        : _consultandoCep
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : IconButton(
+                            tooltip: 'Buscar CEP',
+                            onPressed: _salvando
+                                ? null
+                                : () => _consultarCep(
+                                    _controles[_CampoEndereco.cep]!.text,
+                                  ),
+                            icon: const Icon(Icons.search_rounded),
+                          ),
                   ),
                   validator: campo.validar,
-                  onSaved: (valor) =>
-                      _preenchidos[campo] = campo.normalizar(valor),
+                  onChanged: (valor) {
+                    if (campo == _CampoEndereco.cep) {
+                      _alterarCep(valor);
+                    } else {
+                      _preenchidosPeloCep.remove(campo);
+                    }
+                  },
                 ),
               ],
               if (_erro != null) ...[
@@ -237,7 +343,7 @@ class _EnderecoApplePayFormState extends State<_EnderecoApplePayForm> {
               ],
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: _salvando ? null : _salvar,
+                onPressed: _salvando || _consultandoCep ? null : _salvar,
                 child: Text(_salvando ? 'Salvando…' : 'Salvar endereço'),
               ),
               TextButton(
