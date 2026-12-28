@@ -199,7 +199,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
           ).format(dataBrasil);
     final resgate = cortesia == true || gratuito;
     final rotuloData = resgate
-        ? 'Resgate em'
+        ? 'Resgatado em'
         : cortesia == false
         ? 'Comprado em'
         : 'Data:';
@@ -214,7 +214,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         : '$rotuloData $dataExibida';
     final textoRodape = [
       if (gratuito) 'Ingresso gratuito',
-      if ((ingresso || resgate) && data.isNotEmpty) textoData,
+      if (ingresso && data.isNotEmpty) textoData,
     ].join(' · ');
     final participante = '${item['nmparticipante'] ?? ''}'.trim();
     final cpfParticipante = CpfUtils.formatar(
@@ -229,6 +229,10 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         ? ''
         : condicaoConsumo(item, paraRetirada: !entrega);
     final textoDetalhe = TextStyle(fontSize: 12, color: Colors.grey.shade800);
+    final textoDataSecundario = TextStyle(
+      fontSize: 11,
+      color: Colors.grey.shade700,
+    );
     final ladoQr = (largura * .2).clamp(48.0, 88.0).toDouble();
     final estiloAcao = TextButton.styleFrom(
       foregroundColor: cor,
@@ -413,11 +417,15 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                           if (endereco.isNotEmpty && endereco != local)
                             Text(endereco, style: textoDetalhe),
                         ] else ...[
-                          if (!resgate || data.isEmpty)
-                            Text(textoData, style: textoDetalhe),
+                          Text(
+                            textoData,
+                            style: resgate && data.isNotEmpty
+                                ? textoDataSecundario
+                                : textoDetalhe,
+                          ),
                           if (validadeProduto.isNotEmpty)
                             Text(
-                              'Consumir até $validadeProduto',
+                              'Válido até $validadeProduto',
                               style: textoDetalhe,
                             ),
                           if (condicao.isNotEmpty)
@@ -501,10 +509,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
               ],
               if (textoRodape.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(
-                  textoRodape,
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
-                ),
+                Text(textoRodape, style: textoDataSecundario),
               ],
             ],
           ),
