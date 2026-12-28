@@ -75,8 +75,10 @@ void main() {
       expect(tamanhoQr.width, tamanhoQr.height);
       expect(tamanhoQr.width, greaterThanOrEqualTo(largura == 320 ? 56 : 80));
       expect(areaQrIngresso.right, closeTo(areaQrProduto.right, .1));
-      final resgate = find.text('Resgate em 12/12/2026 às 14:30');
-      expect(tester.getRect(resgate).top, greaterThan(areaQrProduto.bottom));
+      final resgate = tester.getRect(find.text('Resgatado em 12/12/2026 às 14:30'));
+      final nomeProduto = tester.getRect(find.text('Segundo'));
+      expect(resgate.top, greaterThan(nomeProduto.bottom));
+      expect(resgate.left, nomeProduto.left);
       final foto = find.byType(Image);
       expect(tester.getSize(foto), const Size(80, 80));
       expect(tester.getRect(foto).center.dy, closeTo(areaQrProduto.center.dy, .1));
@@ -125,7 +127,7 @@ void main() {
         'Participante',
         'Luciana Correa',
         'CPF 123.456.789-09',
-        'Resgate em 30/11/2026 às 19:29',
+        'Resgatado em 30/11/2026 às 19:29',
       ];
       var ultimaPosicao = 0.0;
       for (final texto in textos) {
@@ -182,13 +184,14 @@ void main() {
     }
     expect(find.text('Compra'), findsNothing);
     expect(find.text('Ingresso gratuito'), findsOneWidget);
-    final resgate = find.text('Resgate em 07/12/2026 às 23:28');
-    final validadeCortesia = find.text('Consumir até 06/01/2027');
+    final resgate = find.text('Resgatado em 07/12/2026 às 23:28');
+    final validadeCortesia = find.text('Válido até 06/01/2027');
     expect(resgate, findsOneWidget);
-    expect(tester.getTopLeft(resgate).dy, greaterThan(tester.getBottomLeft(validadeCortesia).dy));
+    expect(tester.getTopLeft(resgate).dy, greaterThan(tester.getBottomLeft(find.text('Produto cortesia')).dy));
+    expect(tester.getTopLeft(validadeCortesia).dy, greaterThan(tester.getBottomLeft(resgate).dy));
     expect(tester.widget<Text>(resgate).style!.fontSize, lessThan(tester.widget<Text>(validadeCortesia).style!.fontSize!));
     expect(find.text('Comprado em 13/12/2026 15:30'), findsOneWidget);
-    expect(find.text('Consumir até 13/03/2027'), findsOneWidget);
+    expect(find.text('Válido até 13/03/2027'), findsOneWidget);
     expect(find.text('Retirar na quinta-feira, de 17:00 às 20:00'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Produto sem valor'), 180);
     expect(find.text('Data não informada'), findsOneWidget);
