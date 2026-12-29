@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_storage.dart';
 import '../../services/main_navigation_controller.dart';
@@ -241,49 +242,20 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
   }
 
   Widget _logoLoja(String url) {
-    Widget placeholder() {
-      return Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: Colors.amber.withValues(alpha: 0.14),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.amber.shade200, width: 2),
-        ),
-        child: Icon(
-          Icons.storefront_rounded,
-          color: Colors.amber.shade800,
-          size: 20,
-        ),
-      );
-    }
-
-    if (url.trim().isEmpty) {
-      return placeholder();
-    }
-
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.grey.shade200, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: ClipOval(
-        child: Image.network(
-          url,
-          width: 40,
-          height: 40,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => placeholder(),
-        ),
+    const placeholder = ColoredBox(
+      color: AppColors.cremeCard,
+      child: Icon(Icons.storefront_rounded, color: AppColors.marromEscuro),
+    );
+    return ClipOval(
+      child: SizedBox.square(
+        dimension: 48,
+        child: url.trim().isEmpty
+            ? placeholder
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
       ),
     );
   }
@@ -294,14 +266,20 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
     final lojaId = int.tryParse('${loja['loja_id'] ?? 0}') ?? 0;
     final produtos = int.tryParse('${loja['total_produtos'] ?? 0}') ?? 0;
     final ingressos = int.tryParse('${loja['total_ingressos'] ?? 0}') ?? 0;
+    final resumo = [
+      if (produtos > 0) produtos == 1 ? '1 produto' : '$produtos produtos',
+      if (ingressos > 0) ingressos == 1 ? '1 ingresso' : '$ingressos ingressos',
+    ].join(' · ');
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        elevation: 2,
+        color: AppColors.branco,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+          side: BorderSide(color: Color(0xFFE8DFD5)),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
           onTap: () => MainNavigationController.abrirTela(
             CarteiraFichasLojaScreen(
               nomeLoja: nome,
@@ -313,33 +291,42 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
                 _logoLoja(logo),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         nome,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
+                          color: AppColors.pretoBase,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Produtos: $produtos · Ingressos: $ingressos',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                      ),
+                      if (resumo.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          resumo,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.marromEscuro,
+                ),
               ],
             ),
           ),
@@ -406,7 +393,7 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
       onRefresh: carregarTela,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
         children: [
           if (erro != null)
             _erroWidget()
@@ -422,7 +409,7 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F6F6),
+      backgroundColor: AppColors.cremeFundo,
       appBar: ClubbarAppBar(
         titulo: 'Minha Carteira',
         iconeTitulo: Icons.account_balance_wallet_rounded,
@@ -443,7 +430,12 @@ class _CarteiraScreenState extends State<CarteiraScreen> {
       ),
       body: carregando
           ? const Center(child: CircularProgressIndicator())
-          : _listaCarteira(),
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: _listaCarteira(),
+              ),
+            ),
     );
   }
 }
