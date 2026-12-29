@@ -4,12 +4,14 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../config/app_config.dart';
+import '../../core/theme/app_colors.dart';
 import '../../services/carteira_badge_notifier.dart';
 import '../../utils/classificacao_ingresso.dart';
 import '../../utils/compartilhar_evento.dart';
 import '../../utils/consumo_promocao.dart';
 import '../../utils/cpf_utils.dart';
 import '../../utils/horario_brasil.dart';
+import '../../utils/text_normalizer.dart';
 import '../../widgets/clubbar_app_bar.dart';
 import '../../widgets/clubbar_page_header.dart';
 import 'carteira_ingressos_screen.dart';
@@ -42,6 +44,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
   late List<Map<String, dynamic>> _itens;
   bool _atualizando = false;
   String? _erro;
+  final _busca = TextEditingController();
   final _acoesProduto = GlobalKey<CarteiraLojaScreenState>();
   final _acoesIngresso = GlobalKey<CarteiraIngressosScreenState>();
   bool _acaoEmAndamento = false;
@@ -57,6 +60,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
   @override
   void dispose() {
     _timerValidade?.cancel();
+    _busca.dispose();
     super.dispose();
   }
 
@@ -117,6 +121,13 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
   bool _ingresso(Map<String, dynamic> item) =>
       '${item['idtipoproduto'] ?? ''}'.trim().toUpperCase() == 'I';
 
+  String _nomeFicha(Map<String, dynamic> item) {
+    if (_ingresso(item)) {
+      return (item['nmevento'] ?? item['nmproduto'] ?? 'Ingresso').toString();
+    }
+    return (item['nmproduto'] ?? 'Produto').toString();
+  }
+
   bool? _cortesia(Map<String, dynamic> item) {
     if (_ingresso(item)) {
       final tipo = '${item['tipopreco'] ?? item['tipoprecoingresso'] ?? ''}'
@@ -152,7 +163,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     }
   }
 
-  Widget _ficha(Map<String, dynamic> item, double largura) {
+  Widget _ficha(Map<String, dynamic> item) {
     final ingresso = _ingresso(item);
     final cortesia = _cortesia(item);
     final gratuito = ingressoGratuito(item) && cortesia != true;
@@ -164,10 +175,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     final iconeTipo = ingresso
         ? Icons.confirmation_number_outlined
         : Icons.shopping_bag_outlined;
-    final nome =
-        (ingresso ? item['nmevento'] ?? item['nmproduto'] : item['nmproduto'])
-            ?.toString() ??
-        (ingresso ? 'Ingresso' : 'Produto');
+    final nome = _nomeFicha(item);
     final imagem = (item['urlfotoproduto'] ?? '').toString().trim();
     final url = imagem.isEmpty || imagem.startsWith('http')
         ? imagem
@@ -233,10 +241,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
       fontSize: 11,
       color: Colors.grey.shade700,
     );
-    final ladoQr = (largura * .2).clamp(48.0, 88.0).toDouble();
     final estiloAcao = TextButton.styleFrom(
       foregroundColor: cor,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       minimumSize: const Size(44, 44),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       alignment: Alignment.centerLeft,
@@ -258,21 +265,26 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
       ),
     );
 
-    Future<void> abrirQr() => _executar(
-      () => ingresso
-          ? _acoesIngresso.currentState!.abrirQr(item)
-          : _acoesProduto.currentState!.abrirQr(item),
-    );
+    Future<void> abrirQr() {
+      FocusManager.instance.primaryFocus?.unfocus();
+      return _executar(
+        () => ingresso
+            ? _acoesIngresso.currentState!.abrirQr(item)
+            : _acoesProduto.currentState!.abrirQr(item),
+      );
+    }
 
     return Material(
-      color: Colors.white,
-      elevation: 2,
-      borderRadius: BorderRadius.circular(16),
+      color: AppColors.branco,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+        side: BorderSide(color: Color(0xFFE8DFD5)),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: abrirQr,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+          padding: const EdgeInsets.fromLTRB(12, 2, 12, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -320,45 +332,39 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                         ],
                       ),
                     ),
-                    if (ingresso)
-                      Builder(
-                        builder: (botaoContext) => IconButton(
-                          tooltip: eventoId > 0
-                              ? 'Compartilhar evento'
-                              : 'Link do evento indisponível',
-                          onPressed: eventoId > 0
-                              ? () => compartilharConviteEvento(
-                                  context: context,
-                                  botaoContext: botaoContext,
-                                  eventoId: eventoId,
-                                  titulo: nome,
-                                  data: dataEvento,
-                                  local: local,
-                                  endereco: endereco == local ? '' : endereco,
-                                )
-                              : null,
-                          style: estiloIconeIngresso,
-                          icon: const Icon(Icons.ios_share_rounded),
-                        ),
-                      )
-                    else if (!entrega)
+                    if (ingresso ? eventoId > 0 : !entrega)
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: Tooltip(
-                            message: 'Presentear produto',
-                            child: TextButton.icon(
-                              onPressed: () => _executar(
-                                () => _acoesProduto.currentState!.compartilhar(
-                                  item,
+                          child: Builder(
+                            builder: (botaoContext) => Tooltip(
+                              message: ingresso
+                                  ? 'Compartilhar evento'
+                                  : 'Presentear produto',
+                              child: TextButton.icon(
+                                onPressed: ingresso
+                                    ? () => compartilharConviteEvento(
+                                        context: context,
+                                        botaoContext: botaoContext,
+                                        eventoId: eventoId,
+                                        titulo: nome,
+                                        data: dataEvento,
+                                        local: local,
+                                        endereco: endereco == local
+                                            ? ''
+                                            : endereco,
+                                      )
+                                    : () => _executar(
+                                        () => _acoesProduto.currentState!
+                                            .compartilhar(item),
+                                      ),
+                                style: estiloAcao,
+                                icon: const Icon(
+                                  Icons.ios_share_rounded,
+                                  size: 16,
                                 ),
+                                label: const Text('Compartilhar'),
                               ),
-                              style: estiloAcao,
-                              icon: const Icon(
-                                Icons.ios_share_rounded,
-                                size: 16,
-                              ),
-                              label: const Text('Compartilhar'),
                             ),
                           ),
                         ),
@@ -372,7 +378,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: SizedBox.square(
-                      dimension: 80,
+                      dimension: 64,
                       child: url.isEmpty
                           ? placeholder
                           : Image.network(
@@ -382,7 +388,7 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                             ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,10 +397,9 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                         Text(
                           nome,
                           style: TextStyle(
-                            fontWeight: ingresso
-                                ? FontWeight.w800
-                                : FontWeight.bold,
-                            fontSize: ingresso ? 18 : 16,
+                            color: AppColors.pretoBase,
+                            fontWeight: FontWeight.w800,
+                            fontSize: ingresso ? 17 : 16,
                           ),
                         ),
                         if (ingresso) ...[
@@ -444,21 +449,37 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  SizedBox.square(
-                    dimension: ladoQr,
-                    child: IconButton(
+                  Tooltip(
+                    message: ingresso
+                        ? 'Exibir QR Code do ingresso'
+                        : 'Exibir QR Code do produto',
+                    child: FilledButton(
                       onPressed: abrirQr,
-                      tooltip: ingresso
-                          ? 'Exibir QR Code do ingresso'
-                          : 'Exibir QR Code do produto',
-                      style: IconButton.styleFrom(
-                        foregroundColor: cor,
-                        backgroundColor: cor.withValues(alpha: .08),
-                        shape: const RoundedRectangleBorder(),
-                        padding: EdgeInsets.zero,
-                        iconSize: ladoQr * .65,
+                      style: FilledButton.styleFrom(
+                        foregroundColor: AppColors.branco,
+                        backgroundColor: AppColors.pretoBase,
+                        minimumSize: const Size(64, 60),
+                        padding: const EdgeInsets.all(8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      icon: const Icon(Icons.qr_code),
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
+                        children: [
+                          Icon(
+                            Icons.qr_code_rounded,
+                            color: Colors.amber,
+                            size: 22,
+                          ),
+                          Text('Ver QR'),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -518,26 +539,22 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF6F6F6),
-    appBar: ClubbarAppBar(
-      titulo: 'Minha Carteira',
-      iconeTitulo: Icons.account_balance_wallet_rounded,
-      corIconeTitulo: Colors.amber,
-      mostrarVoltar: true,
-      mostrarLogo: false,
-      tituloAlinhadoEsquerda: true,
-      onVoltar: widget.onVoltar,
-      actions: [
-        IconButton(
-          onPressed: _atualizando ? null : _atualizar,
-          tooltip: 'Atualizar carteira',
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      ],
-    ),
-    body: Column(
+  Widget _conteudo() {
+    final pesquisa = normalizarTextoBusca(_busca.text);
+    final fichas = pesquisa.isEmpty
+        ? _itens
+        : _itens.where((item) {
+            final nome = normalizarTextoBusca(_nomeFicha(item));
+            final participante = normalizarTextoBusca(
+              '${item['nmparticipante'] ?? ''}',
+            );
+            return nome.contains(pesquisa) || participante.contains(pesquisa);
+          }).toList();
+    final total = _itens.fold(0, (soma, item) {
+      return soma + (int.tryParse('${item['qtitvenda'] ?? 1}') ?? 1);
+    });
+
+    return Column(
       children: [
         Offstage(
           child: CarteiraLojaScreen(
@@ -565,28 +582,44 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         ),
         ClubbarPageHeader(
           titulo: widget.nomeLoja,
-          subtitulo: 'Clique no item para exibir o QR Code',
-          subtituloWidget: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.qr_code_rounded, size: 18, color: Color(0xFF126E36)),
-              SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  'Clique no item para exibir o QR Code',
-                  style: TextStyle(
-                    color: Color(0xFF126E36),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          subtitulo: total == 1
+              ? '1 item disponível'
+              : '$total itens disponíveis',
+          maxLinhasTitulo: 2,
           icone: Icons.storefront_rounded,
           imagemAvatarUrl: widget.logoLoja,
           tamanhoAvatar: 48,
         ),
+        if (_itens.length >= 8 || _busca.text.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: TextField(
+              controller: _busca,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Buscar na carteira',
+                filled: true,
+                fillColor: AppColors.branco,
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _busca.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Limpar busca',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(_busca.clear),
+                      ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFE8DFD5)),
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
         if (_erro != null)
           TextButton(
             onPressed: _atualizar,
@@ -595,33 +628,61 @@ class _CarteiraFichasLojaScreenState extends State<CarteiraFichasLojaScreen> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: _atualizar,
-            child: _itens.isEmpty
+            child: fichas.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
                     children: [
-                      const SizedBox(height: 40),
-                      Center(
-                        child: Text(
-                          _atualizando
-                              ? 'Atualizando carteira...'
-                              : 'Não há itens disponíveis nesta loja.',
-                        ),
+                      Text(
+                        _atualizando
+                            ? 'Atualizando carteira...'
+                            : _itens.isEmpty
+                            ? 'Não há itens disponíveis nesta loja.'
+                            : 'Nenhum item encontrado.',
+                        textAlign: TextAlign.center,
                       ),
                     ],
                   )
                 : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _itens.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) => LayoutBuilder(
-                      builder: (context, limites) =>
-                          _ficha(_itens[index], limites.maxWidth),
-                    ),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+                    itemCount: fichas.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (_, index) => _ficha(fichas[index]),
                   ),
           ),
         ),
       ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.cremeFundo,
+    appBar: ClubbarAppBar(
+      titulo: 'Minha Carteira',
+      iconeTitulo: Icons.account_balance_wallet_rounded,
+      corIconeTitulo: Colors.amber,
+      mostrarVoltar: true,
+      mostrarLogo: false,
+      tituloAlinhadoEsquerda: true,
+      onVoltar: widget.onVoltar,
+      actions: [
+        IconButton(
+          onPressed: _atualizando ? null : _atualizar,
+          tooltip: 'Atualizar carteira',
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
+    body: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: _conteudo(),
+      ),
     ),
   );
 }

@@ -72,15 +72,20 @@ void main() {
       final areaQrProduto = tester.getRect(qrProduto);
       final tamanhoQr = tester.getSize(qrProduto);
       expect(tester.getSize(qrIngresso), tamanhoQr);
-      expect(tamanhoQr.width, tamanhoQr.height);
-      expect(tamanhoQr.width, greaterThanOrEqualTo(largura == 320 ? 56 : 80));
+      expect(tamanhoQr.width, greaterThanOrEqualTo(60));
+      expect(tamanhoQr.height, greaterThanOrEqualTo(48));
+      expect(
+        find.descendant(of: qrProduto, matching: find.text('Ver QR')),
+        findsOneWidget,
+      );
+      expect(find.byType(TextField), findsNothing);
       expect(areaQrIngresso.right, closeTo(areaQrProduto.right, .1));
       final resgate = tester.getRect(find.text('Resgatado em 12/12/2026 às 14:30'));
       final nomeProduto = tester.getRect(find.text('Segundo'));
       expect(resgate.top, greaterThan(nomeProduto.bottom));
       expect(resgate.left, nomeProduto.left);
       final foto = find.byType(Image);
-      expect(tester.getSize(foto), const Size(80, 80));
+      expect(tester.getSize(foto), const Size(64, 64));
       expect(tester.getRect(foto).center.dy, closeTo(areaQrProduto.center.dy, .1));
       expect(tester.widget<Image>(foto).fit, BoxFit.cover);
       expect(
@@ -142,6 +147,61 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('busca itens pelo nome sem distinguir acentos ou caixa', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final itens = <Map<String, dynamic>>[
+      {'idtipoproduto': 'P', 'nmproduto': 'Água tônica'},
+      {
+        'idtipoproduto': 'I',
+        'nmevento': 'Noite Clubbar',
+        'nmparticipante': 'João',
+      },
+      for (var numero = 1; numero <= 6; numero++)
+        {'idtipoproduto': 'P', 'nmproduto': 'Produto $numero'},
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CarteiraFichasLojaScreen(
+          nomeLoja: 'Loja',
+          logoLoja: '',
+          nomeCliente: 'Ana',
+          itens: itens,
+          onAtualizar: () async => itens,
+          onVoltar: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final busca = find.byType(TextField);
+    expect(find.text('8 itens disponíveis'), findsOneWidget);
+    await tester.enterText(busca, 'AGUA TONICA');
+    await tester.pump();
+    expect(find.text('Água tônica'), findsOneWidget);
+    expect(find.text('Noite Clubbar'), findsNothing);
+
+    await tester.enterText(busca, 'joao');
+    await tester.pump();
+    expect(find.text('Noite Clubbar'), findsOneWidget);
+    expect(find.text('Água tônica'), findsNothing);
+
+    await tester.enterText(busca, 'inexistente');
+    await tester.pump();
+    expect(find.text('Nenhum item encontrado.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Limpar busca'));
+    await tester.pump();
+    expect(find.text('Água tônica'), findsOneWidget);
+    expect(find.text('Noite Clubbar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('mostra compra, resgate e retirada junto aos dados da ficha', (tester) async {
     tester.view.physicalSize = const Size(320, 1450);
     tester.view.devicePixelRatio = 1;
@@ -260,8 +320,8 @@ void main() {
       expect(find.text('Carteira de Ana'), findsNothing);
       expect(find.text('Loja A'), findsOneWidget);
       expect(find.text('Loja B'), findsOneWidget);
-      expect(find.text('Produtos: 1 · Ingressos: 1'), findsOneWidget);
-      expect(find.text('Produtos: 1 · Ingressos: 0'), findsOneWidget);
+      expect(find.text('1 produto · 1 ingresso'), findsOneWidget);
+      expect(find.text('1 produto'), findsOneWidget);
       await tester.tap(find.text('Loja A'));
       final tela = MainNavigationController.telaInterna.value as CarteiraFichasLojaScreen;
       await tester.pumpWidget(MaterialApp(home: tela));
@@ -271,7 +331,7 @@ void main() {
       expect(find.text('Água'), findsOneWidget);
       expect(find.text('Festival'), findsOneWidget);
       expect(find.text('Suco'), findsNothing);
-      expect(find.text('Compartilhar'), findsOneWidget);
+      expect(find.text('Compartilhar'), findsNWidgets(2));
       expect(find.text('31/12/2026 20:00'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Festival')).dy,
